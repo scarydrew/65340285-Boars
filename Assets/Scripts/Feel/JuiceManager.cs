@@ -1,0 +1,163 @@
+using System.Collections;
+using Incremental.Core;
+using Unity.Cinemachine;
+using UnityEngine;
+
+namespace Incremental.Feel
+{
+    /// <summary>
+    /// Single manager for hitstop, Cinemachine impulse camera shake, and color-coded hit/level-up bursts.
+    /// </summary>
+    public sealed class JuiceManager : MonoBehaviour
+    {
+        [Header("Camera Impulse")]
+        [SerializeField] private CinemachineImpulseSource impulseSource;
+
+        [Header("Particle Burst")]
+        [SerializeField] private Material particleMaterial;
+
+        private ParticleSystem _burstPs;
+        private Coroutine _hitstopRoutine;
+
+        private void Awake()
+        {
+            if (impulseSource == null)
+                impulseSource = GetComponent<CinemachineImpulseSource>();
+
+            BuildBurstParticleSystem();
+        }
+
+        private void OnEnable()
+        {
+            GameEvents.OnTargetHit += HandleTargetHit;
+            GameEvents.OnLevelUp += HandleLevelUp;
+            GameEvents.OnCampUpgraded += HandleCampUpgraded;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnTargetHit -= HandleTargetHit;
+            GameEvents.OnLevelUp -= HandleLevelUp;
+            GameEvents.OnCampUpgraded -= HandleCampUpgraded;
+        }
+
+        private void HandleTargetHit(HitEventData data)
+        {
+            // Micro camera shake via Cinemachine Impulse
+            if (impulseSource != null)
+            {
+                float force = data.IsKill ? 0.34f : (data.IsCrit ? 0.28f : 0.10f);
+                impulseSource.GenerateImpulseWithVelocity(new Vector3(
+                    Random.Range(-0.4f, 0.4f), -0.6f, Random.Range(-0.4f, 0.4f)) * force);
+            }
+
+            // Palette-colored burst particles
+            Color burstColor = data.IsCrit ? Palette.DamageCrit : data.Kind switch
+            {
+                TargetKind.Boar => data.IsGolden ? Palette.GoldenBoar : Palette.MeatRed,
+                TargetKind.Tree => Palette.WoodBrown,
+                _ => Palette.StoneGray
+            };
+
+            int count = data.IsKill ? 18 : (data.IsCrit ? 14 : 7);
+            EmitBurst(data.Position, burstColor, count, data.IsKill ? 4.8f : 3.2f);
+
+            // Brief unscaled hitstop on crits and kills for tactile punchiness
+            if (data.IsKill || data.IsCrit)
+                TriggerHitstop(data.IsKill ? 0.055f : 0.042f);
+        }
+
+        private void HandleLevelUp(int newLevel)
+        {
+            if (impulseSource != null)
+                impulseSource.GenerateImpulseWithVelocity(Vector3.up * 0.25f);
+
+            var player = FindAnyObjectByType<Incremental.Player.ThirdPersonController>();
+            Vector3 pos = player != null ? player.transform.position + Vector3.up * 1.4f : Vector3.up * 1.4f;
+            EmitBurst(pos, Palette.XpGold, 32, 6.2f);
+            EmitBurst(pos, Palette.CampfireFlame, 18, 5.2f);
+        }
+
+        private void HandleCampUpgraded(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            var table = FindAnyObjectByType<Incremental.World.CampWorkTable>();
+            Vector3 pos = table != null ? table.transform.position + Vector3.up * 0.8f : Vector3.up;
+            EmitBurst(pos, Palette.XpGold, 24, 5.0f);
+            EmitBurst(pos, Palette.WorkTableWood, 16, 4.2f);
+        }
+
+        private void TriggerHitstop(float durationUnscaled)
+        {
+            if (_hitstopRoutine != null)
+                StopCoroutine(_hitstopRoutine);
+            _hitstopRoutine = StartCoroutine(HitstopRoutine(durationUnscaled));
+        }
+
+        private IEnumerator HitstopRoutine(float duration)
+        {
+            Time.timeScale = 0.08f;
+            yield return new WaitForSecondsRealtime(duration);
+            Time.timeScale = 1f;
+            _hitstopRoutine = null;
+        }
+
+        private void EmitBurst(Vector3 pos, Color color, int count, float speed)
+        {
+            if (_burstPs == null) return;
+            _burstPs.transform.position = pos;
+            var main = _burstPs.main;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.55f, speed);
+            main.startColor = color;
+            _burstPs.Emit(count);
+        }
+
+        private void BuildBurstParticleSystem()
+        {
+            var go = new GameObject("HitBurstParticles");
+            go.transform.SetParent(transform, false);
+            _burstPs = go.AddComponent<ParticleSystem>();
+            _burstPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = _burstPs.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.duration = 0.6f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.28f, 0.55f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.22f);
+            main.gravityModifier = 1.6f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 300;
+
+            var emission = _burstPs.emission;
+            emission.enabled = false;
+
+            var shape = _burstPs.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.25f;
+
+            var sizeOverLife = _burstPs.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
+
+            var psRenderer = go.GetComponent<ParticleSystemRenderer>();
+            psRenderer.renderMode = ParticleSystemRenderMode.Mesh;
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            psRenderer.mesh = cube.GetComponent<MeshFilter>().sharedMesh;
+            Destroy(cube);
+
+            if (particleMaterial != null)
+            {
+                psRenderer.sharedMaterial = particleMaterial;
+            }
+            else
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                         ?? Shader.Find("Universal Render Pipeline/Unlit")
+                         ?? Shader.Find("Sprites/Default");
+                if (sh != null)
+                    psRenderer.sharedMaterial = new Material(sh);
+            }
+        }
+    }
+}

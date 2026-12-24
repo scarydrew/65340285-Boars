@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Tokens.uss" />
+    <ui:Style src="TentMenu.uss" />
+    <ui:VisualElement name="worktable-backdrop" class="menu-backdrop hidden">
+        <ui:VisualElement class="menu-window">
+            <ui:VisualElement class="menu-header">
+                <ui:VisualElement>
+                    <ui:Label text="CAMP WORK TABLE" class="menu-kicker" />
+                    <ui:Label text="Craft Tools &amp; Starter Gear" class="menu-title" />
+                </ui:VisualElement>
+                <ui:VisualElement class="header-right">
+                    <ui:Label name="wt-res-summary" text="Meat: 0  ·  Wood: 0  ·  Stone: 0" class="header-resources" />
+                    <ui:Button name="btn-close-wt" text="Close [Esc]" class="close-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Label text="Crafted tools visibly equip in your hand and automatically boost damage &amp; yield against matching targets." class="card-desc" style="margin-top: 12px; margin-bottom: 12px;" />
+
+            <ui:ScrollView class="upgrade-scroll">
+                <ui:VisualElement name="gear-list" class="upgrade-list" />
+            </ui:ScrollView>
+
+            <ui:VisualElement class="menu-footer">
+                <ui:Label text="Hotbar: [1] Fists  ·  [2] Stone Axe  ·  [3] Stone Pickaxe  ·  [4] Boar-Bone Club" class="footer-stats" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

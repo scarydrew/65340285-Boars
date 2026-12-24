@@ -1,0 +1,36 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Tokens.uss" />
+    <ui:Style src="TentMenu.uss" />
+    <ui:VisualElement name="tent-backdrop" class="menu-backdrop hidden">
+        <ui:VisualElement class="menu-window">
+            <!-- Header -->
+            <ui:VisualElement class="menu-header">
+                <ui:VisualElement>
+                    <ui:Label text="STARTER CAMP TENT" class="menu-kicker" />
+                    <ui:Label text="Character &amp; Camp Upgrades" class="menu-title" />
+                </ui:VisualElement>
+                <ui:VisualElement class="header-right">
+                    <ui:Label name="tent-res-summary" text="Meat: 0  ·  Wood: 0  ·  Stone: 0" class="header-resources" />
+                    <ui:Button name="btn-close-tent" text="Close [Esc]" class="close-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Tabs -->
+            <ui:VisualElement class="tab-bar">
+                <ui:Button name="tab-character" text="Character Upgrades" class="tab-btn tab-selected" />
+                <ui:Button name="tab-camp" text="Camp Upgrades" class="tab-btn" />
+            </ui:VisualElement>
+
+            <!-- Upgrade List -->
+            <ui:ScrollView name="upgrade-scroll" class="upgrade-scroll">
+                <ui:VisualElement name="upgrade-list" class="upgrade-list" />
+            </ui:ScrollView>
+
+            <!-- Footer -->
+            <ui:VisualElement class="menu-footer">
+                <ui:Label name="tent-stats-line" text="Base Dmg: 1 · Max Stamina: 40 · Crit: 5%" class="footer-stats" />
+                <ui:Button name="btn-reset-save" text="Reset Progress" class="reset-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
