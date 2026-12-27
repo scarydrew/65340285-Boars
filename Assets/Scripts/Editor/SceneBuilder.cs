@@ -60,18 +60,27 @@ namespace Incremental.Editor
         [MenuItem("Incremental/Build MainCamp Scene")]
         public static string BuildAll()
         {
+            PlayerSettings.productName = "65,340,285 Boars";
             EnsureFolders();
 
+            AssetDatabase.ImportAsset("Assets/UI/Icons/icon_meat.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/Icons/icon_wood.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/Icons/icon_stone.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/Tokens.uss", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/Theme.tss", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/HUD.uss", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/TentMenu.uss", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/TitleMenu.uss", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/DevTools.uss", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/HUD.uxml", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/TentMenu.uxml", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/WorkTableMenu.uxml", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/TitleMenu.uxml", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/DevTools.uxml", ImportAssetOptions.ForceUpdate);
 
             var mats = CreatePaletteMaterials();
             var skyboxMat = AssetDatabase.LoadAssetAtPath<Material>(PathSkyboxMat) ?? CreatePaletteSkybox();
+            var farGroundMat = CreateFarGroundMaterial();
 
             var pickupPrefab = BuildPickupPrefab(mats);
             var meatDropPrefab = BuildMeatDropPrefab(mats);
@@ -82,8 +91,8 @@ namespace Incremental.Editor
             var treePrefab = BuildTreePrefab(mats, pickupPrefab, woodDropPrefab, stoneDropPrefab);
             var rockPrefab = BuildRockPrefab(mats, pickupPrefab, woodDropPrefab, stoneDropPrefab);
 
-            var panelSettings = EnsurePanelSettings();
             var volumeProfile = CreateVolumeProfile();
+            var panelSettings = EnsurePanelSettings();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -105,7 +114,7 @@ namespace Incremental.Editor
 
             BuildManagers(
                 boarPrefab, boarCarcassPrefab, treePrefab, rockPrefab,
-                pickupPrefab, woodDropPrefab, stoneDropPrefab, mats["Particle"]);
+                pickupPrefab, woodDropPrefab, stoneDropPrefab, farGroundMat, mats["Particle"]);
             BuildUI(panelSettings);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -113,7 +122,7 @@ namespace Incremental.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            return $"Built modern stylized 3D MainCamp scene at {ScenePath} with Peasant Hero, Ghibli Trees, Cozy Camp Firepit, Stylized Chest, Stone Stove Processor, and ~85k Finite Boar Sea.";
+            return $"Built 65,340,285 Boars scene at {ScenePath} with 23.16 km streaming world, Title Screen, 3 Save Slots, Settings, Day/Night Cycle, and Dev Tools.";
         }
 
         private static void EnsureFolders()
@@ -206,6 +215,27 @@ namespace Incremental.Editor
             return mat;
         }
 
+        private static Material CreateFarGroundMaterial()
+        {
+            string path = $"{TerrainDir}/Mat_FarWorldGround.mat";
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(lit);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else mat.shader = lit;
+
+            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PathGrassAlbedo));
+            mat.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PathGrassNormal));
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Smoothness", 0.08f);
+            mat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         private static Material CreatePaletteSkybox()
         {
             string path = $"{MatDir}/Mat_ElwynnSkybox.mat";
@@ -230,38 +260,42 @@ namespace Incremental.Editor
 
         private static VolumeProfile CreateVolumeProfile()
         {
-            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
-            if (profile == null)
-            {
-                profile = ScriptableObject.CreateInstance<VolumeProfile>();
-                AssetDatabase.CreateAsset(profile, VolumeProfilePath);
-            }
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath) != null)
+                AssetDatabase.DeleteAsset(VolumeProfilePath);
 
-            if (!profile.TryGet(out Tonemapping tone)) tone = profile.Add<Tonemapping>(true);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, VolumeProfilePath);
+
+            var tone = profile.Add<Tonemapping>(true);
             tone.active = true;
             tone.mode.overrideState = true;
             tone.mode.value = TonemappingMode.ACES;
+            AssetDatabase.AddObjectToAsset(tone, profile);
 
-            if (!profile.TryGet(out Bloom bloom)) bloom = profile.Add<Bloom>(true);
+            var bloom = profile.Add<Bloom>(true);
             bloom.active = true;
             bloom.threshold.overrideState = true;
             bloom.threshold.value = 1.08f;
             bloom.intensity.overrideState = true;
             bloom.intensity.value = 0.28f;
+            AssetDatabase.AddObjectToAsset(bloom, profile);
 
-            if (!profile.TryGet(out Vignette vig)) vig = profile.Add<Vignette>(true);
+            var vig = profile.Add<Vignette>(true);
             vig.active = true;
             vig.intensity.overrideState = true;
             vig.intensity.value = 0.16f;
+            AssetDatabase.AddObjectToAsset(vig, profile);
 
-            if (!profile.TryGet(out ColorAdjustments ca)) ca = profile.Add<ColorAdjustments>(true);
+            var ca = profile.Add<ColorAdjustments>(true);
             ca.active = true;
             ca.saturation.overrideState = true;
             ca.saturation.value = 14f;
             ca.contrast.overrideState = true;
             ca.contrast.value = 8f;
+            AssetDatabase.AddObjectToAsset(ca, profile);
 
             EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
             return profile;
         }
 
@@ -357,14 +391,7 @@ namespace Incremental.Editor
                 {
                     float wx = (x / (float)(hmRes - 1) - 0.5f) * size;
                     float wz = (z / (float)(hmRes - 1) - 0.5f) * size;
-                    float distFromCamp = Mathf.Sqrt(wx * wx + wz * wz);
-
-                    // Flat starter camp clearing up to 20m, smoothly rising into gentle rolling stylized hills
-                    float campBlend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((distFromCamp - 20f) / 38f));
-                    float h1 = Mathf.PerlinNoise((wx + 2000f) * 0.0085f, (wz + 2000f) * 0.0085f);
-                    float h2 = Mathf.PerlinNoise((wx + 5000f) * 0.022f, (wz + 5000f) * 0.022f) * 0.35f;
-                    float hill = Mathf.Clamp01((h1 * 0.65f + h2) * 0.72f);
-                    heights[z, x] = hill * campBlend;
+                    heights[z, x] = WorldHeightField.SampleNormalized(wx, wz);
                 }
             }
             td.SetHeights(0, 0, heights);
@@ -1180,6 +1207,7 @@ namespace Incremental.Editor
             GameObject pickupPrefab,
             GameObject woodDropPrefab,
             GameObject stoneDropPrefab,
+            Material farGroundMat,
             Material particleMat)
         {
             var mgr = new GameObject("GameManagers");
@@ -1193,6 +1221,12 @@ namespace Incremental.Editor
             spawner.pickupPrefab = pickupPrefab;
             spawner.woodDropPrefab = woodDropPrefab;
             spawner.stoneDropPrefab = stoneDropPrefab;
+            spawner.farGroundMaterial = farGroundMat;
+
+            var dayNight = mgr.AddComponent<DayNightController>();
+            dayNight.sunLight = RenderSettings.sun;
+            dayNight.globalVolume = Object.FindAnyObjectByType<Volume>();
+            dayNight.campfireSanctuary = Object.FindAnyObjectByType<CampfireSanctuary>();
 
             var impulseSrc = mgr.AddComponent<CinemachineImpulseSource>();
             var juice = mgr.AddComponent<JuiceManager>();
@@ -1226,6 +1260,14 @@ namespace Incremental.Editor
             CreatePanelObject<WorkTableMenuController>(
                 uiRoot.transform, "UI_WorkTableMenu", panelSettings,
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/WorkTableMenu.uxml"), 12);
+
+            CreatePanelObject<TitleMenuController>(
+                uiRoot.transform, "UI_TitleMenu", panelSettings,
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/TitleMenu.uxml"), 40);
+
+            CreatePanelObject<DevToolsController>(
+                uiRoot.transform, "UI_DevTools", panelSettings,
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/DevTools.uxml"), 50);
         }
 
         private static void CreatePanelObject<TController>(
@@ -1238,6 +1280,8 @@ namespace Incremental.Editor
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             var pr = go.AddComponent<PanelRenderer>();
+            if (panelSettings == null)
+                panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
 
             var so = new SerializedObject(pr);
             so.FindProperty("m_PanelSettings").objectReferenceValue = panelSettings;

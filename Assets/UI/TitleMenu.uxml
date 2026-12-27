@@ -1,0 +1,113 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Tokens.uss" />
+    <ui:Style src="TitleMenu.uss" />
+
+    <ui:VisualElement name="title-overlay" class="title-overlay">
+        <!-- Main Title Screen View -->
+        <ui:VisualElement name="view-main" class="title-main-container">
+            <ui:VisualElement class="title-hero-card">
+                <ui:Label text="WELCOME TO THE BOAR FRONTIER" class="title-kicker" />
+                <ui:Label text="65,340,285 BOARS" class="title-logo" />
+                <ui:Label text="One Peasant. Bare Fists. Clear The Entire Land." class="title-tagline" />
+
+                <ui:VisualElement class="title-btn-col">
+                    <ui:Button name="btn-new-game" text="START NEW GAME" class="menu-btn menu-btn-primary" />
+                    <ui:Button name="btn-load-game" text="LOAD GAME" class="menu-btn" />
+                    <ui:Button name="btn-title-settings" text="SETTINGS" class="menu-btn" />
+                    <ui:Button name="btn-title-exit" text="EXIT GAME" class="menu-btn menu-btn-danger" />
+                </ui:VisualElement>
+
+                <ui:Label name="lbl-version" text="v0.2.0  ·  Press F1 or ` in-game for Dev Tools" class="title-footer" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 3-Slot Save Game Selector View (New Game / Load Game) -->
+        <ui:VisualElement name="view-slots" class="modal-card hidden">
+            <ui:VisualElement class="modal-header">
+                <ui:Label name="slots-title" text="SELECT SAVE SLOT" class="modal-title" />
+                <ui:Label name="slots-subtitle" text="Choose one of your 3 independent save games." class="modal-subtitle" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="slots-list" class="slots-list" />
+
+            <ui:VisualElement class="modal-footer">
+                <ui:Button name="btn-slots-back" text="BACK" class="menu-btn menu-btn-small" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Settings View (Accessible from Title Screen or Pause Menu) -->
+        <ui:VisualElement name="view-settings" class="modal-card hidden">
+            <ui:VisualElement class="modal-header">
+                <ui:Label text="SETTINGS" class="modal-title" />
+                <ui:Label text="Changes apply immediately and are saved automatically." class="modal-subtitle" />
+            </ui:VisualElement>
+
+            <ui:ScrollView class="settings-scroll">
+                <ui:Label text="AUDIO" class="settings-section" />
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Master Volume" class="setting-label" />
+                    <ui:Slider name="sld-master" low-value="0" high-value="1" value="1" class="setting-slider" />
+                    <ui:Label name="val-master" text="100%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Music Volume" class="setting-label" />
+                    <ui:Slider name="sld-music" low-value="0" high-value="1" value="0.24" class="setting-slider" />
+                    <ui:Label name="val-music" text="24%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Ambient Volume" class="setting-label" />
+                    <ui:Slider name="sld-ambient" low-value="0" high-value="1" value="0.26" class="setting-slider" />
+                    <ui:Label name="val-ambient" text="26%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Sound Effects" class="setting-label" />
+                    <ui:Slider name="sld-sfx" low-value="0" high-value="1" value="0.85" class="setting-slider" />
+                    <ui:Label name="val-sfx" text="85%" class="setting-val" />
+                </ui:VisualElement>
+
+                <ui:Label text="CAMERA &amp; DISPLAY" class="settings-section" />
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Mouse Sensitivity" class="setting-label" />
+                    <ui:Slider name="sld-sens" low-value="0.2" high-value="3" value="1" class="setting-slider" />
+                    <ui:Label name="val-sens" text="1.0x" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Field of View" class="setting-label" />
+                    <ui:Slider name="sld-fov" low-value="45" high-value="85" value="55" class="setting-slider" />
+                    <ui:Label name="val-fov" text="55°" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Shadow Distance" class="setting-label" />
+                    <ui:Slider name="sld-shadow" low-value="20" high-value="140" value="65" class="setting-slider" />
+                    <ui:Label name="val-shadow" text="65m" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Fullscreen Mode" class="setting-label" />
+                    <ui:Toggle name="tgl-fullscreen" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+            </ui:ScrollView>
+
+            <ui:VisualElement class="modal-footer modal-footer-split">
+                <ui:Button name="btn-settings-defaults" text="RESET DEFAULTS" class="menu-btn menu-btn-small" />
+                <ui:Button name="btn-settings-back" text="DONE" class="menu-btn menu-btn-primary menu-btn-small" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- In-Game Pause Menu View ([ESC]) -->
+        <ui:VisualElement name="view-pause" class="modal-card modal-card-narrow hidden">
+            <ui:VisualElement class="modal-header">
+                <ui:Label text="PAUSED" class="modal-title" />
+                <ui:Label name="pause-slot-info" text="Slot 1  ·  65,340,285 Boars Remaining" class="modal-subtitle" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="title-btn-col">
+                <ui:Button name="btn-pause-resume" text="RESUME GAME" class="menu-btn menu-btn-primary" />
+                <ui:Button name="btn-pause-save" text="SAVE GAME NOW" class="menu-btn" />
+                <ui:Button name="btn-pause-settings" text="SETTINGS" class="menu-btn" />
+                <ui:Button name="btn-pause-title" text="SAVE &amp; RETURN TO TITLE" class="menu-btn" />
+                <ui:Button name="btn-pause-exit" text="SAVE &amp; EXIT GAME" class="menu-btn menu-btn-danger" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

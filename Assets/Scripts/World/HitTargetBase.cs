@@ -29,7 +29,7 @@ namespace Incremental.World
         public double CurrentHp { get; protected set; }
         public bool IsAlive { get; protected set; } = true;
         public bool IsGolden { get; protected set; }
-        public int SpawnRecordId { get; set; } = -1;
+        public long SpawnRecordId { get; set; } = -1L;
 
         protected virtual bool AllowRespawn => true;
 
@@ -79,7 +79,7 @@ namespace Incremental.World
             IsAlive = true;
         }
 
-        public virtual void ResetForPoolSpawn(Vector3 worldPos, Quaternion rot, bool isGolden, bool isAliveNow, int recordId = -1)
+        public virtual void ResetForPoolSpawn(Vector3 worldPos, Quaternion rot, bool isGolden, bool isAliveNow, long recordId = -1L)
         {
             StopAllLocalRoutines();
             transform.SetPositionAndRotation(worldPos, rot);

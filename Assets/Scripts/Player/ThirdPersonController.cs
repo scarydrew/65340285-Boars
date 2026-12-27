@@ -1,17 +1,25 @@
 using Incremental.Core;
+using Incremental.World;
 using Unity.Cinemachine;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Incremental.Player
 {
     /// <summary>
-    /// 3D third-person behind-the-player movement relative to the Cinemachine camera,
-    /// plus clean cursor & camera lock handling when UI menus open.
+    /// 3D third-person behind-the-player movement relative to the Cinemachine camera:
+    /// - Higher jumpHeight (1.95m) so you can cleanly leap over shoulder-to-shoulder boars!
+    /// - Full 23.16 km world bounds (+-11,550m).
+    /// - Smooth cinematic camera orbit while on the Title Screen.
+    /// - Clean Pause ([ESC]) & Dev Tools (cursor unlock without freezing live lighting) support.
     /// </summary>
+    [AutoStaticsCleanup]
     [RequireComponent(typeof(CharacterController))]
-    public sealed class ThirdPersonController : MonoBehaviour
+    public sealed partial class ThirdPersonController : MonoBehaviour
     {
+        public static float DevMoveSpeedMultiplier { get; set; } = 1.0f;
+
         [Header("References")]
         [SerializeField] private PlayerProceduralAnim proceduralAnim;
         [SerializeField] private Transform cameraFollowTarget;
@@ -20,19 +28,21 @@ namespace Incremental.Player
         [Header("Movement")]
         [SerializeField] private float sprintMultiplier = 1.42f;
         [SerializeField] private float turnSpeed = 14f;
-        [SerializeField] private float jumpHeight = 1.35f;
+        [SerializeField] private float jumpHeight = 1.95f;
         [SerializeField] private float gravity = -24f;
-        [SerializeField] private float worldBoundaryRadius = 545f;
+        [SerializeField] private float worldBoundaryRadius = 11550f;
 
         private CharacterController _cc;
         private Camera _mainCam;
+        private CinemachineOrbitalFollow _orbital;
         private float _verticalVelocity;
         private bool _wasGrounded = true;
-        private bool _menuOpen;
-        private Vector3 _lastMoveDir;
+        private ActiveMenu _activeMenu = ActiveMenu.Title;
+        private bool _devToolsOpen;
 
         public Vector3 ForwardDirection => transform.forward;
-        public bool IsMenuOpen => _menuOpen;
+        public bool IsMenuOpen => _activeMenu != ActiveMenu.None;
+        public bool IsInputBlocked => _activeMenu != ActiveMenu.None || _devToolsOpen;
         public Transform CameraFollowTarget => cameraFollowTarget;
 
         private void Awake()
@@ -45,11 +55,13 @@ namespace Incremental.Player
         private void OnEnable()
         {
             GameEvents.OnMenuStateChanged += HandleMenuStateChanged;
+            GameEvents.OnDevToolsToggled += HandleDevToolsToggled;
         }
 
         private void OnDisable()
         {
             GameEvents.OnMenuStateChanged -= HandleMenuStateChanged;
+            GameEvents.OnDevToolsToggled -= HandleDevToolsToggled;
         }
 
         private void Start()
@@ -57,32 +69,56 @@ namespace Incremental.Player
             _mainCam = Camera.main;
             if (cameraInputAxis == null)
                 cameraInputAxis = FindAnyObjectByType<CinemachineInputAxisController>();
+            _orbital = FindAnyObjectByType<CinemachineOrbitalFollow>();
 
-            SetGameplayCursor(true);
+            SyncCursorAndCameraLock();
         }
 
         private void Update()
         {
             if (_mainCam == null) _mainCam = Camera.main;
 
-            // Allow clicking back into the game view to lock cursor when no menu is open
-            if (!_menuOpen && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
+            // Gentle cinematic orbit around the camp & endless boar sea while on the Title Screen!
+            if (_activeMenu == ActiveMenu.Title)
+            {
+                if (_orbital != null)
+                {
+                    _orbital.HorizontalAxis.Value += Time.unscaledDeltaTime * 7.5f;
+                    _orbital.VerticalAxis.Value = Mathf.Lerp(_orbital.VerticalAxis.Value, 22f, Time.unscaledDeltaTime * 2f);
+                }
+                proceduralAnim?.UpdateAnimation(0f, true, Time.deltaTime);
+                return;
+            }
+
+            // Toggle Pause Menu with Escape during active gameplay (when no other modal menu is open)
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                if (_activeMenu == ActiveMenu.None)
+                {
+                    GameEvents.RaiseUiClick();
+                    GameEvents.RaiseMenuStateChanged(ActiveMenu.Pause);
+                    return;
+                }
+                if (_activeMenu == ActiveMenu.Pause)
+                {
+                    GameEvents.RaiseUiClick();
+                    GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
+                    return;
+                }
+            }
+
+            // Allow clicking back into gameplay to lock cursor when neither menu nor dev tools are open
+            if (!IsInputBlocked && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
                 UnityEngine.Cursor.lockState != CursorLockMode.Locked)
             {
                 SetGameplayCursor(true);
             }
 
-            // Pressing Escape with no menu releases cursor for quick window switching
-            if (!_menuOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            {
-                SetGameplayCursor(false);
-            }
-
             Vector2 moveInput = ReadMoveInput();
-            bool sprint = !_menuOpen && Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
-            bool jumpPressed = !_menuOpen && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
+            bool sprint = !IsInputBlocked && Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
+            bool jumpPressed = !IsInputBlocked && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
 
-            float baseSpeed = StatCalculator.GetMoveSpeed(GameState.Instance);
+            float baseSpeed = StatCalculator.GetMoveSpeed(GameState.Instance) * Mathf.Max(0.5f, DevMoveSpeedMultiplier);
             float moveSpeed = sprint ? baseSpeed * sprintMultiplier : baseSpeed;
 
             Vector3 camForward = _mainCam != null ? _mainCam.transform.forward : Vector3.forward;
@@ -112,24 +148,56 @@ namespace Incremental.Player
             velocity.y = _verticalVelocity;
             _cc.Move(velocity * Time.deltaTime);
 
-            // Soft clamp to playable forest bounds
-            Vector3 flatPos = new Vector3(transform.position.x, 0f, transform.position.z);
-            if (flatPos.magnitude > worldBoundaryRadius)
+            // Clamp to full 23.16 km x 23.16 km world boundary
+            Vector3 pos = transform.position;
+            float clampedX = Mathf.Clamp(pos.x, -worldBoundaryRadius, worldBoundaryRadius);
+            float clampedZ = Mathf.Clamp(pos.z, -worldBoundaryRadius, worldBoundaryRadius);
+            if (!Mathf.Approximately(clampedX, pos.x) || !Mathf.Approximately(clampedZ, pos.z))
             {
-                Vector3 clamped = flatPos.normalized * worldBoundaryRadius;
-                Vector3 delta = new Vector3(clamped.x - transform.position.x, 0f, clamped.z - transform.position.z);
-                _cc.Move(delta);
+                _cc.Move(new Vector3(clampedX - pos.x, 0f, clampedZ - pos.z));
+            }
+
+            // Keep feet safely above procedural ground during teleports or high-speed movement
+            float floorY = WorldSpawner.SampleGroundHeight(transform.position.x, transform.position.z);
+            if (transform.position.y < floorY - 0.5f)
+            {
+                _cc.enabled = false;
+                transform.position = new Vector3(transform.position.x, floorY + 0.15f, transform.position.z);
+                _cc.enabled = true;
+                _verticalVelocity = 0f;
             }
 
             if (desiredDir.sqrMagnitude > 0.01f)
             {
-                _lastMoveDir = desiredDir;
                 Quaternion targetRot = Quaternion.LookRotation(desiredDir, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
             }
 
             float normSpeed = desiredDir.magnitude * (sprint ? 1.2f : 1f);
             proceduralAnim?.UpdateAnimation(normSpeed, grounded, Time.deltaTime);
+        }
+
+        public void TeleportTo(Vector3 worldPos)
+        {
+            if (_cc == null) _cc = GetComponent<CharacterController>();
+            float groundY = WorldSpawner.SampleGroundHeight(worldPos.x, worldPos.z);
+            worldPos.y = Mathf.Max(worldPos.y, groundY + 0.12f);
+
+            Vector3 prevPos = transform.position;
+            _cc.enabled = false;
+            transform.position = worldPos;
+            _verticalVelocity = 0f;
+            _cc.enabled = true;
+
+            // Instantly warp Cinemachine so teleports & save-slot loads never fly through empty space!
+            var vcam = FindAnyObjectByType<CinemachineCamera>();
+            if (vcam != null)
+            {
+                Transform target = cameraFollowTarget != null ? cameraFollowTarget : transform;
+                vcam.OnTargetObjectWarped(target, worldPos - prevPos);
+            }
+
+            WorldSpawner.Instance?.ForceRefreshAtCurrentPosition();
         }
 
         public void FaceToward(Vector3 worldPoint)
@@ -142,7 +210,7 @@ namespace Incremental.Player
 
         private Vector2 ReadMoveInput()
         {
-            if (_menuOpen || Keyboard.current == null)
+            if (IsInputBlocked || Keyboard.current == null)
                 return Vector2.zero;
 
             float x = 0f;
@@ -157,8 +225,24 @@ namespace Incremental.Player
 
         private void HandleMenuStateChanged(ActiveMenu menu)
         {
-            _menuOpen = menu != ActiveMenu.None;
-            SetGameplayCursor(!_menuOpen);
+            _activeMenu = menu;
+            if (menu == ActiveMenu.None && _orbital != null)
+            {
+                _orbital.VerticalAxis.Value = Mathf.Clamp(_orbital.VerticalAxis.Value, 12f, 38f);
+            }
+            SyncCursorAndCameraLock();
+        }
+
+        private void HandleDevToolsToggled(bool isOpen)
+        {
+            _devToolsOpen = isOpen;
+            SyncCursorAndCameraLock();
+        }
+
+        private void SyncCursorAndCameraLock()
+        {
+            bool lockGameplay = _activeMenu == ActiveMenu.None && !_devToolsOpen;
+            SetGameplayCursor(lockGameplay);
         }
 
         private void SetGameplayCursor(bool locked)

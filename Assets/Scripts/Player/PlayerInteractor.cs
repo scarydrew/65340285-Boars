@@ -15,16 +15,19 @@ namespace Incremental.Player
 
         private IInteractable _current;
         private string _lastPrompt = string.Empty;
-        private ActiveMenu _activeMenu = ActiveMenu.None;
+        private ActiveMenu _activeMenu = ActiveMenu.Title;
+        private bool _devToolsOpen;
 
         private void OnEnable()
         {
             GameEvents.OnMenuStateChanged += OnMenuChanged;
+            GameEvents.OnDevToolsToggled += OnDevToolsToggled;
         }
 
         private void OnDisable()
         {
             GameEvents.OnMenuStateChanged -= OnMenuChanged;
+            GameEvents.OnDevToolsToggled -= OnDevToolsToggled;
         }
 
         private void Update()
@@ -34,11 +37,18 @@ namespace Incremental.Player
 
             if (_activeMenu != ActiveMenu.None)
             {
-                if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame))
+                if ((_activeMenu == ActiveMenu.Tent || _activeMenu == ActiveMenu.WorkTable) &&
+                    kb != null && (kb.escapeKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame))
                 {
                     GameEvents.RaiseUiClick();
                     GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
                 }
+                UpdatePrompt(string.Empty);
+                return;
+            }
+
+            if (_devToolsOpen)
+            {
                 UpdatePrompt(string.Empty);
                 return;
             }
@@ -107,6 +117,13 @@ namespace Incremental.Player
         {
             _activeMenu = menu;
             if (menu != ActiveMenu.None)
+                UpdatePrompt(string.Empty);
+        }
+
+        private void OnDevToolsToggled(bool open)
+        {
+            _devToolsOpen = open;
+            if (open)
                 UpdatePrompt(string.Empty);
         }
     }

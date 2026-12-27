@@ -22,6 +22,7 @@ namespace Incremental.UI
 
         public VisualElement Root { get; private set; }
 
+        private VisualElement _hudRoot;
         private VisualElement _floatingLayer;
         private VisualElement _levelupFlash;
         private VisualElement _levelupBanner;
@@ -68,6 +69,7 @@ namespace Incremental.UI
         private float _displayedStaminaRatio = 1f;
         private float _targetStaminaRatio = 1f;
         private bool _isResting;
+        private ActiveMenu _currentMenu = ActiveMenu.Title;
         private Coroutine _levelUpRoutine;
 
         private sealed class FloatingEntry
@@ -134,6 +136,7 @@ namespace Incremental.UI
             Root = rootElement;
             if (Root == null) return;
 
+            _hudRoot = Root.Q<VisualElement>("hud-root");
             _floatingLayer = Root.Q<VisualElement>("floating-layer");
             _levelupFlash = Root.Q<VisualElement>("levelup-flash");
             _levelupBanner = Root.Q<VisualElement>("levelup-banner");
@@ -177,6 +180,7 @@ namespace Incremental.UI
 
             _activePopups.Clear();
             RefreshFromState();
+            SyncMenuVisibility();
         }
 
         private void Update()
@@ -231,42 +235,30 @@ namespace Incremental.UI
 
         private void HandleCarryChanged(CarrySummary summary)
         {
+            if (_carryPill != null)
+                _carryPill.EnableInClassList("hidden", summary.Total <= 0);
+
+            if (summary.Total <= 0) return;
+
             if (_carryTitle != null)
             {
-                if (summary.Total == 0)
-                {
-                    _carryTitle.text = $"IN HANDS:  0 / {summary.MaxCapacity}";
-                }
-                else
-                {
-                    var parts = new List<string>(4);
-                    if (summary.Boars > 0) parts.Add($"{summary.Boars} Boar");
-                    if (summary.Meat > 0) parts.Add($"{summary.Meat} Meat");
-                    if (summary.Wood > 0) parts.Add($"{summary.Wood} Wood");
-                    if (summary.Stone > 0) parts.Add($"{summary.Stone} Stone");
-                    _carryTitle.text = $"IN HANDS:  {summary.Total} / {summary.MaxCapacity}   ({string.Join(" · ", parts)})";
-                }
+                var parts = new List<string>(4);
+                if (summary.Boars > 0) parts.Add($"{summary.Boars} Boar");
+                if (summary.Meat > 0) parts.Add($"{summary.Meat} Meat");
+                if (summary.Wood > 0) parts.Add($"{summary.Wood} Wood");
+                if (summary.Stone > 0) parts.Add($"{summary.Stone} Stone");
+                _carryTitle.text = $"HANDS {summary.Total}/{summary.MaxCapacity} ({string.Join(" · ", parts)})";
             }
-
-            if (_carryPill != null)
-                _carryPill.EnableInClassList("carry-pill-active", summary.Total > 0);
 
             if (_carryHint != null)
             {
                 int storable = summary.Meat + summary.Wood + summary.Stone;
                 if (storable > 0 && summary.Boars > 0)
-                    _carryHint.text = "Toss Boars into Processor · Toss Meat/Wood/Stone into Storage Chest ([E] or [Q]/RMB)";
+                    _carryHint.text = "· [E]/[Q] Toss";
                 else if (storable > 0)
-                    _carryHint.text = "Press [E] at Storage Chest (or [Q]/RMB) to toss resources inside!";
-                else if (summary.Boars > 0)
-                    _carryHint.text = "Press [E] at Meat Processor (or [Q]/RMB) to toss Boar in!";
+                    _carryHint.text = "· Toss in Chest [E]/[Q]";
                 else
-                {
-                    float scoop = StatCalculator.GetScoopRadius(GameState.Instance);
-                    _carryHint.text = scoop > 0.1f
-                        ? $"Wide Scoop ({scoop:0.#}m) active! Press [E] on ground drops to scoop piles"
-                        : "Punch boars, trees & rocks -> [E] Pick Up -> Toss into Processor or Storage Chest";
-                }
+                    _carryHint.text = "· Toss in Processor [E]/[Q]";
             }
         }
 
@@ -278,13 +270,13 @@ namespace Incremental.UI
             if (!show) return;
 
             if (_processorText != null)
-                _processorText.text = $"PROCESSOR: Grinding ({remainingSec:0.0}s) · Queue: {queuedBoars}";
+                _processorText.text = $"GRINDING {remainingSec:0.0}s · Q: {queuedBoars}";
 
             if (_procFill != null)
                 _procFill.style.width = Length.Percent(Mathf.Clamp01(progress01) * 100f);
         }
 
-        private void HandleBoarPopulationChanged(int remaining, int total)
+        private void HandleBoarPopulationChanged(long remaining, long total)
         {
             if (_valBoars != null)
                 _valBoars.text = remaining.ToString("N0");
@@ -292,13 +284,13 @@ namespace Incremental.UI
             if (_valBoarsPct != null)
             {
                 if (total <= 0)
-                    _valBoarsPct.text = "0.00% Cleared";
+                    _valBoarsPct.text = "0.0000% Cleared";
                 else if (remaining == 0)
                     _valBoarsPct.text = "100% LAND CLEARED!";
                 else
                 {
                     double pct = ((double)(total - remaining) / total) * 100.0;
-                    _valBoarsPct.text = $"{pct:0.00}% Cleared";
+                    _valBoarsPct.text = pct < 1.0 ? $"{pct:0.0000}% Cleared" : $"{pct:0.00}% Cleared";
                 }
             }
         }
@@ -324,7 +316,7 @@ namespace Incremental.UI
 
         private void HandleXpChanged(double currentXp, double xpToNext, int level)
         {
-            if (_levelLabel != null) _levelLabel.text = $"LEVEL {level}";
+            if (_levelLabel != null) _levelLabel.text = $"LV {level}";
             if (_xpValue != null) _xpValue.text = $"{BigNum.Format(currentXp)} / {BigNum.Format(xpToNext)} XP";
             _targetXpRatio = xpToNext > 0.0 ? Mathf.Clamp01((float)(currentXp / xpToNext)) : 0f;
         }
@@ -358,7 +350,7 @@ namespace Incremental.UI
             _isResting = resting;
             if (_staminaStatus != null)
             {
-                _staminaStatus.text = resting ? "CAMPFIRE RESTING" : string.Empty;
+                _staminaStatus.text = resting ? "RESTING" : string.Empty;
                 _staminaStatus.EnableInClassList("hidden", !resting);
             }
             if (PlayerVitals.Instance != null)
@@ -381,8 +373,16 @@ namespace Incremental.UI
 
         private void HandleMenuStateChanged(ActiveMenu menu)
         {
+            _currentMenu = menu;
+            SyncMenuVisibility();
+        }
+
+        private void SyncMenuVisibility()
+        {
+            if (_hudRoot != null)
+                _hudRoot.EnableInClassList("hidden", _currentMenu == ActiveMenu.Title);
             if (_crosshair != null)
-                _crosshair.EnableInClassList("hidden", menu != ActiveMenu.None);
+                _crosshair.EnableInClassList("hidden", _currentMenu != ActiveMenu.None);
         }
 
         private void RefreshHotbar(GameState state)

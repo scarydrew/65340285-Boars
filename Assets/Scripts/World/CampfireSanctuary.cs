@@ -24,6 +24,8 @@ namespace Incremental.World
         private float _flickerSeed;
         private bool _playerInside;
 
+        public float NightBoostMultiplier { get; set; } = 1.0f;
+
         private void Awake()
         {
             _flickerSeed = Random.Range(0f, 50f);
@@ -55,7 +57,7 @@ namespace Incremental.World
                 float wave = Mathf.PerlinNoise(Time.time * 4.5f, _flickerSeed);
                 bool upgraded = GameState.Instance != null &&
                                 GameState.Instance.IsCampUpgradeUnlocked(UpgradeCatalog.CampRoastingSpit);
-                float mult = upgraded ? 1.25f : 1f;
+                float mult = (upgraded ? 1.25f : 1f) * NightBoostMultiplier;
                 fireLight.intensity = _baseLightIntensity * mult * Mathf.Lerp(0.84f, 1.18f, wave);
             }
 

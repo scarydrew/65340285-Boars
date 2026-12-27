@@ -12,6 +12,7 @@ namespace Incremental.Player
     public sealed partial class PlayerVitals : MonoBehaviour
     {
         public static PlayerVitals Instance { get; private set; }
+        public static bool DevInfiniteStamina { get; set; }
 
         [Header("Stamina")]
         [SerializeField] private float punchStaminaCost = 1f;
@@ -64,6 +65,7 @@ namespace Incremental.Player
 
         public bool TryConsumeStamina(float amount)
         {
+            if (DevInfiniteStamina) return true;
             if (CurrentStamina + 0.001f < amount)
             {
                 if (Time.unscaledTime - _lastWarningTime >= exhaustedWarningCooldown)

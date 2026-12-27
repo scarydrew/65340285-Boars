@@ -46,7 +46,7 @@ namespace Incremental.World
             PickNextWanderPoint();
         }
 
-        public override void ResetForPoolSpawn(Vector3 worldPos, Quaternion rot, bool isGolden, bool isAliveNow, int recordId = -1)
+        public override void ResetForPoolSpawn(Vector3 worldPos, Quaternion rot, bool isGolden, bool isAliveNow, long recordId = -1L)
         {
             base.ResetForPoolSpawn(worldPos, rot, isGolden, isAliveNow, recordId);
             _staggerTimer = 0f;

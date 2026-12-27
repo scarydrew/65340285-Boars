@@ -3,54 +3,45 @@
     <ui:Style src="HUD.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="floating-layer" class="floating-layer" picking-mode="Ignore" />
-
         <ui:VisualElement name="levelup-flash" class="levelup-flash" picking-mode="Ignore" />
 
-        <!-- Top Bar: Stored Chest Resources + Carry Pill + Finite Boar Counter -->
+        <!-- Top Row: Floating Resource Icons + Contextual Processor + Floating Boar Counter -->
         <ui:VisualElement class="top-row" picking-mode="Ignore">
+            <!-- Top-Left Pure Floating Icons & Shadowed Numbers -->
             <ui:VisualElement class="resource-strip" picking-mode="Ignore">
-                <ui:VisualElement name="pill-meat" class="res-pill" picking-mode="Ignore">
-                    <ui:VisualElement class="res-dot dot-meat" picking-mode="Ignore" />
-                    <ui:VisualElement class="res-text-col" picking-mode="Ignore">
-                        <ui:Label text="STORED MEAT" class="res-caption" picking-mode="Ignore" />
-                        <ui:Label name="val-meat" text="0" class="res-value" picking-mode="Ignore" />
-                    </ui:VisualElement>
+                <ui:VisualElement name="pill-meat" class="res-item" picking-mode="Ignore">
+                    <ui:VisualElement class="res-icon icon-meat" picking-mode="Ignore" />
+                    <ui:Label name="val-meat" text="0" class="res-value" picking-mode="Ignore" />
                 </ui:VisualElement>
 
-                <ui:VisualElement name="pill-wood" class="res-pill" picking-mode="Ignore">
-                    <ui:VisualElement class="res-dot dot-wood" picking-mode="Ignore" />
-                    <ui:VisualElement class="res-text-col" picking-mode="Ignore">
-                        <ui:Label text="STORED WOOD" class="res-caption" picking-mode="Ignore" />
-                        <ui:Label name="val-wood" text="0" class="res-value" picking-mode="Ignore" />
-                    </ui:VisualElement>
+                <ui:VisualElement name="pill-wood" class="res-item" picking-mode="Ignore">
+                    <ui:VisualElement class="res-icon icon-wood" picking-mode="Ignore" />
+                    <ui:Label name="val-wood" text="0" class="res-value" picking-mode="Ignore" />
                 </ui:VisualElement>
 
-                <ui:VisualElement name="pill-stone" class="res-pill" picking-mode="Ignore">
-                    <ui:VisualElement class="res-dot dot-stone" picking-mode="Ignore" />
-                    <ui:VisualElement class="res-text-col" picking-mode="Ignore">
-                        <ui:Label text="STORED STONE" class="res-caption" picking-mode="Ignore" />
-                        <ui:Label name="val-stone" text="0" class="res-value" picking-mode="Ignore" />
-                    </ui:VisualElement>
+                <ui:VisualElement name="pill-stone" class="res-item" picking-mode="Ignore">
+                    <ui:VisualElement class="res-icon icon-stone" picking-mode="Ignore" />
+                    <ui:Label name="val-stone" text="0" class="res-value" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
+            <!-- Top-Center: Contextual Processor Hairline (hidden when idle!) -->
             <ui:VisualElement class="top-center-col" picking-mode="Ignore">
-                <ui:VisualElement name="carry-pill" class="carry-pill" picking-mode="Ignore">
-                    <ui:Label name="carry-title" text="IN HANDS:  0 / 1" class="carry-text" picking-mode="Ignore" />
-                    <ui:Label name="carry-hint" text="Punch boars, trees, rocks -> [E] Pick Up -> Toss into Processor or Chest" class="carry-hint" picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:VisualElement name="processor-pill" class="processor-pill hidden" picking-mode="Ignore">
-                    <ui:Label name="processor-text" text="PROCESSOR: Grinding (3.5s) · Queue: 1" class="processor-text" picking-mode="Ignore" />
+                <ui:VisualElement name="processor-pill" class="processor-strip hidden" picking-mode="Ignore">
+                    <ui:Label name="processor-text" text="GRINDING 3.5s · Q: 1" class="processor-text" picking-mode="Ignore" />
                     <ui:VisualElement class="proc-track" picking-mode="Ignore">
                         <ui:VisualElement name="proc-fill" class="proc-fill" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement class="boar-counter-pill" picking-mode="Ignore">
-                <ui:Label text="BOARS REMAINING" class="res-caption" picking-mode="Ignore" />
-                <ui:Label name="val-boars" text="85,000" class="boar-value" picking-mode="Ignore" />
-                <ui:Label name="val-boars-pct" text="0.00% Cleared" class="boar-sub" picking-mode="Ignore" />
+            <!-- Top-Right Pure Floating Boar Countdown -->
+            <ui:VisualElement class="boar-counter" picking-mode="Ignore">
+                <ui:VisualElement class="boar-line" picking-mode="Ignore">
+                    <ui:Label name="val-boars" text="65,340,285" class="boar-value" picking-mode="Ignore" />
+                    <ui:Label text="BOARS" class="boar-unit" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="val-boars-pct" text="0.0000% cleared" class="boar-sub" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -61,60 +52,59 @@
             <ui:Label text="Stamina Restored!" class="levelup-sub" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <!-- Crosshair Dot -->
+        <!-- Minimal Center Reticle Dot -->
         <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore" />
 
-        <!-- Bottom Area: Prompt, Stamina, XP, Gear Hotbar, Controls -->
-        <ui:VisualElement class="bottom-dock" picking-mode="Ignore">
-            <ui:VisualElement name="interact-prompt" class="interact-prompt hidden" picking-mode="Ignore">
-                <ui:Label name="interact-text" text="[E] Camp Tent" class="interact-text" picking-mode="Ignore" />
+        <!-- Contextual [E] Interact Prompt -->
+        <ui:VisualElement name="interact-prompt" class="interact-prompt hidden" picking-mode="Ignore">
+            <ui:Label name="interact-text" text="[E] Camp Tent" class="interact-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Bottom Minimal Strip: Left Stamina/Tools, Right Contextual Hands Carry & Whisper Hint -->
+        <ui:VisualElement class="bottom-row" picking-mode="Ignore">
+            <ui:VisualElement class="bottom-left-strip" picking-mode="Ignore">
+                <ui:Label name="level-label" text="LV 1" class="level-badge" picking-mode="Ignore" />
+                <ui:VisualElement class="stamina-wrap" picking-mode="Ignore">
+                    <ui:VisualElement class="stamina-track" picking-mode="Ignore">
+                        <ui:VisualElement name="stamina-fill" class="stamina-fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="stamina-value" text="40/40" class="stamina-num" picking-mode="Ignore" />
+                    <ui:Label name="stamina-status" text="RESTING" class="campfire-badge hidden" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="hotbar-row" picking-mode="Ignore">
+                    <ui:VisualElement name="slot-fists" class="gear-chip slot-active" picking-mode="Ignore">
+                        <ui:Label text="1" class="slot-key" picking-mode="Ignore" />
+                        <ui:Label text="Fists" class="slot-name" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="slot-axe" class="gear-chip slot-locked" picking-mode="Ignore">
+                        <ui:Label text="2" class="slot-key" picking-mode="Ignore" />
+                        <ui:Label name="slot-axe-name" text="Axe" class="slot-name" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="slot-pickaxe" class="gear-chip slot-locked" picking-mode="Ignore">
+                        <ui:Label text="3" class="slot-key" picking-mode="Ignore" />
+                        <ui:Label name="slot-pickaxe-name" text="Pick" class="slot-name" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="slot-club" class="gear-chip slot-locked" picking-mode="Ignore">
+                        <ui:Label text="4" class="slot-key" picking-mode="Ignore" />
+                        <ui:Label name="slot-club-name" text="Club" class="slot-name" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement class="bars-panel" picking-mode="Ignore">
-                <!-- Stamina Row -->
-                <ui:VisualElement class="bar-header" picking-mode="Ignore">
-                    <ui:Label name="stamina-label" text="STAMINA" class="bar-caption" picking-mode="Ignore" />
-                    <ui:Label name="stamina-status" text="" class="campfire-badge hidden" picking-mode="Ignore" />
-                    <ui:Label name="stamina-value" text="40 / 40" class="bar-numbers" picking-mode="Ignore" />
+            <ui:VisualElement class="bottom-right-strip" picking-mode="Ignore">
+                <ui:VisualElement name="carry-pill" class="carry-strip hidden" picking-mode="Ignore">
+                    <ui:Label name="carry-title" text="HANDS 0 / 1" class="carry-text" picking-mode="Ignore" />
+                    <ui:Label name="carry-hint" text="[Q] Toss" class="carry-hint" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement class="bar-track" picking-mode="Ignore">
-                    <ui:VisualElement name="stamina-fill" class="bar-fill stamina-fill" picking-mode="Ignore" />
-                </ui:VisualElement>
-
-                <!-- XP Row -->
-                <ui:VisualElement class="bar-header xp-header" picking-mode="Ignore">
-                    <ui:Label name="level-label" text="LEVEL 1" class="level-badge" picking-mode="Ignore" />
-                    <ui:Label name="xp-value" text="0 / 60 XP" class="bar-numbers" picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:VisualElement class="bar-track xp-track" picking-mode="Ignore">
-                    <ui:VisualElement name="xp-fill" class="bar-fill xp-fill" picking-mode="Ignore" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-
-            <!-- Gear Hotbar -->
-            <ui:VisualElement class="hotbar-row" picking-mode="Ignore">
-                <ui:VisualElement name="slot-fists" class="gear-slot slot-active" picking-mode="Ignore">
-                    <ui:Label text="1" class="slot-key" picking-mode="Ignore" />
-                    <ui:Label text="Fists" class="slot-name" picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:VisualElement name="slot-axe" class="gear-slot slot-locked" picking-mode="Ignore">
-                    <ui:Label text="2" class="slot-key" picking-mode="Ignore" />
-                    <ui:Label name="slot-axe-name" text="Locked" class="slot-name" picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:VisualElement name="slot-pickaxe" class="gear-slot slot-locked" picking-mode="Ignore">
-                    <ui:Label text="3" class="slot-key" picking-mode="Ignore" />
-                    <ui:Label name="slot-pickaxe-name" text="Locked" class="slot-name" picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:VisualElement name="slot-club" class="gear-slot slot-locked" picking-mode="Ignore">
-                    <ui:Label text="4" class="slot-key" picking-mode="Ignore" />
-                    <ui:Label name="slot-club-name" text="Locked" class="slot-name" picking-mode="Ignore" />
-                </ui:VisualElement>
+                <ui:Label name="xp-value" text="0 / 60 XP" class="xp-whisper" picking-mode="Ignore" />
+                <ui:Label text="ESC Pause · F1 Dev" class="controls-whisper" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Bottom-Right Controls Hint -->
-        <ui:VisualElement class="controls-hint" picking-mode="Ignore">
-            <ui:Label text="WASD Move · LMB/F Punch · E Pick Up / Interact · Q/RMB Toss" class="controls-text" picking-mode="Ignore" />
+        <!-- Full-Width 5px Bottom-Edge XP Rail -->
+        <ui:VisualElement class="xp-edge-track" picking-mode="Ignore">
+            <ui:VisualElement name="xp-fill" class="xp-edge-fill" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

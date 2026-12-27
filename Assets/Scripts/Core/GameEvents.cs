@@ -21,6 +21,8 @@ namespace Incremental.Core
     public enum ActiveMenu
     {
         None,
+        Title,
+        Pause,
         Tent,
         WorkTable
     }
@@ -54,7 +56,7 @@ namespace Incremental.Core
     }
 
     /// <summary>
-    /// Central event bus decoupling gameplay, UI, juice/audio, and future Quest/Class systems.
+    /// Central event bus decoupling gameplay, UI, juice/audio, save slots, and dev tools.
     /// </summary>
     [AutoStaticsCleanup]
     public static partial class GameEvents
@@ -66,7 +68,7 @@ namespace Incremental.Core
         public static event Action<bool> OnCampfireRestChanged;                     // isResting
         public static event Action<HitEventData> OnTargetHit;
         public static event Action<bool> OnBoarKilled;                              // isGolden
-        public static event Action<int, int> OnBoarPopulationChanged;               // remaining, total
+        public static event Action<long, long> OnBoarPopulationChanged;             // remaining, total
         public static event Action<ResourceType, double> OnResourceGathered;
         public static event Action<string> OnCharacterUpgraded;                     // upgradeId
         public static event Action<string> OnCampUpgraded;                          // campUpgradeId
@@ -74,6 +76,7 @@ namespace Incremental.Core
         public static event Action<string> OnToolEquipped;                          // gearId (empty = bare fists)
         public static event Action<string> OnInteractPromptChanged;                 // prompt text or null/empty
         public static event Action<ActiveMenu> OnMenuStateChanged;
+        public static event Action<bool> OnDevToolsToggled;                         // isOpen
         public static event Action<FloatingTextRequest> OnFloatingTextRequested;
         public static event Action OnExhaustedSwing;
         public static event Action OnUiClick;
@@ -83,6 +86,7 @@ namespace Incremental.Core
         public static event Action<ResourceType, double> OnResourceDeposited;       // type, amount
         public static event Action OnManualPickup;
         public static event Action OnManualToss;
+        public static event Action OnSettingsChanged;
 
         public static void RaiseResourceChanged(ResourceType type, double newAmount, double delta) =>
             OnResourceChanged?.Invoke(type, newAmount, delta);
@@ -105,7 +109,7 @@ namespace Incremental.Core
         public static void RaiseBoarKilled(bool isGolden) =>
             OnBoarKilled?.Invoke(isGolden);
 
-        public static void RaiseBoarPopulationChanged(int remaining, int total) =>
+        public static void RaiseBoarPopulationChanged(long remaining, long total) =>
             OnBoarPopulationChanged?.Invoke(remaining, total);
 
         public static void RaiseResourceGathered(ResourceType type, double amount) =>
@@ -128,6 +132,9 @@ namespace Incremental.Core
 
         public static void RaiseMenuStateChanged(ActiveMenu menu) =>
             OnMenuStateChanged?.Invoke(menu);
+
+        public static void RaiseDevToolsToggled(bool isOpen) =>
+            OnDevToolsToggled?.Invoke(isOpen);
 
         public static void RaiseFloatingText(Vector3 worldPos, string text, Color color, bool isLarge = false) =>
             OnFloatingTextRequested?.Invoke(new FloatingTextRequest
@@ -161,5 +168,8 @@ namespace Incremental.Core
 
         public static void RaiseManualToss() =>
             OnManualToss?.Invoke();
+
+        public static void RaiseSettingsChanged() =>
+            OnSettingsChanged?.Invoke();
     }
 }

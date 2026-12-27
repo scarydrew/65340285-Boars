@@ -23,7 +23,8 @@ namespace Incremental.Player
         [SerializeField] private float forwardBias = 1.25f;
 
         private float _cooldownTimer;
-        private bool _menuOpen;
+        private bool _menuOpen = true;
+        private bool _devToolsOpen;
         private readonly Collider[] _hitBuffer = new Collider[96];
         private readonly List<(HitTargetBase target, float score)> _candidates = new List<(HitTargetBase, float)>(32);
         private readonly HashSet<HitTargetBase> _seen = new HashSet<HitTargetBase>();
@@ -38,11 +39,13 @@ namespace Incremental.Player
         private void OnEnable()
         {
             GameEvents.OnMenuStateChanged += HandleMenuState;
+            GameEvents.OnDevToolsToggled += HandleDevTools;
         }
 
         private void OnDisable()
         {
             GameEvents.OnMenuStateChanged -= HandleMenuState;
+            GameEvents.OnDevToolsToggled -= HandleDevTools;
         }
 
         private void Update()
@@ -50,7 +53,7 @@ namespace Incremental.Player
             if (_cooldownTimer > 0f)
                 _cooldownTimer -= Time.deltaTime;
 
-            if (_menuOpen) return;
+            if (_menuOpen || _devToolsOpen) return;
 
             HandleToolHotkeys();
 
@@ -173,6 +176,11 @@ namespace Incremental.Player
         private void HandleMenuState(ActiveMenu menu)
         {
             _menuOpen = menu != ActiveMenu.None;
+        }
+
+        private void HandleDevTools(bool open)
+        {
+            _devToolsOpen = open;
         }
     }
 }
