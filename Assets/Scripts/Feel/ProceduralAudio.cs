@@ -5,131 +5,179 @@ using UnityEngine;
 namespace Incremental.Feel
 {
     /// <summary>
-    /// Runtime synthesized PCM sound effects + gentle ambient forest/campfire bed
-    /// (5 ms fade-in/out envelopes so every clip is crisp with zero clicks).
+    /// Full game audio manager combining imported free Unity Asset Store music, forest birds ambience,
+    /// and high-quality impact/coin/victory SFX with clean procedural fallbacks for pickup scoop & toss whoosh.
     /// </summary>
     [AutoStaticsCleanup]
     public sealed partial class ProceduralAudio : MonoBehaviour
     {
+        public static float MusicGain { get; set; } = 0.22f;
+        public static float AmbientGain { get; set; } = 0.24f;
         public static float SfxGain { get; set; } = 0.85f;
-        public static float AmbientGain { get; set; } = 0.22f;
 
-        private AudioSource _sfxSource;
+        [Header("Imported Asset Store Audio Clips")]
+        public AudioClip musicLoopClip;
+        public AudioClip forestAmbienceClip;
+        public AudioClip boarHitClip;
+        public AudioClip woodHitClip;
+        public AudioClip rockHitClip;
+        public AudioClip depositCoinClip;
+        public AudioClip levelUpClip;
+
+        private AudioSource _musicSource;
         private AudioSource _ambientSource;
+        private AudioSource _sfxSource;
 
-        private AudioClip _boarHit;
-        private AudioClip _woodHit;
-        private AudioClip _rockHit;
         private AudioClip _critHit;
-        private AudioClip _pickupBlip;
-        private AudioClip _levelUpSting;
+        private AudioClip _pickupScoop;
+        private AudioClip _tossWhoosh;
         private AudioClip _craftHammer;
         private AudioClip _uiClick;
         private AudioClip _exhaustedThud;
-        private AudioClip _ambientBed;
+        private AudioClip _fallbackAmbient;
 
         private const int SampleRate = 44100;
 
         private void Awake()
         {
-            _sfxSource = gameObject.AddComponent<AudioSource>();
-            _sfxSource.playOnAwake = false;
-            _sfxSource.spatialBlend = 0f;
+            _musicSource = gameObject.AddComponent<AudioSource>();
+            _musicSource.playOnAwake = false;
+            _musicSource.loop = true;
+            _musicSource.spatialBlend = 0f;
 
             _ambientSource = gameObject.AddComponent<AudioSource>();
             _ambientSource.playOnAwake = false;
             _ambientSource.loop = true;
             _ambientSource.spatialBlend = 0f;
 
-            GenerateClips();
+            _sfxSource = gameObject.AddComponent<AudioSource>();
+            _sfxSource.playOnAwake = false;
+            _sfxSource.spatialBlend = 0f;
+
+            GenerateSupplementaryClips();
         }
 
         private void OnEnable()
         {
             GameEvents.OnTargetHit += HandleTargetHit;
-            GameEvents.OnResourceChanged += HandleResourceChanged;
             GameEvents.OnLevelUp += HandleLevelUp;
             GameEvents.OnCampUpgraded += HandleBuild;
             GameEvents.OnCharacterUpgraded += HandleUpgrade;
             GameEvents.OnItemCrafted += HandleBuild;
             GameEvents.OnUiClick += HandleUiClick;
             GameEvents.OnExhaustedSwing += HandleExhausted;
+            GameEvents.OnBoarLoadedInProcessor += HandleBoarLoaded;
+            GameEvents.OnResourceDeposited += HandleResourceDeposited;
+            GameEvents.OnManualPickup += HandleManualPickup;
+            GameEvents.OnManualToss += HandleManualToss;
         }
 
         private void OnDisable()
         {
             GameEvents.OnTargetHit -= HandleTargetHit;
-            GameEvents.OnResourceChanged -= HandleResourceChanged;
             GameEvents.OnLevelUp -= HandleLevelUp;
             GameEvents.OnCampUpgraded -= HandleBuild;
             GameEvents.OnCharacterUpgraded -= HandleUpgrade;
             GameEvents.OnItemCrafted -= HandleBuild;
             GameEvents.OnUiClick -= HandleUiClick;
             GameEvents.OnExhaustedSwing -= HandleExhausted;
+            GameEvents.OnBoarLoadedInProcessor -= HandleBoarLoaded;
+            GameEvents.OnResourceDeposited -= HandleResourceDeposited;
+            GameEvents.OnManualPickup -= HandleManualPickup;
+            GameEvents.OnManualToss -= HandleManualToss;
         }
 
         private void Start()
         {
-            if (_ambientBed != null)
+            if (musicLoopClip != null)
             {
-                _ambientSource.clip = _ambientBed;
+                _musicSource.clip = musicLoopClip;
+                _musicSource.volume = MusicGain;
+                _musicSource.Play();
+            }
+
+            AudioClip amb = forestAmbienceClip != null ? forestAmbienceClip : _fallbackAmbient;
+            if (amb != null)
+            {
+                _ambientSource.clip = amb;
                 _ambientSource.volume = AmbientGain;
                 _ambientSource.Play();
             }
         }
 
-        public void SetVolumes(float sfx, float ambient)
+        public void SetVolumes(float music, float sfx, float ambient)
         {
+            MusicGain = Mathf.Clamp01(music);
             SfxGain = Mathf.Clamp01(sfx);
             AmbientGain = Mathf.Clamp01(ambient);
-            if (_ambientSource != null)
-                _ambientSource.volume = AmbientGain;
+            if (_musicSource != null) _musicSource.volume = MusicGain;
+            if (_ambientSource != null) _ambientSource.volume = AmbientGain;
         }
 
         private void HandleTargetHit(HitEventData data)
         {
             AudioClip clip = data.Kind switch
             {
-                TargetKind.Boar => _boarHit,
-                TargetKind.Tree => _woodHit,
-                _ => _rockHit
+                TargetKind.Boar => boarHitClip != null ? boarHitClip : _exhaustedThud,
+                TargetKind.Tree => woodHitClip != null ? woodHitClip : _exhaustedThud,
+                _ => rockHitClip != null ? rockHitClip : _exhaustedThud
             };
-            PlayClip(clip, data.IsKill ? 0.95f : 0.72f, Random.Range(0.91f, 1.09f));
+            PlayClip(clip, data.IsKill ? 0.92f : 0.68f, Random.Range(0.90f, 1.10f));
             if (data.IsCrit)
-                PlayClip(_critHit, 0.85f, Random.Range(0.96f, 1.06f));
-        }
-
-        private void HandleResourceChanged(ResourceType _, int __, int delta)
-        {
-            if (delta > 0)
-                PlayClip(_pickupBlip, 0.65f, Random.Range(0.92f, 1.08f));
+                PlayClip(_critHit, 0.80f, Random.Range(0.96f, 1.06f));
         }
 
         private void HandleLevelUp(int _)
         {
-            PlayClip(_levelUpSting, 0.95f, 1f);
+            PlayClip(levelUpClip != null ? levelUpClip : _craftHammer, 0.78f, 1f);
         }
 
         private void HandleBuild(string id)
         {
             if (!string.IsNullOrEmpty(id))
-                PlayClip(_craftHammer, 0.9f, 1f);
+                PlayClip(_craftHammer, 0.85f, 1f);
         }
 
         private void HandleUpgrade(string id)
         {
             if (!string.IsNullOrEmpty(id))
-                PlayClip(_pickupBlip, 0.8f, 1.2f);
+                PlayClip(depositCoinClip != null ? depositCoinClip : _pickupScoop, 0.72f, 1.18f);
         }
 
         private void HandleUiClick()
         {
-            PlayClip(_uiClick, 0.55f, Random.Range(0.95f, 1.05f));
+            PlayClip(_uiClick, 0.48f, Random.Range(0.95f, 1.05f));
         }
 
         private void HandleExhausted()
         {
-            PlayClip(_exhaustedThud, 0.7f, 0.85f);
+            PlayClip(_exhaustedThud, 0.65f, 0.85f);
+        }
+
+        private void HandleBoarLoaded(bool isGolden)
+        {
+            PlayClip(boarHitClip != null ? boarHitClip : _exhaustedThud, 0.85f, isGolden ? 1.15f : 0.78f);
+        }
+
+        private void HandleResourceDeposited(ResourceType type, double _)
+        {
+            float basePitch = type switch
+            {
+                ResourceType.Meat => 1.14f,
+                ResourceType.Wood => 1.00f,
+                _ => 0.92f
+            };
+            PlayClip(depositCoinClip != null ? depositCoinClip : _pickupScoop, 0.85f, basePitch + Random.Range(-0.06f, 0.06f));
+        }
+
+        private void HandleManualPickup()
+        {
+            PlayClip(_pickupScoop, 0.72f, Random.Range(0.94f, 1.08f));
+        }
+
+        private void HandleManualToss()
+        {
+            PlayClip(_tossWhoosh, 0.72f, Random.Range(0.92f, 1.08f));
         }
 
         private void PlayClip(AudioClip clip, float baseVol, float pitch)
@@ -139,18 +187,15 @@ namespace Incremental.Feel
             _sfxSource.PlayOneShot(clip, baseVol * SfxGain);
         }
 
-        private void GenerateClips()
+        private void GenerateSupplementaryClips()
         {
-            _boarHit       = CreateSweepClip("BoarHit", 0.11f, 165f, 65f, 0.35f, noiseMix: 0.4f);
-            _woodHit       = CreateSweepClip("WoodHit", 0.10f, 340f, 190f, 0.30f, noiseMix: 0.25f);
-            _rockHit       = CreateSweepClip("RockHit", 0.11f, 1180f, 520f, 0.22f, noiseMix: 0.35f);
-            _critHit       = CreateSweepClip("CritHit", 0.16f, 620f, 980f, 0.32f, noiseMix: 0.15f);
-            _pickupBlip    = CreateSweepClip("PickupBlip", 0.09f, 880f, 1320f, 0.26f, noiseMix: 0f);
-            _exhaustedThud = CreateSweepClip("Exhausted", 0.14f, 130f, 75f, 0.25f, noiseMix: 0.1f);
-            _uiClick       = CreateSweepClip("UiClick", 0.025f, 950f, 680f, 0.20f, noiseMix: 0.45f);
-            _craftHammer   = CreateTriadClip("CraftHammer", new[] { 392f, 523.25f, 659.25f }, 0.11f, 0.28f);
-            _levelUpSting  = CreateTriadClip("LevelUp", new[] { 523.25f, 659.25f, 783.99f, 1046.5f }, 0.13f, 0.32f);
-            _ambientBed    = CreateAmbientBed("AmbientForestBed", 5.0f);
+            _critHit         = CreateSweepClip("CritHit", 0.16f, 620f, 980f, 0.30f, noiseMix: 0.15f);
+            _pickupScoop     = CreateSweepClip("PickupScoop", 0.11f, 340f, 760f, 0.28f, noiseMix: 0.10f);
+            _tossWhoosh      = CreateSweepClip("TossWhoosh", 0.14f, 480f, 190f, 0.28f, noiseMix: 0.55f);
+            _exhaustedThud   = CreateSweepClip("Exhausted", 0.14f, 130f, 75f, 0.25f, noiseMix: 0.15f);
+            _uiClick         = CreateSweepClip("UiClick", 0.025f, 950f, 680f, 0.20f, noiseMix: 0.45f);
+            _craftHammer     = CreateTriadClip("CraftHammer", new[] { 392f, 523.25f, 659.25f }, 0.11f, 0.28f);
+            _fallbackAmbient = CreateAmbientBed("FallbackForestBed", 4.0f);
         }
 
         private static AudioClip CreateSweepClip(string name, float duration, float fStart, float fEnd, float amp, float noiseMix)
@@ -167,7 +212,7 @@ namespace Incremental.Feel
                 phase += (2f * Mathf.PI * freq) / SampleRate;
                 float tone = Mathf.Sin(phase);
                 float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
-                float env = Mathf.Pow(1f - t, 1.8f) * FadeEnvelope(i, len);
+                float env = Mathf.Pow(1f - t, 1.7f) * FadeEnvelope(i, len);
                 samples[i] = Mathf.Lerp(tone, noise, noiseMix) * amp * env;
             }
 
@@ -209,16 +254,12 @@ namespace Incremental.Feel
             float[] samples = new float[len];
             var rng = new System.Random(777);
             float brown = 0f;
-
             for (int i = 0; i < len; i++)
             {
                 float white = (float)(rng.NextDouble() * 2.0 - 1.0);
                 brown = Mathf.Clamp(brown * 0.985f + white * 0.03f, -1f, 1f);
-                float t = i / (float)len;
-                float windSwell = 0.65f + 0.35f * Mathf.Sin(t * Mathf.PI * 2f);
-                samples[i] = brown * 0.24f * windSwell * FadeEnvelope(i, len, 0.06f);
+                samples[i] = brown * 0.20f * FadeEnvelope(i, len, 0.06f);
             }
-
             var clip = AudioClip.Create(name, len, 1, SampleRate, false);
             clip.SetData(samples, 0);
             return clip;
@@ -229,10 +270,8 @@ namespace Incremental.Feel
             int fadeSamples = Mathf.Max(24, Mathf.Min(len / 4, Mathf.RoundToInt(SampleRate * 0.005f)));
             int tailSamples = Mathf.Max(fadeSamples, Mathf.RoundToInt(len * fadeFrac));
             float env = 1f;
-            if (i < fadeSamples)
-                env *= i / (float)fadeSamples;
-            if (i > len - tailSamples)
-                env *= Mathf.Max(0f, (len - i) / (float)tailSamples);
+            if (i < fadeSamples) env *= i / (float)fadeSamples;
+            if (i > len - tailSamples) env *= Mathf.Max(0f, (len - i) / (float)tailSamples);
             return env;
         }
     }

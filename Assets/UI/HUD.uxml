@@ -6,13 +6,13 @@
 
         <ui:VisualElement name="levelup-flash" class="levelup-flash" picking-mode="Ignore" />
 
-        <!-- Top Bar: Resources + Boar Counter -->
+        <!-- Top Bar: Stored Chest Resources + Carry Pill + Finite Boar Counter -->
         <ui:VisualElement class="top-row" picking-mode="Ignore">
             <ui:VisualElement class="resource-strip" picking-mode="Ignore">
                 <ui:VisualElement name="pill-meat" class="res-pill" picking-mode="Ignore">
                     <ui:VisualElement class="res-dot dot-meat" picking-mode="Ignore" />
                     <ui:VisualElement class="res-text-col" picking-mode="Ignore">
-                        <ui:Label text="MEAT" class="res-caption" picking-mode="Ignore" />
+                        <ui:Label text="STORED MEAT" class="res-caption" picking-mode="Ignore" />
                         <ui:Label name="val-meat" text="0" class="res-value" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -20,7 +20,7 @@
                 <ui:VisualElement name="pill-wood" class="res-pill" picking-mode="Ignore">
                     <ui:VisualElement class="res-dot dot-wood" picking-mode="Ignore" />
                     <ui:VisualElement class="res-text-col" picking-mode="Ignore">
-                        <ui:Label text="WOOD" class="res-caption" picking-mode="Ignore" />
+                        <ui:Label text="STORED WOOD" class="res-caption" picking-mode="Ignore" />
                         <ui:Label name="val-wood" text="0" class="res-value" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -28,15 +28,29 @@
                 <ui:VisualElement name="pill-stone" class="res-pill" picking-mode="Ignore">
                     <ui:VisualElement class="res-dot dot-stone" picking-mode="Ignore" />
                     <ui:VisualElement class="res-text-col" picking-mode="Ignore">
-                        <ui:Label text="STONE" class="res-caption" picking-mode="Ignore" />
+                        <ui:Label text="STORED STONE" class="res-caption" picking-mode="Ignore" />
                         <ui:Label name="val-stone" text="0" class="res-value" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
 
+            <ui:VisualElement class="top-center-col" picking-mode="Ignore">
+                <ui:VisualElement name="carry-pill" class="carry-pill" picking-mode="Ignore">
+                    <ui:Label name="carry-title" text="IN HANDS:  0 / 1" class="carry-text" picking-mode="Ignore" />
+                    <ui:Label name="carry-hint" text="Punch boars, trees, rocks -> [E] Pick Up -> Toss into Processor or Chest" class="carry-hint" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="processor-pill" class="processor-pill hidden" picking-mode="Ignore">
+                    <ui:Label name="processor-text" text="PROCESSOR: Grinding (3.5s) · Queue: 1" class="processor-text" picking-mode="Ignore" />
+                    <ui:VisualElement class="proc-track" picking-mode="Ignore">
+                        <ui:VisualElement name="proc-fill" class="proc-fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
             <ui:VisualElement class="boar-counter-pill" picking-mode="Ignore">
-                <ui:Label text="BOARS SLAIN" class="res-caption" picking-mode="Ignore" />
-                <ui:Label name="val-boars" text="0" class="boar-value" picking-mode="Ignore" />
+                <ui:Label text="BOARS REMAINING" class="res-caption" picking-mode="Ignore" />
+                <ui:Label name="val-boars" text="85,000" class="boar-value" picking-mode="Ignore" />
+                <ui:Label name="val-boars-pct" text="0.00% Cleared" class="boar-sub" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -70,7 +84,7 @@
                 <!-- XP Row -->
                 <ui:VisualElement class="bar-header xp-header" picking-mode="Ignore">
                     <ui:Label name="level-label" text="LEVEL 1" class="level-badge" picking-mode="Ignore" />
-                    <ui:Label name="xp-value" text="0 / 50 XP" class="bar-numbers" picking-mode="Ignore" />
+                    <ui:Label name="xp-value" text="0 / 60 XP" class="bar-numbers" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="bar-track xp-track" picking-mode="Ignore">
                     <ui:VisualElement name="xp-fill" class="bar-fill xp-fill" picking-mode="Ignore" />
@@ -100,7 +114,7 @@
 
         <!-- Bottom-Right Controls Hint -->
         <ui:VisualElement class="controls-hint" picking-mode="Ignore">
-            <ui:Label text="WASD Move · Shift Sprint · LMB / F Punch · E Interact" class="controls-text" picking-mode="Ignore" />
+            <ui:Label text="WASD Move · LMB/F Punch · E Pick Up / Interact · Q/RMB Toss" class="controls-text" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

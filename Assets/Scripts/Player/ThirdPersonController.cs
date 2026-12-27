@@ -22,7 +22,7 @@ namespace Incremental.Player
         [SerializeField] private float turnSpeed = 14f;
         [SerializeField] private float jumpHeight = 1.35f;
         [SerializeField] private float gravity = -24f;
-        [SerializeField] private float worldBoundaryRadius = 86f;
+        [SerializeField] private float worldBoundaryRadius = 545f;
 
         private CharacterController _cc;
         private Camera _mainCam;

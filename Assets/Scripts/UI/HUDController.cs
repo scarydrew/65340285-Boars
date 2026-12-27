@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Incremental.Core;
 using Incremental.Player;
 using Incremental.Progression;
+using Incremental.World;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -10,8 +11,8 @@ namespace Incremental.UI
 {
     /// <summary>
     /// Drives the main UI Toolkit HUD via Unity 6000.7 PanelRenderer:
-    /// resource pills with pop feedback, Stamina bar + campfire glow, animated XP bar,
-    /// Level-Up celebration banner, gear hotbar, [E] prompt, and world-projected floating text pool.
+    /// Stored Chest resources, unified IN HANDS carry pill, finite BOARS REMAINING tracker,
+    /// Stamina bar + campfire glow, animated XP bar, gear hotbar, [E] prompt, and floating popups.
     /// </summary>
     [RequireComponent(typeof(PanelRenderer))]
     public sealed class HUDController : MonoBehaviour
@@ -34,6 +35,7 @@ namespace Incremental.UI
         private Label _valWood;
         private Label _valStone;
         private Label _valBoars;
+        private Label _valBoarsPct;
 
         private VisualElement _interactPrompt;
         private Label _interactText;
@@ -53,6 +55,13 @@ namespace Incremental.UI
         private Label _slotAxeName;
         private Label _slotPickaxeName;
         private Label _slotClubName;
+
+        private VisualElement _carryPill;
+        private Label _carryTitle;
+        private Label _carryHint;
+        private VisualElement _processorPill;
+        private Label _processorText;
+        private VisualElement _procFill;
 
         private float _displayedXpRatio;
         private float _targetXpRatio;
@@ -89,9 +98,11 @@ namespace Incremental.UI
             GameEvents.OnInteractPromptChanged += HandleInteractPrompt;
             GameEvents.OnToolEquipped += HandleToolChanged;
             GameEvents.OnItemCrafted += HandleToolChanged;
-            GameEvents.OnBoarKilled += HandleBoarKilled;
+            GameEvents.OnBoarPopulationChanged += HandleBoarPopulationChanged;
             GameEvents.OnMenuStateChanged += HandleMenuStateChanged;
             GameEvents.OnFloatingTextRequested += SpawnFloatingText;
+            GameEvents.OnCarryChanged += HandleCarryChanged;
+            GameEvents.OnProcessorChanged += HandleProcessorChanged;
         }
 
         private void OnDisable()
@@ -107,9 +118,11 @@ namespace Incremental.UI
             GameEvents.OnInteractPromptChanged -= HandleInteractPrompt;
             GameEvents.OnToolEquipped -= HandleToolChanged;
             GameEvents.OnItemCrafted -= HandleToolChanged;
-            GameEvents.OnBoarKilled -= HandleBoarKilled;
+            GameEvents.OnBoarPopulationChanged -= HandleBoarPopulationChanged;
             GameEvents.OnMenuStateChanged -= HandleMenuStateChanged;
             GameEvents.OnFloatingTextRequested -= SpawnFloatingText;
+            GameEvents.OnCarryChanged -= HandleCarryChanged;
+            GameEvents.OnProcessorChanged -= HandleProcessorChanged;
         }
 
         private void OnUIReload(PanelRenderer renderer, VisualElement rootElement, int version)
@@ -134,6 +147,7 @@ namespace Incremental.UI
             _valWood = Root.Q<Label>("val-wood");
             _valStone = Root.Q<Label>("val-stone");
             _valBoars = Root.Q<Label>("val-boars");
+            _valBoarsPct = Root.Q<Label>("val-boars-pct");
 
             _interactPrompt = Root.Q<VisualElement>("interact-prompt");
             _interactText = Root.Q<Label>("interact-text");
@@ -154,6 +168,13 @@ namespace Incremental.UI
             _slotPickaxeName = Root.Q<Label>("slot-pickaxe-name");
             _slotClubName = Root.Q<Label>("slot-club-name");
 
+            _carryPill = Root.Q<VisualElement>("carry-pill");
+            _carryTitle = Root.Q<Label>("carry-title");
+            _carryHint = Root.Q<Label>("carry-hint");
+            _processorPill = Root.Q<VisualElement>("processor-pill");
+            _processorText = Root.Q<Label>("processor-text");
+            _procFill = Root.Q<VisualElement>("proc-fill");
+
             _activePopups.Clear();
             RefreshFromState();
         }
@@ -162,7 +183,6 @@ namespace Incremental.UI
         {
             if (Root == null) return;
 
-            // Smooth bar fills (numbers animate, never snap)
             float dt = Time.unscaledDeltaTime;
             _displayedXpRatio = Mathf.Lerp(_displayedXpRatio, _targetXpRatio, Mathf.Clamp01(dt * 9f));
             if (_xpFill != null)
@@ -180,49 +200,133 @@ namespace Incremental.UI
             var state = GameState.Instance;
             if (state != null)
             {
-                if (_valMeat != null) _valMeat.text = state.Meat.ToString();
-                if (_valWood != null) _valWood.text = state.Wood.ToString();
-                if (_valStone != null) _valStone.text = state.Stone.ToString();
-                if (_valBoars != null) _valBoars.text = state.BoarsSlain.ToString();
+                if (_valMeat != null) _valMeat.text = BigNum.Format(state.Meat);
+                if (_valWood != null) _valWood.text = BigNum.Format(state.Wood);
+                if (_valStone != null) _valStone.text = BigNum.Format(state.Stone);
 
                 HandleXpChanged(state.Xp, state.XpToNextLevel, state.Level);
                 RefreshHotbar(state);
             }
 
+            if (WorldSpawner.Instance != null)
+                HandleBoarPopulationChanged(WorldSpawner.Instance.BoarsRemaining, WorldSpawner.Instance.TotalWorldBoars);
+
             if (PlayerVitals.Instance != null)
                 HandleStaminaChanged(PlayerVitals.Instance.CurrentStamina, PlayerVitals.Instance.MaxStamina);
+
+            if (PlayerCarryInventory.Instance != null)
+            {
+                var c = PlayerCarryInventory.Instance;
+                HandleCarryChanged(new CarrySummary
+                {
+                    Total = c.TotalCarriedCount,
+                    MaxCapacity = c.MaxCarryCapacity,
+                    Boars = c.CarriedBoarCount,
+                    Meat = c.CarriedMeatCount,
+                    Wood = c.CarriedWoodCount,
+                    Stone = c.CarriedStoneCount
+                });
+            }
         }
 
-        private void HandleResourceChanged(ResourceType type, int newAmount, int delta)
+        private void HandleCarryChanged(CarrySummary summary)
+        {
+            if (_carryTitle != null)
+            {
+                if (summary.Total == 0)
+                {
+                    _carryTitle.text = $"IN HANDS:  0 / {summary.MaxCapacity}";
+                }
+                else
+                {
+                    var parts = new List<string>(4);
+                    if (summary.Boars > 0) parts.Add($"{summary.Boars} Boar");
+                    if (summary.Meat > 0) parts.Add($"{summary.Meat} Meat");
+                    if (summary.Wood > 0) parts.Add($"{summary.Wood} Wood");
+                    if (summary.Stone > 0) parts.Add($"{summary.Stone} Stone");
+                    _carryTitle.text = $"IN HANDS:  {summary.Total} / {summary.MaxCapacity}   ({string.Join(" · ", parts)})";
+                }
+            }
+
+            if (_carryPill != null)
+                _carryPill.EnableInClassList("carry-pill-active", summary.Total > 0);
+
+            if (_carryHint != null)
+            {
+                int storable = summary.Meat + summary.Wood + summary.Stone;
+                if (storable > 0 && summary.Boars > 0)
+                    _carryHint.text = "Toss Boars into Processor · Toss Meat/Wood/Stone into Storage Chest ([E] or [Q]/RMB)";
+                else if (storable > 0)
+                    _carryHint.text = "Press [E] at Storage Chest (or [Q]/RMB) to toss resources inside!";
+                else if (summary.Boars > 0)
+                    _carryHint.text = "Press [E] at Meat Processor (or [Q]/RMB) to toss Boar in!";
+                else
+                {
+                    float scoop = StatCalculator.GetScoopRadius(GameState.Instance);
+                    _carryHint.text = scoop > 0.1f
+                        ? $"Wide Scoop ({scoop:0.#}m) active! Press [E] on ground drops to scoop piles"
+                        : "Punch boars, trees & rocks -> [E] Pick Up -> Toss into Processor or Storage Chest";
+                }
+            }
+        }
+
+        private void HandleProcessorChanged(int queuedBoars, int readyMeat, float progress01, float remainingSec)
+        {
+            if (_processorPill == null) return;
+            bool show = queuedBoars > 0;
+            _processorPill.EnableInClassList("hidden", !show);
+            if (!show) return;
+
+            if (_processorText != null)
+                _processorText.text = $"PROCESSOR: Grinding ({remainingSec:0.0}s) · Queue: {queuedBoars}";
+
+            if (_procFill != null)
+                _procFill.style.width = Length.Percent(Mathf.Clamp01(progress01) * 100f);
+        }
+
+        private void HandleBoarPopulationChanged(int remaining, int total)
+        {
+            if (_valBoars != null)
+                _valBoars.text = remaining.ToString("N0");
+
+            if (_valBoarsPct != null)
+            {
+                if (total <= 0)
+                    _valBoarsPct.text = "0.00% Cleared";
+                else if (remaining == 0)
+                    _valBoarsPct.text = "100% LAND CLEARED!";
+                else
+                {
+                    double pct = ((double)(total - remaining) / total) * 100.0;
+                    _valBoarsPct.text = $"{pct:0.00}% Cleared";
+                }
+            }
+        }
+
+        private void HandleResourceChanged(ResourceType type, double newAmount, double delta)
         {
             switch (type)
             {
                 case ResourceType.Meat:
-                    if (_valMeat != null) _valMeat.text = newAmount.ToString();
+                    if (_valMeat != null) _valMeat.text = BigNum.Format(newAmount);
                     if (delta > 0) PopPill(_pillMeat);
                     break;
                 case ResourceType.Wood:
-                    if (_valWood != null) _valWood.text = newAmount.ToString();
+                    if (_valWood != null) _valWood.text = BigNum.Format(newAmount);
                     if (delta > 0) PopPill(_pillWood);
                     break;
                 case ResourceType.Stone:
-                    if (_valStone != null) _valStone.text = newAmount.ToString();
+                    if (_valStone != null) _valStone.text = BigNum.Format(newAmount);
                     if (delta > 0) PopPill(_pillStone);
                     break;
             }
         }
 
-        private void HandleBoarKilled(bool _)
-        {
-            if (_valBoars != null && GameState.Instance != null)
-                _valBoars.text = GameState.Instance.BoarsSlain.ToString();
-        }
-
-        private void HandleXpChanged(int currentXp, int xpToNext, int level)
+        private void HandleXpChanged(double currentXp, double xpToNext, int level)
         {
             if (_levelLabel != null) _levelLabel.text = $"LEVEL {level}";
-            if (_xpValue != null) _xpValue.text = $"{currentXp} / {xpToNext} XP";
-            _targetXpRatio = xpToNext > 0 ? Mathf.Clamp01(currentXp / (float)xpToNext) : 0f;
+            if (_xpValue != null) _xpValue.text = $"{BigNum.Format(currentXp)} / {BigNum.Format(xpToNext)} XP";
+            _targetXpRatio = xpToNext > 0.0 ? Mathf.Clamp01((float)(currentXp / xpToNext)) : 0f;
         }
 
         private void HandleLevelUp(int newLevel)

@@ -6,11 +6,12 @@ using UnityEngine.InputSystem;
 namespace Incremental.Player
 {
     /// <summary>
-    /// Finds the nearest IInteractable (Tent, Work Table, future NPCs) and triggers it with [E].
+    /// Handles manual [E] interaction (pick up BoarCarcass / PhysicalResourceItem, toss into Meat Processor /
+    /// Storage Chest, open Tent / Work Table) AND manual [Q] / RMB free-toss anytime while carrying!
     /// </summary>
     public sealed class PlayerInteractor : MonoBehaviour
     {
-        [SerializeField] private float interactRange = 4.2f;
+        [SerializeField] private float interactRange = 4.6f;
 
         private IInteractable _current;
         private string _lastPrompt = string.Empty;
@@ -29,6 +30,8 @@ namespace Incremental.Player
         private void Update()
         {
             var kb = Keyboard.current;
+            var mouse = Mouse.current;
+
             if (_activeMenu != ActiveMenu.None)
             {
                 if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame))
@@ -38,6 +41,19 @@ namespace Incremental.Player
                 }
                 UpdatePrompt(string.Empty);
                 return;
+            }
+
+            // Manual free-toss with [Q] or Right Mouse Button anytime you're holding something!
+            var carry = PlayerCarryInventory.Instance;
+            if (carry != null && carry.IsCarryingAnything)
+            {
+                bool tossPressed = (kb != null && kb.qKey.wasPressedThisFrame) ||
+                                   (mouse != null && mouse.rightButton.wasPressedThisFrame && UnityEngine.Cursor.lockState == CursorLockMode.Locked);
+                if (tossPressed)
+                {
+                    carry.TryTossAny();
+                    return;
+                }
             }
 
             _current = FindNearestInteractable();
@@ -53,18 +69,26 @@ namespace Incremental.Player
         private IInteractable FindNearestInteractable()
         {
             IInteractable best = null;
-            float bestDistSq = interactRange * interactRange;
+            float bestScore = float.MaxValue;
+            float rangeSq = interactRange * interactRange;
             var all = FindObjectsByType<MonoBehaviour>();
 
             for (int i = 0; i < all.Length; i++)
             {
                 if (all[i] is IInteractable candidate && candidate.IsInteractAvailable)
                 {
-                    float dSq = (candidate.InteractPosition - transform.position).sqrMagnitude;
-                    if (dSq <= bestDistSq)
+                    Vector3 diff = candidate.InteractPosition - transform.position;
+                    diff.y = 0f;
+                    float dSq = diff.sqrMagnitude;
+                    if (dSq <= rangeSq)
                     {
-                        bestDistSq = dSq;
-                        best = candidate;
+                        float bias = (candidate is BoarCarcass || candidate is PhysicalResourceItem) ? -0.45f : 0f;
+                        float score = Mathf.Sqrt(dSq) + bias;
+                        if (score < bestScore)
+                        {
+                            bestScore = score;
+                            best = candidate;
+                        }
                     }
                 }
             }

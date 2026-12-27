@@ -17,22 +17,24 @@ namespace Incremental.Core
     [Serializable]
     public sealed class SaveData
     {
-        public int meat;
-        public int wood;
-        public int stone;
+        public double meat;
+        public double wood;
+        public double stone;
         public int level = 1;
-        public int xp;
-        public int boarsSlain;
-        public int treesChopped;
-        public int stonesSmashed;
+        public double xp;
+        public long boarsSlain;
+        public long treesChopped;
+        public long stonesSmashed;
         public string equippedGearId = "";
         public List<StringIntPair> characterUpgradeRanks = new List<StringIntPair>();
         public List<string> unlockedCampUpgrades = new List<string>();
         public List<string> craftedGearIds = new List<string>();
+        public List<int> defeatedBoarIds = new List<int>();
     }
 
     /// <summary>
-    /// Persistent player/camp state with JSON auto-save.
+    /// Persistent player/camp state using double-precision incremental counters,
+    /// persistent finite defeated-boar IDs, and JSON auto-save.
     /// </summary>
     [AutoStaticsCleanup]
     public sealed partial class GameState : MonoBehaviour
@@ -46,21 +48,23 @@ namespace Incremental.Core
         private readonly Dictionary<string, int> _charRanks = new Dictionary<string, int>();
         private readonly HashSet<string> _campUnlocked = new HashSet<string>();
         private readonly HashSet<string> _craftedGear = new HashSet<string>();
+        private readonly HashSet<int> _defeatedBoars = new HashSet<int>();
         private float _saveTimer;
         private bool _dirty;
 
-        public int Meat => _data.meat;
-        public int Wood => _data.wood;
-        public int Stone => _data.stone;
+        public double Meat => _data.meat;
+        public double Wood => _data.wood;
+        public double Stone => _data.stone;
         public int Level => _data.level;
-        public int Xp => _data.xp;
-        public int XpToNextLevel => CalculateXpToNext(_data.level);
-        public int BoarsSlain => _data.boarsSlain;
-        public int TreesChopped => _data.treesChopped;
-        public int StonesSmashed => _data.stonesSmashed;
+        public double Xp => _data.xp;
+        public double XpToNextLevel => CalculateXpToNext(_data.level);
+        public long BoarsSlain => _data.boarsSlain;
+        public long TreesChopped => _data.treesChopped;
+        public long StonesSmashed => _data.stonesSmashed;
+        public int DefeatedBoarCount => _defeatedBoars.Count;
         public string EquippedGearId => _data.equippedGearId ?? string.Empty;
 
-        private string SavePath => Path.Combine(Application.persistentDataPath, "incremental_save.json");
+        private string SavePath => Path.Combine(Application.persistentDataPath, "incremental_save_v3.json");
 
         private void Awake()
         {
@@ -86,9 +90,7 @@ namespace Incremental.Core
             {
                 _saveTimer += Time.unscaledDeltaTime;
                 if (_saveTimer >= 1.5f)
-                {
                     SaveNow();
-                }
             }
         }
 
@@ -98,12 +100,28 @@ namespace Incremental.Core
                 SaveNow();
         }
 
-        public static int CalculateXpToNext(int level)
+        public static double CalculateXpToNext(int level)
         {
-            return Mathf.RoundToInt(50f * Mathf.Pow(1.38f, Mathf.Max(0, level - 1)));
+            return Math.Round(60.0 * Math.Pow(1.42, Math.Max(0, level - 1)));
         }
 
-        public int GetResource(ResourceType type) => type switch
+        public bool IsBoarDefeated(int boarId)
+        {
+            return boarId >= 0 && _defeatedBoars.Contains(boarId);
+        }
+
+        public bool MarkBoarDefeated(int boarId)
+        {
+            if (boarId < 0) return false;
+            if (_defeatedBoars.Add(boarId))
+            {
+                MarkDirty();
+                return true;
+            }
+            return false;
+        }
+
+        public double GetResource(ResourceType type) => type switch
         {
             ResourceType.Meat => _data.meat,
             ResourceType.Wood => _data.wood,
@@ -111,8 +129,9 @@ namespace Incremental.Core
             _ => 0
         };
 
-        public void AddResource(ResourceType type, int amount)
+        public void AddResource(ResourceType type, double amount)
         {
+            amount = Math.Floor(amount);
             if (amount <= 0) return;
 
             switch (type)
@@ -129,7 +148,9 @@ namespace Incremental.Core
 
         public bool CanAfford(ResourceCost cost)
         {
-            return _data.meat >= cost.Meat && _data.wood >= cost.Wood && _data.stone >= cost.Stone;
+            return _data.meat + 0.001 >= cost.Meat &&
+                   _data.wood + 0.001 >= cost.Wood &&
+                   _data.stone + 0.001 >= cost.Stone;
         }
 
         public bool Spend(ResourceCost cost)
@@ -138,17 +159,17 @@ namespace Incremental.Core
 
             if (cost.Meat > 0)
             {
-                _data.meat -= cost.Meat;
+                _data.meat = Math.Max(0, _data.meat - cost.Meat);
                 GameEvents.RaiseResourceChanged(ResourceType.Meat, _data.meat, -cost.Meat);
             }
             if (cost.Wood > 0)
             {
-                _data.wood -= cost.Wood;
+                _data.wood = Math.Max(0, _data.wood - cost.Wood);
                 GameEvents.RaiseResourceChanged(ResourceType.Wood, _data.wood, -cost.Wood);
             }
             if (cost.Stone > 0)
             {
-                _data.stone -= cost.Stone;
+                _data.stone = Math.Max(0, _data.stone - cost.Stone);
                 GameEvents.RaiseResourceChanged(ResourceType.Stone, _data.stone, -cost.Stone);
             }
 
@@ -156,8 +177,9 @@ namespace Incremental.Core
             return true;
         }
 
-        public void AddXp(int amount)
+        public void AddXp(double amount)
         {
+            amount = Math.Round(amount);
             if (amount <= 0) return;
 
             _data.xp += amount;
@@ -222,15 +244,6 @@ namespace Incremental.Core
             return !string.IsNullOrEmpty(id) && _campUnlocked.Contains(id);
         }
 
-        public bool CanUnlockCampUpgrade(string id)
-        {
-            var def = UpgradeCatalog.GetCampUpgrade(id);
-            if (def == null || IsCampUpgradeUnlocked(id)) return false;
-            if (!string.IsNullOrEmpty(def.PrerequisiteId) && !IsCampUpgradeUnlocked(def.PrerequisiteId))
-                return false;
-            return CanAfford(def.Cost);
-        }
-
         public bool TryBuyCampUpgrade(string id)
         {
             var def = UpgradeCatalog.GetCampUpgrade(id);
@@ -291,11 +304,13 @@ namespace Incremental.Core
             _charRanks.Clear();
             _campUnlocked.Clear();
             _craftedGear.Clear();
+            _defeatedBoars.Clear();
             if (File.Exists(SavePath))
                 File.Delete(SavePath);
             BroadcastAll();
             GameEvents.RaiseCampUpgraded(string.Empty);
             GameEvents.RaiseCharacterUpgraded(string.Empty);
+            Incremental.World.WorldSpawner.Instance?.ReloadAllChunksForReset();
         }
 
         public void SaveNow()
@@ -315,6 +330,10 @@ namespace Incremental.Core
             foreach (var id in _craftedGear)
                 _data.craftedGearIds.Add(id);
 
+            _data.defeatedBoarIds.Clear();
+            foreach (int id in _defeatedBoars)
+                _data.defeatedBoarIds.Add(id);
+
             try
             {
                 string json = JsonUtility.ToJson(_data, true);
@@ -331,6 +350,7 @@ namespace Incremental.Core
             _charRanks.Clear();
             _campUnlocked.Clear();
             _craftedGear.Clear();
+            _defeatedBoars.Clear();
 
             if (!File.Exists(SavePath))
             {
@@ -361,6 +381,11 @@ namespace Incremental.Core
                     foreach (var id in _data.craftedGearIds)
                         if (!string.IsNullOrEmpty(id))
                             _craftedGear.Add(id);
+                }
+                if (_data.defeatedBoarIds != null)
+                {
+                    foreach (int id in _data.defeatedBoarIds)
+                        _defeatedBoars.Add(id);
                 }
             }
             catch (Exception ex)

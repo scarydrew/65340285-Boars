@@ -125,7 +125,7 @@ namespace Incremental.UI
                 RebuildList();
         }
 
-        private void HandleAnyUpdate(ResourceType _, int __, int ___)
+        private void HandleAnyUpdate(ResourceType _, double __, double ___)
         {
             if (IsOpen) RebuildList();
         }
@@ -147,14 +147,17 @@ namespace Incremental.UI
             if (state == null || _listContainer == null) return;
 
             if (_resSummary != null)
-                _resSummary.text = $"Meat: {state.Meat}  ·  Wood: {state.Wood}  ·  Stone: {state.Stone}  ·  Lv {state.Level}";
+                _resSummary.text = $"Meat: {BigNum.Format(state.Meat)}  ·  Wood: {BigNum.Format(state.Wood)}  ·  Stone: {BigNum.Format(state.Stone)}  ·  Lv {state.Level}";
 
             if (_statsLine != null)
             {
-                int baseDmg = StatCalculator.GetBaseDamage(state);
+                double baseDmg = StatCalculator.GetBaseDamage(state);
                 float maxStam = StatCalculator.GetMaxStamina(state);
-                int critPct = Mathf.RoundToInt(StatCalculator.GetCritChance(state) * 100f);
-                _statsLine.text = $"Base Dmg: {baseDmg}  ·  Max Stamina: {maxStam:0}  ·  Crit: {critPct}%  ·  Swing: {StatCalculator.GetSwingCooldown(state):0.00}s";
+                int carry = StatCalculator.GetMaxCarryCapacity(state);
+                float scoop = StatCalculator.GetScoopRadius(state);
+                int cleave = StatCalculator.GetMaxCleaveTargets(state);
+                string scoopTxt = scoop > 0.1f ? $"{scoop:0.#}m" : "Off";
+                _statsLine.text = $"Dmg: {BigNum.Format(baseDmg)}  ·  Carry: {carry}  ·  Scoop: {scoopTxt}  ·  Cleave: {cleave}  ·  Stamina: {maxStam:0}";
             }
 
             _listContainer.Clear();
@@ -309,6 +312,8 @@ namespace Incremental.UI
             if (_resetBtn != null) _resetBtn.text = "Reset Progress";
             GameState.Instance?.ResetProgress();
             Incremental.Player.PlayerVitals.Instance?.RefillFull();
+            Incremental.Player.PlayerCarryInventory.Instance?.ClearAll();
+            FindAnyObjectByType<Incremental.World.CampMeatProcessor>()?.ClearAll();
             RebuildList();
         }
     }

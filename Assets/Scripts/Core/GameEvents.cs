@@ -29,7 +29,7 @@ namespace Incremental.Core
     {
         public Vector3 Position;
         public TargetKind Kind;
-        public int Damage;
+        public double Damage;
         public bool IsCrit;
         public bool IsKill;
         public bool IsGolden;
@@ -43,34 +43,51 @@ namespace Incremental.Core
         public bool IsLarge;
     }
 
+    public struct CarrySummary
+    {
+        public int Total;
+        public int MaxCapacity;
+        public int Boars;
+        public int Meat;
+        public int Wood;
+        public int Stone;
+    }
+
     /// <summary>
     /// Central event bus decoupling gameplay, UI, juice/audio, and future Quest/Class systems.
     /// </summary>
     [AutoStaticsCleanup]
     public static partial class GameEvents
     {
-        public static event Action<ResourceType, int, int> OnResourceChanged; // type, newAmount, delta
-        public static event Action<int, int, int> OnXpChanged;                // currentXp, xpToNext, level
-        public static event Action<int> OnLevelUp;                            // newLevel
-        public static event Action<float, float> OnStaminaChanged;            // current, max
-        public static event Action<bool> OnCampfireRestChanged;               // isResting
+        public static event Action<ResourceType, double, double> OnResourceChanged; // type, newAmount, delta
+        public static event Action<double, double, int> OnXpChanged;                // currentXp, xpToNext, level
+        public static event Action<int> OnLevelUp;                                  // newLevel
+        public static event Action<float, float> OnStaminaChanged;                  // current, max
+        public static event Action<bool> OnCampfireRestChanged;                     // isResting
         public static event Action<HitEventData> OnTargetHit;
-        public static event Action<bool> OnBoarKilled;                        // isGolden
-        public static event Action<ResourceType, int> OnResourceGathered;
-        public static event Action<string> OnCharacterUpgraded;               // upgradeId
-        public static event Action<string> OnCampUpgraded;                    // campUpgradeId
-        public static event Action<string> OnItemCrafted;                     // gearId
-        public static event Action<string> OnToolEquipped;                    // gearId (empty = bare fists)
-        public static event Action<string> OnInteractPromptChanged;           // prompt text or null/empty
+        public static event Action<bool> OnBoarKilled;                              // isGolden
+        public static event Action<int, int> OnBoarPopulationChanged;               // remaining, total
+        public static event Action<ResourceType, double> OnResourceGathered;
+        public static event Action<string> OnCharacterUpgraded;                     // upgradeId
+        public static event Action<string> OnCampUpgraded;                          // campUpgradeId
+        public static event Action<string> OnItemCrafted;                           // gearId
+        public static event Action<string> OnToolEquipped;                          // gearId (empty = bare fists)
+        public static event Action<string> OnInteractPromptChanged;                 // prompt text or null/empty
         public static event Action<ActiveMenu> OnMenuStateChanged;
         public static event Action<FloatingTextRequest> OnFloatingTextRequested;
         public static event Action OnExhaustedSwing;
         public static event Action OnUiClick;
+        public static event Action<CarrySummary> OnCarryChanged;
+        public static event Action<int, int, float, float> OnProcessorChanged;      // queuedBoars, readyMeat, progress01, remainingSec
+        public static event Action<bool> OnBoarLoadedInProcessor;                   // isGolden
+        public static event Action<ResourceType, double> OnResourceDeposited;       // type, amount
+        public static event Action OnManualPickup;
+        public static event Action OnManualToss;
 
-        public static void RaiseResourceChanged(ResourceType type, int newAmount, int delta) =>
+        public static void RaiseResourceChanged(ResourceType type, double newAmount, double delta) =>
             OnResourceChanged?.Invoke(type, newAmount, delta);
 
-        public static void RaiseXpChanged(int currentXp, int xpToNext, int level) =>
+        public static void RaiseXpChanged(double currentXp, double xpToNext, int level) =>
             OnXpChanged?.Invoke(currentXp, xpToNext, level);
 
         public static void RaiseLevelUp(int newLevel) =>
@@ -88,7 +105,10 @@ namespace Incremental.Core
         public static void RaiseBoarKilled(bool isGolden) =>
             OnBoarKilled?.Invoke(isGolden);
 
-        public static void RaiseResourceGathered(ResourceType type, int amount) =>
+        public static void RaiseBoarPopulationChanged(int remaining, int total) =>
+            OnBoarPopulationChanged?.Invoke(remaining, total);
+
+        public static void RaiseResourceGathered(ResourceType type, double amount) =>
             OnResourceGathered?.Invoke(type, amount);
 
         public static void RaiseCharacterUpgraded(string id) =>
@@ -123,5 +143,23 @@ namespace Incremental.Core
 
         public static void RaiseUiClick() =>
             OnUiClick?.Invoke();
+
+        public static void RaiseCarryChanged(CarrySummary summary) =>
+            OnCarryChanged?.Invoke(summary);
+
+        public static void RaiseProcessorChanged(int queuedBoars, int readyMeat, float progress01, float remainingSec) =>
+            OnProcessorChanged?.Invoke(queuedBoars, readyMeat, progress01, remainingSec);
+
+        public static void RaiseBoarLoadedInProcessor(bool isGolden) =>
+            OnBoarLoadedInProcessor?.Invoke(isGolden);
+
+        public static void RaiseResourceDeposited(ResourceType type, double amount) =>
+            OnResourceDeposited?.Invoke(type, amount);
+
+        public static void RaiseManualPickup() =>
+            OnManualPickup?.Invoke();
+
+        public static void RaiseManualToss() =>
+            OnManualToss?.Invoke();
     }
 }

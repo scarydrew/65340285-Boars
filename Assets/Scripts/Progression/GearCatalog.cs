@@ -3,9 +3,6 @@ using Unity.Scripting.LifecycleManagement;
 
 namespace Incremental.Progression
 {
-    /// <summary>
-    /// Extensible gear slot layout ready for future RPG armor, weapons, and class equipment.
-    /// </summary>
     public enum GearSlot
     {
         Tool,
@@ -23,9 +20,9 @@ namespace Incremental.Progression
         public string BonusSummary;
         public GearSlot Slot;
         public TargetKind SpecialtyTarget;
-        public int GeneralDamageBonus;
-        public int SpecialtyDamageBonus;
-        public int SpecialtyDropBonus;
+        public double GeneralDamageBonus;
+        public double SpecialtyDamageBonus;
+        public double SpecialtyYieldMultiplier;
         public float CritChanceBonus;
         public ResourceCost CraftCost;
     }
@@ -43,43 +40,43 @@ namespace Incremental.Progression
             {
                 Id = StoneAxe,
                 DisplayName = "Stone Axe",
-                Description = "A lashed granite hatchet that cleaves pine trunks in a fraction of the swings.",
-                BonusSummary = "+3 Tree Dmg · +1 Base Dmg · +1 Wood / Tree",
+                Description = "A forged woodsman's axe that cleaves towering pines in half the swings.",
+                BonusSummary = "+12 Tree Dmg · +3 Base Dmg · x1.8 Wood Yield",
                 Slot = GearSlot.Tool,
                 SpecialtyTarget = TargetKind.Tree,
-                GeneralDamageBonus = 1,
-                SpecialtyDamageBonus = 3,
-                SpecialtyDropBonus = 1,
+                GeneralDamageBonus = 3,
+                SpecialtyDamageBonus = 12,
+                SpecialtyYieldMultiplier = 1.8,
                 CritChanceBonus = 0f,
-                CraftCost = new ResourceCost(meat: 0, wood: 4, stone: 4)
+                CraftCost = new ResourceCost(meat: 0, wood: 5, stone: 5)
             },
             new GearDef
             {
                 Id = StonePickaxe,
                 DisplayName = "Stone Pickaxe",
-                Description = "A weighted stone pick built to shatter granite boulders and expose fresh ore.",
-                BonusSummary = "+3 Stone Dmg · +1 Base Dmg · +1 Stone / Rock",
+                Description = "A rough stone pick built to fracture massive boulders and expose veins.",
+                BonusSummary = "+12 Stone Dmg · +3 Base Dmg · x1.8 Stone Yield",
                 Slot = GearSlot.Tool,
                 SpecialtyTarget = TargetKind.Stone,
-                GeneralDamageBonus = 1,
-                SpecialtyDamageBonus = 3,
-                SpecialtyDropBonus = 1,
+                GeneralDamageBonus = 3,
+                SpecialtyDamageBonus = 12,
+                SpecialtyYieldMultiplier = 1.8,
                 CritChanceBonus = 0f,
-                CraftCost = new ResourceCost(meat: 0, wood: 4, stone: 5)
+                CraftCost = new ResourceCost(meat: 0, wood: 5, stone: 6)
             },
             new GearDef
             {
                 Id = BoarBoneClub,
                 DisplayName = "Boar-Bone Club",
-                Description = "A heavy tusk-studded cudgel that turns boar grinding into a breeze.",
-                BonusSummary = "+4 Boar Dmg · +1 Base Dmg · +10% Crit Chance",
+                Description = "A heavy tusk-studded cudgel built for mowing down dense boar herds.",
+                BonusSummary = "+16 Boar Dmg · +4 Base Dmg · +8% Crit Chance",
                 Slot = GearSlot.Weapon,
                 SpecialtyTarget = TargetKind.Boar,
-                GeneralDamageBonus = 1,
-                SpecialtyDamageBonus = 4,
-                SpecialtyDropBonus = 0,
-                CritChanceBonus = 0.10f,
-                CraftCost = new ResourceCost(meat: 6, wood: 4, stone: 3)
+                GeneralDamageBonus = 4,
+                SpecialtyDamageBonus = 16,
+                SpecialtyYieldMultiplier = 1.0,
+                CritChanceBonus = 0.08f,
+                CraftCost = new ResourceCost(meat: 10, wood: 6, stone: 5)
             }
         };
 

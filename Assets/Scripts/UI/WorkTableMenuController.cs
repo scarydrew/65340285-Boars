@@ -80,7 +80,7 @@ namespace Incremental.UI
             if (IsOpen) RebuildList();
         }
 
-        private void HandleResourceChanged(ResourceType _, int __, int ___)
+        private void HandleResourceChanged(ResourceType _, double __, double ___)
         {
             if (IsOpen) RebuildList();
         }
@@ -102,7 +102,7 @@ namespace Incremental.UI
             if (state == null || _gearList == null) return;
 
             if (_resSummary != null)
-                _resSummary.text = $"Meat: {state.Meat}  ·  Wood: {state.Wood}  ·  Stone: {state.Stone}";
+                _resSummary.text = $"Meat: {BigNum.Format(state.Meat)}  ·  Wood: {BigNum.Format(state.Wood)}  ·  Stone: {BigNum.Format(state.Stone)}";
 
             _gearList.Clear();
 
