@@ -14,8 +14,8 @@ No Unity or extra runtimes required—the installer bundles **both the Game Laun
 
 ### Quick Install Steps
 1. **Download the Installer:**
-   - Go to the **[Latest Release Page](https://github.com/scarydrew/Incremental/releases/latest)** and download **`65340285_Boars_Setup_v0.3.0.exe`** (~109 MB).
-   - *(Direct link: [65340285_Boars_Setup_v0.3.0.exe](https://github.com/scarydrew/Incremental/releases/download/v0.3.0/65340285_Boars_Setup_v0.3.0.exe))*
+   - Go to the **[Latest Release Page](https://github.com/scarydrew/65340285-Boars/releases/latest)** and download **`65340285_Boars_Setup_v0.3.0.exe`** (~109 MB).
+   - *(Direct link: [65340285_Boars_Setup_v0.3.0.exe](https://github.com/scarydrew/65340285-Boars/releases/download/v0.3.0/65340285_Boars_Setup_v0.3.0.exe))*
 2. **Run the Setup Wizard:**
    - Double-click **`65340285_Boars_Setup_v0.3.0.exe`**.
    - **Windows SmartScreen Notice:** Because this is an indie hobby project without a paid code-signing certificate, Windows Defender SmartScreen may display *"Windows protected your PC"*. Click **More info** → **Run anyway** to launch the installer.
@@ -35,7 +35,7 @@ The **Scarydrew Studio Game Launcher** automatically checks GitHub Releases on s
 
 ## Current Version
 
-- **Latest Release:** [`v0.3.0`](https://github.com/scarydrew/Incremental/releases/tag/v0.3.0) — see [CHANGELOG.md](CHANGELOG.md) for the full list of features, overhauls, and fixes.
+- **Latest Release:** [`v0.3.0`](https://github.com/scarydrew/65340285-Boars/releases/tag/v0.3.0) — see [CHANGELOG.md](CHANGELOG.md) for the full list of features, overhauls, and fixes.
 
 ---
 
@@ -94,4 +94,4 @@ The **Scarydrew Studio Game Launcher** automatically checks GitHub Releases on s
 
 ## Tracking Upcoming Ideas, Tweaks & Bugs
 
-Upcoming ideas, balance adjustments, visual tweaks, and bugs are tracked in **[GitHub Issues](https://github.com/scarydrew/Incremental/issues)**. Use the built-in Issue templates (*Idea / Tweak* or *Bug Report*) to log items anytime!
+Upcoming ideas, balance adjustments, visual tweaks, and bugs are tracked in **[GitHub Issues](https://github.com/scarydrew/65340285-Boars/issues)**. Use the built-in Issue templates (*Idea / Tweak* or *Bug Report*) to log items anytime!

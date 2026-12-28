@@ -7,7 +7,7 @@
 
 #define MyAppName "65,340,285 Boars"
 #define MyAppPublisher "Scarydrew Studio"
-#define MyAppURL "https://github.com/scarydrew/Incremental"
+#define MyAppURL "https://github.com/scarydrew/65340285-Boars"
 #define MyLauncherExe "Launcher\GameLauncher.exe"
 
 [Setup]
