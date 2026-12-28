@@ -52,6 +52,7 @@ Source: "..\Temp\InstallerStaging\games.json"; DestDir: "{app}\Launcher"; Flags:
 Source: "..\Builds\65340285Boars\*"; DestDir: "{app}\Builds\65340285Boars"; Excludes: "*_DoNotShip*,*_BackUpThisFolder*,*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
+Name: "{app}\65,340,285 Boars Launcher"; Filename: "{app}\{#MyLauncherExe}"; WorkingDir: "{app}\Launcher"; IconFilename: "{app}\Launcher\launcher.ico"
 Name: "{group}\65,340,285 Boars"; Filename: "{app}\{#MyLauncherExe}"; WorkingDir: "{app}\Launcher"; IconFilename: "{app}\Launcher\launcher.ico"
 Name: "{group}\Uninstall 65,340,285 Boars"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\65,340,285 Boars"; Filename: "{app}\{#MyLauncherExe}"; WorkingDir: "{app}\Launcher"; IconFilename: "{app}\Launcher\launcher.ico"; Tasks: desktopicon
