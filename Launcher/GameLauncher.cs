@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,6 +29,7 @@ namespace ScarydrewLauncher
         public string coverImagePath { get; set; }
         public string projectFolder { get; set; }
         public string saveFolder { get; set; }
+        public string githubRepo { get; set; }
         public string launchArgs { get; set; }
         public int launchCount { get; set; }
         public string lastPlayed { get; set; }
@@ -43,6 +46,10 @@ namespace ScarydrewLauncher
         [STAThread]
         public static void Main()
         {
+            // GitHub Releases API requires TLS 1.2 on .NET Framework 4.x
+            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12; }
+            catch { }
+
             var app = new Application();
             app.Run(new LauncherWindow());
         }
@@ -84,10 +91,28 @@ namespace ScarydrewLauncher
         private TextBlock _heroStats;
         private TextBlock _heroPathInfo;
         private Button _btnPlay;
+        private Button _btnCheckUpdate;
+        private Border _updateBanner;
+        private TextBlock _updateBannerTitle;
+        private TextBlock _updateBannerSub;
+        private Button _btnDownloadUpdate;
+        private Button _btnReleaseNotes;
+        private ProgressBar _updateProgress;
+        private TextBlock _updateStatusText;
         private CheckBox _chkWindowed;
         private TextBox _txtExtraArgs;
         private Border _emptyState;
         private Grid _detailGrid;
+
+        // GitHub Release Update State
+        private bool _isCheckingUpdate;
+        private bool _isDownloadingUpdate;
+        private string _latestTag;
+        private string _latestReleaseUrl;
+        private string _latestAssetUrl;
+        private string _latestAssetName;
+        private long _latestAssetSize;
+        private WebClient _activeDownloader;
 
         public LauncherWindow()
         {
@@ -314,12 +339,100 @@ namespace ScarydrewLauncher
             btnSavesDir.Click += (s, e) => OpenFolderForSelected(FolderKind.Saves);
             actionRow.Children.Add(btnSavesDir);
 
+            _btnCheckUpdate = CreateStyledButton("Check Updates", BgCard, AccentGold, AccentGold, 42);
+            _btnCheckUpdate.Padding = new Thickness(14, 0, 14, 0);
+            _btnCheckUpdate.Margin = new Thickness(0, 0, 8, 0);
+            _btnCheckUpdate.Click += (s, e) => CheckForUpdatesAsync(userInitiated: true);
+            actionRow.Children.Add(_btnCheckUpdate);
+
             var btnRemove = CreateStyledButton("Remove", Freeze(Color.FromRgb(56, 24, 24)), AccentRed, TextPrimary, 42);
             btnRemove.Padding = new Thickness(14, 0, 14, 0);
             btnRemove.Click += (s, e) => RemoveSelectedGame();
             actionRow.Children.Add(btnRemove);
 
             lowerStack.Children.Add(actionRow);
+
+            // GitHub Update Banner (auto-shown when a newer release exists on GitHub!)
+            _updateBanner = new Border
+            {
+                Background = Freeze(Color.FromRgb(22, 42, 32)),
+                BorderBrush = AccentGreen,
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(16, 10, 16, 10),
+                Margin = new Thickness(0, 0, 0, 12),
+                Visibility = Visibility.Collapsed
+            };
+            var updStack = new StackPanel();
+            var updTop = new Grid();
+            updTop.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            updTop.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var updTextCol = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            _updateBannerTitle = new TextBlock
+            {
+                Text = "UPDATE AVAILABLE",
+                FontSize = 14,
+                FontWeight = FontWeights.Bold,
+                Foreground = AccentGreen
+            };
+            _updateBannerSub = new TextBlock
+            {
+                Text = "",
+                FontSize = 12,
+                Foreground = TextPrimary,
+                Margin = new Thickness(0, 2, 0, 0)
+            };
+            updTextCol.Children.Add(_updateBannerTitle);
+            updTextCol.Children.Add(_updateBannerSub);
+            Grid.SetColumn(updTextCol, 0);
+            updTop.Children.Add(updTextCol);
+
+            var updBtnCol = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _btnReleaseNotes = CreateStyledButton("Release Notes", BgCard, BorderSubtle, TextPrimary, 34);
+            _btnReleaseNotes.Padding = new Thickness(12, 0, 12, 0);
+            _btnReleaseNotes.Margin = new Thickness(0, 0, 8, 0);
+            _btnReleaseNotes.Click += (s, e) =>
+            {
+                if (!string.IsNullOrEmpty(_latestReleaseUrl))
+                    Process.Start(new ProcessStartInfo { FileName = _latestReleaseUrl, UseShellExecute = true });
+            };
+            updBtnCol.Children.Add(_btnReleaseNotes);
+
+            _btnDownloadUpdate = CreateStyledButton("DOWNLOAD & INSTALL", AccentGreen, AccentGold, BgDeep, 34);
+            _btnDownloadUpdate.Padding = new Thickness(16, 0, 16, 0);
+            _btnDownloadUpdate.Click += (s, e) => DownloadAndInstallLatestUpdate();
+            updBtnCol.Children.Add(_btnDownloadUpdate);
+
+            Grid.SetColumn(updBtnCol, 1);
+            updTop.Children.Add(updBtnCol);
+            updStack.Children.Add(updTop);
+
+            _updateProgress = new ProgressBar
+            {
+                Height = 8,
+                Minimum = 0,
+                Maximum = 100,
+                Value = 0,
+                Margin = new Thickness(0, 8, 0, 0),
+                Foreground = AccentGreen,
+                Background = BgDeep,
+                BorderBrush = BorderSubtle,
+                Visibility = Visibility.Collapsed
+            };
+            updStack.Children.Add(_updateProgress);
+
+            _updateStatusText = new TextBlock
+            {
+                FontSize = 11,
+                Foreground = AccentGold,
+                Margin = new Thickness(0, 4, 0, 0),
+                Visibility = Visibility.Collapsed
+            };
+            updStack.Children.Add(_updateStatusText);
+
+            _updateBanner.Child = updStack;
+            lowerStack.Children.Add(_updateBanner);
 
             // Description + Stats Card
             var infoCard = new Border
@@ -649,6 +762,248 @@ namespace ScarydrewLauncher
             }
 
             RefreshSidebar();
+
+            // Reset & auto-check GitHub Releases when selecting a game configured with a GitHub repo
+            if (!_isDownloadingUpdate)
+            {
+                _updateBanner.Visibility = Visibility.Collapsed;
+                _updateProgress.Visibility = Visibility.Collapsed;
+                _updateStatusText.Visibility = Visibility.Collapsed;
+                bool hasRepo = !string.IsNullOrWhiteSpace(game.githubRepo);
+                _btnCheckUpdate.Visibility = hasRepo ? Visibility.Visible : Visibility.Collapsed;
+                if (hasRepo)
+                    CheckForUpdatesAsync(userInitiated: false);
+            }
+        }
+
+        private void CheckForUpdatesAsync(bool userInitiated)
+        {
+            if (_selected == null || string.IsNullOrWhiteSpace(_selected.githubRepo) || _isCheckingUpdate || _isDownloadingUpdate)
+                return;
+
+            var targetGame = _selected;
+            string repo = targetGame.githubRepo.Trim();
+            string localVer = targetGame.version ?? "v0.0.0";
+            _isCheckingUpdate = true;
+            _btnCheckUpdate.IsEnabled = false;
+            _btnCheckUpdate.Content = "Checking...";
+
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string err = null;
+                string remoteTag = null;
+                string releaseUrl = null;
+                string assetUrl = null;
+                string assetName = null;
+                long assetSize = 0;
+
+                try
+                {
+                    using (var wc = new WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "ScarydrewGameLauncher/1.0");
+                        wc.Headers.Add("Accept", "application/vnd.github+json");
+                        string apiUrl = "https://api.github.com/repos/" + repo + "/releases/latest";
+                        string body = wc.DownloadString(apiUrl);
+
+                        var obj = _json.Deserialize<Dictionary<string, object>>(body);
+                        if (obj != null)
+                        {
+                            if (obj.ContainsKey("tag_name") && obj["tag_name"] != null)
+                                remoteTag = obj["tag_name"].ToString().Trim();
+                            if (obj.ContainsKey("html_url") && obj["html_url"] != null)
+                                releaseUrl = obj["html_url"].ToString().Trim();
+
+                            if (obj.ContainsKey("assets") && obj["assets"] is System.Collections.ArrayList)
+                            {
+                                var assets = (System.Collections.ArrayList)obj["assets"];
+                                foreach (var item in assets)
+                                {
+                                    var a = item as Dictionary<string, object>;
+                                    if (a == null) continue;
+                                    string name = a.ContainsKey("name") && a["name"] != null ? a["name"].ToString() : "";
+                                    string dl = a.ContainsKey("browser_download_url") && a["browser_download_url"] != null ? a["browser_download_url"].ToString() : "";
+                                    long sz = a.ContainsKey("size") && a["size"] != null ? Convert.ToInt64(a["size"]) : 0;
+                                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(dl))
+                                    {
+                                        assetName = name;
+                                        assetUrl = dl;
+                                        assetSize = sz;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    err = ex.Message;
+                }
+
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _isCheckingUpdate = false;
+                    _btnCheckUpdate.IsEnabled = true;
+                    _btnCheckUpdate.Content = "Check Updates";
+
+                    if (_selected != targetGame) return;
+
+                    if (err != null)
+                    {
+                        if (userInitiated)
+                            MessageBox.Show("Could not check GitHub for updates:\n" + err, "Update Check", MessageBoxButton.OK, MessageBoxImage.Information);
+                        return;
+                    }
+
+                    if (!string.IsNullOrEmpty(remoteTag) && CompareSemVer(remoteTag, localVer) > 0)
+                    {
+                        _latestTag = remoteTag;
+                        _latestReleaseUrl = releaseUrl;
+                        _latestAssetUrl = assetUrl;
+                        _latestAssetName = assetName;
+                        _latestAssetSize = assetSize;
+
+                        _updateBannerTitle.Text = string.Format("NEW UPDATE AVAILABLE: {0}  (Installed: {1})", remoteTag, localVer);
+                        string sizeTxt = assetSize > 0 ? string.Format("{0:0.0} MB Windows Installer", assetSize / (1024.0 * 1024.0)) : "Available on GitHub Releases";
+                        _updateBannerSub.Text = !string.IsNullOrEmpty(assetUrl)
+                            ? string.Format("{0}  ·  {1}  ·  Saves are kept safely intact!", assetName, sizeTxt)
+                            : "Installer asset not attached yet — click Release Notes to open GitHub.";
+                        _btnDownloadUpdate.IsEnabled = !string.IsNullOrEmpty(assetUrl);
+                        _btnDownloadUpdate.Content = "DOWNLOAD & INSTALL";
+                        _updateBanner.Visibility = Visibility.Visible;
+                    }
+                    else if (userInitiated)
+                    {
+                        MessageBox.Show(
+                            string.Format("{0} is already up to date! (Installed: {1}, Latest on GitHub: {2})",
+                                targetGame.title, localVer, remoteTag ?? localVer),
+                            "Up to Date", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }));
+            });
+        }
+
+        private void DownloadAndInstallLatestUpdate()
+        {
+            if (_selected == null || _isDownloadingUpdate || string.IsNullOrEmpty(_latestAssetUrl)) return;
+
+            if (IsGameRunning(_selected))
+            {
+                MessageBox.Show("Please close " + _selected.title + " before installing the update.",
+                    "Game Running", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            _isDownloadingUpdate = true;
+            _btnDownloadUpdate.IsEnabled = false;
+            _btnDownloadUpdate.Content = "Downloading...";
+            _btnCheckUpdate.IsEnabled = false;
+            _btnPlay.IsEnabled = false;
+            _updateProgress.Value = 0;
+            _updateProgress.Visibility = Visibility.Visible;
+            _updateStatusText.Visibility = Visibility.Visible;
+            _updateStatusText.Text = "Starting download from GitHub Releases...";
+
+            string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ScarydrewLauncherUpdates");
+            Directory.CreateDirectory(tempDir);
+            string fileName = string.IsNullOrWhiteSpace(_latestAssetName) ? ("Setup_" + _latestTag + ".exe") : _latestAssetName;
+            string destPath = System.IO.Path.Combine(tempDir, fileName);
+
+            try
+            {
+                if (File.Exists(destPath)) File.Delete(destPath);
+            }
+            catch { }
+
+            _activeDownloader = new WebClient();
+            _activeDownloader.Headers.Add("User-Agent", "ScarydrewGameLauncher/1.0");
+
+            _activeDownloader.DownloadProgressChanged += (s, e) =>
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _updateProgress.Value = e.ProgressPercentage;
+                    double rxMb = e.BytesReceived / (1024.0 * 1024.0);
+                    double totMb = (e.TotalBytesToReceive > 0 ? e.TotalBytesToReceive : _latestAssetSize) / (1024.0 * 1024.0);
+                    _updateStatusText.Text = totMb > 0
+                        ? string.Format("Downloading {0}...  {1}%  ({2:0.1} / {3:0.1} MB)", _latestTag, e.ProgressPercentage, rxMb, totMb)
+                        : string.Format("Downloading {0}...  {1:0.1} MB", _latestTag, rxMb);
+                }));
+            };
+
+            _activeDownloader.DownloadFileCompleted += (s, e) =>
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _isDownloadingUpdate = false;
+                    _btnCheckUpdate.IsEnabled = true;
+
+                    if (e.Error != null)
+                    {
+                        _btnDownloadUpdate.IsEnabled = true;
+                        _btnDownloadUpdate.Content = "RETRY DOWNLOAD";
+                        _btnPlay.IsEnabled = true;
+                        _updateStatusText.Text = "Download failed: " + e.Error.Message;
+                        return;
+                    }
+
+                    _updateProgress.Value = 100;
+                    _updateStatusText.Text = "Download complete! Launching installer...";
+
+                    try
+                    {
+                        // Pre-fill the current install root (parent of Launcher\) so the update installs cleanly in-place!
+                        string installRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(_baseDir, ".."));
+                        var psi = new ProcessStartInfo
+                        {
+                            FileName = destPath,
+                            Arguments = "/SP- /DIR=\"" + installRoot.TrimEnd('\\') + "\"",
+                            UseShellExecute = true
+                        };
+                        Process.Start(psi);
+                        Application.Current.Shutdown();
+                    }
+                    catch (Exception launchEx)
+                    {
+                        _btnDownloadUpdate.IsEnabled = true;
+                        _btnDownloadUpdate.Content = "INSTALL UPDATE";
+                        _btnPlay.IsEnabled = true;
+                        MessageBox.Show("Downloaded installer to:\n" + destPath + "\n\nCould not launch automatically: " + launchEx.Message,
+                            "Update Ready", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                }));
+            };
+
+            _activeDownloader.DownloadFileAsync(new Uri(_latestAssetUrl), destPath);
+        }
+
+        private static int CompareSemVer(string a, string b)
+        {
+            int[] va = ParseSemVer(a);
+            int[] vb = ParseSemVer(b);
+            for (int i = 0; i < 3; i++)
+            {
+                if (va[i] != vb[i]) return va[i].CompareTo(vb[i]);
+            }
+            return 0;
+        }
+
+        private static int[] ParseSemVer(string raw)
+        {
+            int[] res = new int[3];
+            if (string.IsNullOrWhiteSpace(raw)) return res;
+            string s = raw.Trim();
+            if (s.StartsWith("v", StringComparison.OrdinalIgnoreCase)) s = s.Substring(1);
+            int dash = s.IndexOf('-');
+            if (dash >= 0) s = s.Substring(0, dash);
+            string[] parts = s.Split('.');
+            for (int i = 0; i < Math.Min(3, parts.Length); i++)
+            {
+                int val;
+                if (int.TryParse(parts[i], out val)) res[i] = val;
+            }
+            return res;
         }
 
         private void LaunchSelectedGame()
@@ -772,6 +1127,7 @@ namespace ScarydrewLauncher
             var txtCover = AddBrowseField(stack, "Cover Image (.png / .jpg)", existing != null ? existing.coverImagePath : "", "Images (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg|All Files (*.*)|*.*");
             var txtProj  = AddField(stack, "Project Folder (optional)", existing != null ? existing.projectFolder : "");
             var txtSave  = AddField(stack, "Save Folder (optional)", existing != null ? existing.saveFolder : "");
+            var txtRepo  = AddField(stack, "GitHub Repo for Auto-Updates (owner/repo)", existing != null ? existing.githubRepo : "");
 
             var btnRow = new StackPanel
             {
@@ -804,6 +1160,7 @@ namespace ScarydrewLauncher
                 entry.coverImagePath = txtCover.Text.Trim();
                 entry.projectFolder = txtProj.Text.Trim();
                 entry.saveFolder = txtSave.Text.Trim();
+                entry.githubRepo = txtRepo.Text.Trim();
 
                 if (existing == null) _library.games.Add(entry);
                 SaveLibrary();

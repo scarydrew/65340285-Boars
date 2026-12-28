@@ -26,8 +26,10 @@ No Unity or extra runtimes required—the installer bundles **both the Game Laun
    - Launch **65,340,285 Boars** from your Desktop or Start Menu to open the **Scarydrew Studio Game Launcher**, then click **Play**.
    - To uninstall anytime, use **Windows Settings → Installed Apps** (or the Start Menu uninstaller). Your save files are stored safely in `%USERPROFILE%\AppData\LocalLow\DefaultCompany\65,340,285 Boars`.
 
-### Updating to a Newer Version
-When a new release drops, simply download and run the new `65340285_Boars_Setup_vX.Y.Z.exe`—it upgrades your existing installation in place and keeps all 3 of your save slots intact.
+### Built-In Auto-Updates (In the Launcher!)
+The **Scarydrew Studio Game Launcher** automatically checks GitHub Releases on startup (or anytime you click **Check Updates**). When a new version drops:
+- A green **New Update Available** banner appears inside the Launcher with a **Download & Install** button and live progress bar.
+- Clicking it downloads the latest Setup installer directly from GitHub, closes the old Launcher, upgrades your game & Launcher in-place, and keeps all 3 of your save slots safely intact!
 
 ---
 

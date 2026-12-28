@@ -44,6 +44,7 @@ $cleanManifest = @{
             coverImagePath = "Covers\65340285_boars.png"
             projectFolder  = ".."
             saveFolder     = "%USERPROFILE%\AppData\LocalLow\DefaultCompany\65,340,285 Boars"
+            githubRepo     = "scarydrew/Incremental"
             launchArgs     = ""
             launchCount    = 0
             lastPlayed     = ""
