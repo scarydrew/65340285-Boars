@@ -20,7 +20,7 @@ No Unity or extra runtimes required—the installer bundles **both the Game Laun
    - Double-click **`65340285_Boars_Setup_v0.3.0.exe`**.
    - **Windows SmartScreen Notice:** Because this is an indie hobby project without a paid code-signing certificate, Windows Defender SmartScreen may display *"Windows protected your PC"*. Click **More info** → **Run anyway** to launch the installer.
 3. **Follow the Wizard:**
-   - Installs cleanly into your user folder (`%LocalAppData%\Programs\65340285 Boars`)—no Administrator privileges required.
+   - Installs cleanly into `C:\Games\65340285 Boars` by default (customizable in the wizard).
    - Creates a **Start Menu** shortcut and an optional **Desktop** shortcut for the **65,340,285 Boars Launcher**.
 4. **Play!**
    - Launch **65,340,285 Boars** from your Desktop or Start Menu to open the **Scarydrew Studio Game Launcher**, then click **Play**.
