@@ -29,3 +29,6 @@
 *.prefab merge=unityyamlmerge
 *.unity merge=unityyamlmerge
 # END unity vcs merge-setup
+
+# Keep GitHub documentation screenshots out of Git LFS so README, CHANGELOG, and Release pages render them directly
+docs/screenshots/*.png -filter -diff -merge -text
