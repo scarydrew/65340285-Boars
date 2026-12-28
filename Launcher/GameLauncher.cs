@@ -107,7 +107,9 @@ namespace ScarydrewLauncher
         private Grid _detailGrid;
 
         // GitHub Release Update State
+        private bool _windowRendered;
         private bool _isCheckingUpdate;
+        private bool _pendingLaunchAfterCheck;
         private bool _isDownloadingUpdate;
         private bool _updateRequiredForSelected;
         private readonly HashSet<string> _notifiedStartupUpdates = new HashSet<string>();
@@ -137,6 +139,14 @@ namespace ScarydrewLauncher
             BuildLayout();
             LoadLibrary();
             RefreshSidebar();
+
+            ContentRendered += (s, e) =>
+            {
+                if (_windowRendered) return;
+                _windowRendered = true;
+                if (_selected != null && !string.IsNullOrWhiteSpace(_selected.githubRepo))
+                    CheckForUpdatesAsync(userInitiated: false, launchIfUpToDate: false);
+            };
 
             if (_library.games.Count > 0)
                 SelectGame(_library.games[0]);
@@ -798,7 +808,7 @@ namespace ScarydrewLauncher
                 bool hasRepo = !string.IsNullOrWhiteSpace(game.githubRepo);
                 _btnCheckUpdate.Visibility = hasRepo ? Visibility.Visible : Visibility.Collapsed;
                 _heroUpdateBadge.Visibility = hasRepo ? Visibility.Visible : Visibility.Collapsed;
-                if (hasRepo)
+                if (hasRepo && _windowRendered)
                     CheckForUpdatesAsync(userInitiated: false, launchIfUpToDate: false);
             }
         }
@@ -883,9 +893,10 @@ namespace ScarydrewLauncher
             string repo = targetGame.githubRepo.Trim();
             string localVer = targetGame.version ?? "v0.0.0";
             _isCheckingUpdate = true;
+            if (launchIfUpToDate) _pendingLaunchAfterCheck = true;
             _btnCheckUpdate.IsEnabled = false;
             _btnCheckUpdate.Content = "Checking...";
-            if (launchIfUpToDate)
+            if (_pendingLaunchAfterCheck)
             {
                 _btnPlay.IsEnabled = false;
                 _btnPlay.Content = "CHECKING UPDATE...";
@@ -903,6 +914,8 @@ namespace ScarydrewLauncher
 
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    bool shouldAttemptLaunch = _pendingLaunchAfterCheck || launchIfUpToDate;
+                    _pendingLaunchAfterCheck = false;
                     _isCheckingUpdate = false;
                     _btnCheckUpdate.IsEnabled = true;
                     _btnCheckUpdate.Content = "Check Updates";
@@ -919,7 +932,7 @@ namespace ScarydrewLauncher
                         _heroUpdateBadgeText.Foreground = TextMuted;
                         _heroUpdateBadgeText.Text = "Offline / Check Failed";
 
-                        if (launchIfUpToDate)
+                        if (shouldAttemptLaunch)
                         {
                             _btnPlay.IsEnabled = exeExists && !running;
                             _btnPlay.Content = running ? "RUNNING..." : (exeExists ? "PLAY" : "BUILD NOT FOUND");
@@ -934,7 +947,7 @@ namespace ScarydrewLauncher
                         }
                         else if (userInitiated)
                         {
-                            MessageBox.Show("Could not check GitHub for updates:\n" + err, "Update Check", MessageBoxButton.OK, MessageBoxImage.Information);
+                            MessageBox.Show(this, "Could not check GitHub for updates:\n" + err, "Update Check", MessageBoxButton.OK, MessageBoxImage.Information);
                         }
                         return;
                     }
@@ -965,30 +978,18 @@ namespace ScarydrewLauncher
                         _btnPlay.Content = "UPDATE REQUIRED";
                         _btnPlay.Background = Freeze(Color.FromRgb(26, 62, 42));
 
-                        if (launchIfUpToDate)
+                        if (shouldAttemptLaunch)
                         {
-                            // Gate PLAY: do NOT launch the outdated build — tell the user an update is required!
+                            // Gate PLAY: do NOT launch the outdated build — show the Update Required popup!
                             PromptUpdateRequiredAndOptionallyInstall(targetGame, localVer);
                         }
                         else
                         {
-                            // Notify on startup (once per session per game+tag) or when user manually clicks Check Updates
+                            // Show the same Update Required popup on startup (once per session per game+tag) or when manually checking
                             string notifyKey = (targetGame.id ?? targetGame.title ?? "") + "|" + remoteTag;
                             if (userInitiated || _notifiedStartupUpdates.Add(notifyKey))
                             {
-                                var ans = MessageBox.Show(
-                                    string.Format("A new update is available for {0}!\n\nInstalled Version: {1}\nLatest Version on GitHub: {2}\n\nWould you like to download and install the update now?",
-                                        targetGame.title, localVer, remoteTag),
-                                    "Update Available",
-                                    MessageBoxButton.YesNo,
-                                    MessageBoxImage.Information);
-                                if (ans == MessageBoxResult.Yes)
-                                {
-                                    if (!string.IsNullOrEmpty(_latestAssetUrl))
-                                        DownloadAndInstallLatestUpdate();
-                                    else if (!string.IsNullOrEmpty(_latestReleaseUrl))
-                                        Process.Start(new ProcessStartInfo { FileName = _latestReleaseUrl, UseShellExecute = true });
-                                }
+                                PromptUpdateRequiredAndOptionallyInstall(targetGame, localVer);
                             }
                         }
                     }
@@ -1004,13 +1005,13 @@ namespace ScarydrewLauncher
                         _btnPlay.Content = running ? "RUNNING..." : (exeExists ? "PLAY" : "BUILD NOT FOUND");
                         _btnPlay.Background = running ? BgCard : (exeExists ? AccentAmber : Freeze(Color.FromRgb(64, 34, 34)));
 
-                        if (launchIfUpToDate)
+                        if (shouldAttemptLaunch)
                         {
                             LaunchSelectedGameProcess();
                         }
                         else if (userInitiated)
                         {
-                            MessageBox.Show(
+                            MessageBox.Show(this,
                                 string.Format("{0} is already up to date! (Installed: {1}, Latest on GitHub: {2})",
                                     targetGame.title, localVer, remoteTag ?? localVer),
                                 "Up to Date", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -1022,7 +1023,7 @@ namespace ScarydrewLauncher
 
         private void PromptUpdateRequiredAndOptionallyInstall(GameEntry game, string localVer)
         {
-            var ans = MessageBox.Show(
+            var ans = MessageBox.Show(this,
                 string.Format("An update is required before playing {0}.\n\nInstalled Version: {1}\nLatest Version on GitHub: {2}\n\nClick YES to download and install the update now (your save files are kept safely intact).",
                     game.title, localVer, _latestTag ?? "Latest"),
                 "Update Required",
@@ -1170,10 +1171,21 @@ namespace ScarydrewLauncher
                 return;
             }
 
-            // Always check GitHub for a required update BEFORE launching!
+            // Always enforce required GitHub updates BEFORE launching!
             if (!string.IsNullOrWhiteSpace(_selected.githubRepo))
             {
-                if (_isCheckingUpdate) return;
+                if (_updateRequiredForSelected)
+                {
+                    PromptUpdateRequiredAndOptionallyInstall(_selected, _selected.version ?? "v0.0.0");
+                    return;
+                }
+                if (_isCheckingUpdate)
+                {
+                    _pendingLaunchAfterCheck = true;
+                    _btnPlay.IsEnabled = false;
+                    _btnPlay.Content = "CHECKING UPDATE...";
+                    return;
+                }
                 CheckForUpdatesAsync(userInitiated: false, launchIfUpToDate: true);
                 return;
             }
