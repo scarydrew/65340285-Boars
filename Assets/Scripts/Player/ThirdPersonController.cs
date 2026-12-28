@@ -90,22 +90,8 @@ namespace Incremental.Player
                 return;
             }
 
-            // Toggle Pause Menu with Escape during active gameplay (when no other modal menu is open)
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            {
-                if (_activeMenu == ActiveMenu.None)
-                {
-                    GameEvents.RaiseUiClick();
-                    GameEvents.RaiseMenuStateChanged(ActiveMenu.Pause);
-                    return;
-                }
-                if (_activeMenu == ActiveMenu.Pause)
-                {
-                    GameEvents.RaiseUiClick();
-                    GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
-                    return;
-                }
-            }
+            // Pause & modal ESC handling is centralized exclusively in PlayerInteractor
+            // so closing a modal menu on [ESC] never falls through and opens the Pause menu on the same frame!
 
             // Allow clicking back into gameplay to lock cursor when neither menu nor dev tools are open
             if (!IsInputBlocked && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
@@ -181,7 +167,7 @@ namespace Incremental.Player
         {
             if (_cc == null) _cc = GetComponent<CharacterController>();
             float groundY = WorldSpawner.SampleGroundHeight(worldPos.x, worldPos.z);
-            worldPos.y = Mathf.Max(worldPos.y, groundY + 0.12f);
+            worldPos.y = Mathf.Max(worldPos.y, groundY + 0.02f);
 
             Vector3 prevPos = transform.position;
             _cc.enabled = false;

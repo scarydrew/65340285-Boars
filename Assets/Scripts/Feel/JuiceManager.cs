@@ -43,10 +43,11 @@ namespace Incremental.Feel
 
         private void HandleTargetHit(HitEventData data)
         {
-            // Micro camera shake via Cinemachine Impulse
-            if (impulseSource != null)
+            // Micro camera shake via Cinemachine Impulse (respects Settings intensity)
+            float shakeScale = GameSettings.ScreenShakeIntensity;
+            if (impulseSource != null && shakeScale > 0.01f)
             {
-                float force = data.IsKill ? 0.34f : (data.IsCrit ? 0.28f : 0.10f);
+                float force = (data.IsKill ? 0.34f : (data.IsCrit ? 0.28f : 0.10f)) * shakeScale;
                 impulseSource.GenerateImpulseWithVelocity(new Vector3(
                     Random.Range(-0.4f, 0.4f), -0.6f, Random.Range(-0.4f, 0.4f)) * force);
             }
@@ -63,7 +64,7 @@ namespace Incremental.Feel
             EmitBurst(data.Position, burstColor, count, data.IsKill ? 4.8f : 3.2f);
 
             // Brief unscaled hitstop on crits and kills for tactile punchiness
-            if (data.IsKill || data.IsCrit)
+            if (GameSettings.HitStopEnabled && (data.IsKill || data.IsCrit))
                 TriggerHitstop(data.IsKill ? 0.055f : 0.042f);
         }
 

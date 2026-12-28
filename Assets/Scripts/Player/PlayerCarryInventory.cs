@@ -36,6 +36,7 @@ namespace Incremental.Player
         [Header("Hands Carry Anchor")]
         public Transform handsCarryAnchor;
         public PlayerProceduralAnim proceduralAnim;
+        public HeroEquipmentVisuals equipmentVisuals;
 
         [Header("Spawn Prefabs for Tossing")]
         public GameObject boarCarcassPrefab;
@@ -76,18 +77,22 @@ namespace Incremental.Player
             Instance = this;
             if (proceduralAnim == null)
                 proceduralAnim = GetComponent<PlayerProceduralAnim>();
+            if (equipmentVisuals == null)
+                equipmentVisuals = GetComponent<HeroEquipmentVisuals>();
         }
 
         private void OnEnable()
         {
             GameEvents.OnCharacterUpgraded += HandleUpgrade;
             GameEvents.OnCampUpgraded += HandleUpgrade;
+            GameEvents.OnEquipmentChanged += HandleEquipmentChanged;
         }
 
         private void OnDisable()
         {
             GameEvents.OnCharacterUpgraded -= HandleUpgrade;
             GameEvents.OnCampUpgraded -= HandleUpgrade;
+            GameEvents.OnEquipmentChanged -= HandleEquipmentChanged;
         }
 
         private void Start()
@@ -139,9 +144,11 @@ namespace Incremental.Player
         {
             if (primary == null || primary.IsConsumed || !CanCarryMore) return false;
 
+            bool useBackpack = GameState.Instance != null && GameState.Instance.HasEquippedBackpack;
             Vector3 origin = primary.transform.position;
             bool primaryGolden = primary.IsGolden;
             _items.Add(new CarriedEntry { Kind = primaryGolden ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
+            if (useBackpack) SpawnWarpVisualForBoar(origin, primaryGolden);
             primary.MarkPickedUp();
             int scooped = 1;
 
@@ -157,6 +164,7 @@ namespace Incremental.Player
                     if (other != null && !other.IsConsumed && other.IsInteractAvailable)
                     {
                         _items.Add(new CarriedEntry { Kind = other.IsGolden ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
+                        if (useBackpack && scooped < 10) SpawnWarpVisualForBoar(other.transform.position, other.IsGolden);
                         other.MarkPickedUp();
                         scooped++;
                     }
@@ -164,24 +172,22 @@ namespace Incremental.Player
             }
 
             string msg = scooped > 1
-                ? $"SCOOPED x{scooped} Boars!"
-                : (primaryGolden ? "Picked Up Golden Boar!" : "Picked Up Boar!");
-            OnPickedUpFeedback(msg, primaryGolden || scooped > 1 ? Palette.GoldenBoar : Palette.WoodBrown, scooped > 1 || primaryGolden);
+                ? (useBackpack ? $"WARPED x{scooped} Boars to Pack!" : $"SCOOPED x{scooped} Boars!")
+                : (useBackpack ? "Warped Boar into Pack!" : (primaryGolden ? "Picked Up Golden Boar!" : "Picked Up Boar!"));
+            OnPickedUpFeedback(msg, primaryGolden || scooped > 1 ? Palette.GoldenBoar : Palette.WoodBrown, scooped > 1 || primaryGolden, warpedToBag: useBackpack);
             return true;
         }
 
-        /// <summary>
-        /// Picks up the primary ground PhysicalResourceItem (Meat/Wood/Stone) and, if Wide Scoop is unlocked,
-        /// sweeps additional nearby ground resources up to MaxCarryCapacity!
-        /// </summary>
         public bool TryPickupResourceWithScoop(PhysicalResourceItem primary)
         {
             if (primary == null || primary.IsConsumed || !CanCarryMore) return false;
 
+            bool useBackpack = GameState.Instance != null && GameState.Instance.HasEquippedBackpack;
             Vector3 origin = primary.transform.position;
             ResourceType rType = primary.ResourceType;
             double firstVal = primary.Value;
             AddEntryForResource(rType, firstVal);
+            if (useBackpack) SpawnWarpVisualForResource(origin, rType);
             primary.MarkPickedUp();
             int scooped = 1;
 
@@ -197,6 +203,7 @@ namespace Incremental.Player
                     if (other != null && !other.IsConsumed && other.IsInteractAvailable)
                     {
                         AddEntryForResource(other.ResourceType, other.Value);
+                        if (useBackpack && scooped < 10) SpawnWarpVisualForResource(other.transform.position, other.ResourceType);
                         other.MarkPickedUp();
                         scooped++;
                     }
@@ -210,9 +217,9 @@ namespace Incremental.Player
                 _ => Palette.StoneGray
             };
             string msg = scooped > 1
-                ? $"SCOOPED x{scooped} Items!"
-                : (firstVal > 1.0 ? $"Picked Up {BigNum.Format(firstVal)} {primary.DisplayName}!" : $"Picked Up {primary.DisplayName}!");
-            OnPickedUpFeedback(msg, scooped > 1 ? Palette.XpGold : colTint, scooped > 1);
+                ? (useBackpack ? $"WARPED x{scooped} Items to Pack!" : $"SCOOPED x{scooped} Items!")
+                : (useBackpack ? $"Warped {primary.DisplayName} to Pack!" : (firstVal > 1.0 ? $"Picked Up {BigNum.Format(firstVal)} {primary.DisplayName}!" : $"Picked Up {primary.DisplayName}!"));
+            OnPickedUpFeedback(msg, scooped > 1 ? Palette.XpGold : colTint, scooped > 1, warpedToBag: useBackpack);
             return true;
         }
 
@@ -232,6 +239,71 @@ namespace Incremental.Player
 
             if (tossed == 0) return false;
             OnTossedFeedback();
+            return true;
+        }
+
+        /// <summary>
+        /// Bulk Dump upgrade: deposits ALL carried boars into the Meat Processor in one press!
+        /// </summary>
+        public bool TryDepositAllBoars(CampMeatProcessor processor)
+        {
+            if (processor == null) return false;
+            int totalBoars = 0;
+            int visualTosses = 0;
+
+            for (int i = _items.Count - 1; i >= 0; i--)
+            {
+                var k = _items[i].Kind;
+                if (k != CarryKind.Boar && k != CarryKind.GoldenBoar) continue;
+                bool isGolden = k == CarryKind.GoldenBoar;
+                _items.RemoveAt(i);
+                totalBoars++;
+
+                if (visualTosses < 4)
+                {
+                    SpawnThrownBoar(isGolden, processor.HopperCenter, visualTosses);
+                    visualTosses++;
+                }
+                else
+                {
+                    processor.EnqueueBoarSilent(isGolden);
+                }
+            }
+
+            if (totalBoars == 0) return false;
+            OnTossedFeedback();
+            if (totalBoars > 4)
+            {
+                GameEvents.RaiseBoarLoadedInProcessor(false);
+                GameEvents.RaiseFloatingText(
+                    processor.HopperCenter + Vector3.up * 1.1f,
+                    $"DEPOSITED ALL x{totalBoars} BOARS!",
+                    Palette.XpGold,
+                    true);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Bulk Dump upgrade: deposits ALL carried Meat, Wood, and Stone into the Storage Chest in one press!
+        /// </summary>
+        public bool TryDepositAllStorables(CampStorageChest chest)
+        {
+            if (chest == null) return false;
+            double totalMeat = 0, totalWood = 0, totalStone = 0;
+            int count = 0;
+
+            for (int i = _items.Count - 1; i >= 0; i--)
+            {
+                var entry = _items[i];
+                if (entry.Kind == CarryKind.Meat) { totalMeat += entry.Value; _items.RemoveAt(i); count++; }
+                else if (entry.Kind == CarryKind.Wood) { totalWood += entry.Value; _items.RemoveAt(i); count++; }
+                else if (entry.Kind == CarryKind.Stone) { totalStone += entry.Value; _items.RemoveAt(i); count++; }
+            }
+
+            if (count == 0) return false;
+            OnTossedFeedback();
+            chest.DepositBulkTotals(totalMeat, totalWood, totalStone);
             return true;
         }
 
@@ -367,10 +439,17 @@ namespace Incremental.Player
             return transform.forward * forwardSpeed + Vector3.up * upSpeed;
         }
 
-        private void OnPickedUpFeedback(string popupText, Color color, bool isLarge)
+        private void OnPickedUpFeedback(string popupText, Color color, bool isLarge, bool warpedToBag = false)
         {
-            proceduralAnim?.TriggerPickupAnim();
-            GameEvents.RaiseManualPickup();
+            if (warpedToBag)
+            {
+                GameEvents.RaiseBackpackWarp();
+            }
+            else
+            {
+                proceduralAnim?.TriggerPickupAnim();
+                GameEvents.RaiseManualPickup();
+            }
             RebuildHandVisuals();
             BroadcastCarry();
             GameEvents.RaiseFloatingText(transform.position + Vector3.up * 2.15f, popupText, color, isLarge);
@@ -389,9 +468,16 @@ namespace Incremental.Player
             BroadcastCarry();
         }
 
+        private void HandleEquipmentChanged()
+        {
+            RebuildHandVisuals();
+            BroadcastCarry();
+        }
+
         private void BroadcastCarry()
         {
-            proceduralAnim?.SetCarryingState(IsCarryingAnything);
+            bool usingHands = IsCarryingAnything && (GameState.Instance == null || !GameState.Instance.HasEquippedBackpack);
+            proceduralAnim?.SetCarryingState(usingHands);
             GameEvents.RaiseCarryChanged(new CarrySummary
             {
                 Total = _items.Count,
@@ -401,6 +487,32 @@ namespace Incremental.Player
                 Wood = CarriedWoodCount,
                 Stone = CarriedStoneCount
             });
+        }
+
+        private void SpawnWarpVisualForBoar(Vector3 startPos, bool isGolden)
+        {
+            if (equipmentVisuals == null) return;
+            GameObject clone = boarCarcassPrefab != null
+                ? Instantiate(boarCarcassPrefab, startPos, Random.rotation)
+                : CreateFallbackTossBody(startPos);
+            if (isGolden && boarGoldenMat != null)
+                foreach (var r in clone.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = boarGoldenMat;
+            BackpackWarpEffect.SpawnWarp(clone, startPos + Vector3.up * 0.25f, equipmentVisuals);
+        }
+
+        private void SpawnWarpVisualForResource(Vector3 startPos, ResourceType rType)
+        {
+            if (equipmentVisuals == null) return;
+            GameObject prefab = rType switch
+            {
+                ResourceType.Meat => meatDropPrefab,
+                ResourceType.Wood => woodDropPrefab,
+                _ => stoneDropPrefab
+            };
+            GameObject clone = prefab != null
+                ? Instantiate(prefab, startPos, Random.rotation)
+                : CreateFallbackResourceItem(startPos, rType);
+            BackpackWarpEffect.SpawnWarp(clone, startPos + Vector3.up * 0.25f, equipmentVisuals);
         }
 
         private int CountKind(CarryKind k)
@@ -443,10 +555,12 @@ namespace Incremental.Player
                 if (_handVisuals[i] != null) Destroy(_handVisuals[i]);
             _handVisuals.Clear();
 
-            if (handsCarryAnchor == null) return;
+            // Once an upgradable Backpack is equipped, loot goes directly into the pack — arms stay free!
+            if (handsCarryAnchor == null || (GameState.Instance != null && GameState.Instance.HasEquippedBackpack))
+                return;
 
             float y = 0f;
-            int visibleCount = Mathf.Min(6, _items.Count);
+            int visibleCount = Mathf.Min(5, _items.Count);
             for (int i = 0; i < visibleCount; i++)
             {
                 var entry = _items[i];
@@ -456,30 +570,47 @@ namespace Incremental.Player
                 {
                     case CarryKind.Boar:
                     case CarryKind.GoldenBoar:
-                        vis = CreateCompactBoarVisual(handsCarryAnchor, entry.Kind == CarryKind.GoldenBoar);
+                        vis = CreateCarriedPrefabClone(boarCarcassPrefab, handsCarryAnchor, 0.72f, entry.Kind == CarryKind.GoldenBoar ? boarGoldenMat : null);
+                        if (vis == null) vis = CreateCompactBoarVisual(handsCarryAnchor, entry.Kind == CarryKind.GoldenBoar);
                         vis.transform.localRotation = Quaternion.Euler(0f, 90f + (i % 2 == 0 ? 6f : -6f), 0f);
-                        stepY = 0.34f;
+                        stepY = 0.36f;
                         break;
                     case CarryKind.Meat:
-                        vis = CreateMeatCutVisual(handsCarryAnchor);
-                        vis.transform.localRotation = Quaternion.Euler(0f, i * 18f, 0f);
-                        stepY = 0.16f;
+                        vis = CreateCarriedPrefabClone(meatDropPrefab, handsCarryAnchor, 0.92f, null);
+                        if (vis == null) vis = CreateMeatCutVisual(handsCarryAnchor);
+                        vis.transform.localRotation = Quaternion.Euler(0f, i * 25f, 0f);
+                        stepY = 0.22f;
                         break;
                     case CarryKind.Wood:
-                        vis = CreateWoodLogVisual(handsCarryAnchor);
+                        vis = CreateCarriedPrefabClone(woodDropPrefab, handsCarryAnchor, 0.86f, null);
+                        if (vis == null) vis = CreateWoodLogVisual(handsCarryAnchor);
                         vis.transform.localRotation = Quaternion.Euler(0f, 90f + (i % 2 == 0 ? 5f : -5f), 0f);
-                        stepY = 0.20f;
+                        stepY = 0.22f;
                         break;
                     default:
-                        vis = CreateStoneChunkVisual(handsCarryAnchor);
+                        vis = CreateCarriedPrefabClone(stoneDropPrefab, handsCarryAnchor, 0.85f, null);
+                        if (vis == null) vis = CreateStoneChunkVisual(handsCarryAnchor);
                         vis.transform.localRotation = Quaternion.Euler(i * 15f, i * 28f, 0f);
-                        stepY = 0.24f;
+                        stepY = 0.25f;
                         break;
                 }
                 vis.transform.localPosition = new Vector3(0f, y, 0f);
                 _handVisuals.Add(vis);
                 y += stepY;
             }
+        }
+
+        private static GameObject CreateCarriedPrefabClone(GameObject prefab, Transform parent, float scaleMult, Material overrideMat)
+        {
+            if (prefab == null) return null;
+            var inst = Instantiate(prefab, parent, false);
+            foreach (var c in inst.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (var rb in inst.GetComponentsInChildren<Rigidbody>(true)) Destroy(rb);
+            foreach (var mb in inst.GetComponentsInChildren<MonoBehaviour>(true)) Destroy(mb);
+            inst.transform.localScale *= scaleMult;
+            if (overrideMat != null)
+                foreach (var r in inst.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = overrideMat;
+            return inst;
         }
 
         private GameObject CreateCompactBoarVisual(Transform parent, bool isGolden)

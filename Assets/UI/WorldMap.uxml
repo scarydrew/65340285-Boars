@@ -1,0 +1,80 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Tokens.uss" />
+    <ui:Style src="WorldMap.uss" />
+    <ui:VisualElement name="map-overlay" class="map-overlay hidden">
+        <ui:VisualElement class="map-window">
+            <!-- Header -->
+            <ui:VisualElement class="map-header">
+                <ui:VisualElement>
+                    <ui:Label text="ELWYNN FRONTIER MAP" class="map-title" />
+                    <ui:Label name="map-subtitle" text="65,340,285 Boars Realm · 23.16 km × 23.16 km" class="map-subtitle" />
+                </ui:VisualElement>
+                <ui:VisualElement class="map-header-actions">
+                    <ui:Button name="btn-zoom-camp" text="Camp (500m)" class="zoom-btn zoom-active" />
+                    <ui:Button name="btn-zoom-forest" text="Forest (2.4km)" class="zoom-btn" />
+                    <ui:Button name="btn-zoom-world" text="Realm (23km)" class="zoom-btn" />
+                    <ui:Button name="btn-map-close" text="Close [M]" class="close-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Body: Live Map Canvas + Telemetry Sidebar -->
+            <ui:VisualElement class="map-body">
+                <ui:VisualElement name="map-frame" class="map-frame">
+                    <ui:VisualElement name="map-texture" class="map-texture" />
+                    <ui:Label text="N" class="map-dir map-dir-n" picking-mode="Ignore" />
+                    <ui:Label text="S" class="map-dir map-dir-s" picking-mode="Ignore" />
+                    <ui:Label text="W" class="map-dir map-dir-w" picking-mode="Ignore" />
+                    <ui:Label text="E" class="map-dir map-dir-e" picking-mode="Ignore" />
+
+                    <ui:VisualElement name="marker-camp" class="marker-camp" picking-mode="Ignore">
+                        <ui:Label text="★" class="marker-camp-icon" picking-mode="Ignore" />
+                        <ui:Label text="STARTER CAMP" class="marker-camp-label" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="marker-player" class="marker-player" picking-mode="Ignore">
+                        <ui:Label text="▲" class="marker-player-arrow" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="map-sidebar">
+                    <ui:VisualElement class="map-card">
+                        <ui:Label text="NAVIGATION" class="card-kicker" />
+                        <ui:Label name="lbl-map-pos" text="Coords: (0, -5)" class="stat-line" />
+                        <ui:Label name="lbl-map-campdist" text="Camp: 5m N" class="stat-line stat-gold" />
+                        <ui:Label name="lbl-map-chunk" text="Chunk: (0, 0)" class="stat-line" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="map-card">
+                        <ui:Label text="LAND CLEARED (PERMANENT)" class="card-kicker" />
+                        <ui:Label name="lbl-map-boars" text="Boars Slain: 0 / 65,340,285" class="stat-line stat-gold" />
+                        <ui:Label name="lbl-map-trees" text="Trees Felled: 0" class="stat-line" />
+                        <ui:Label name="lbl-map-rocks" text="Rocks Smashed: 0" class="stat-line" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="map-card">
+                        <ui:Label text="MAP LEGEND" class="card-kicker" />
+                        <ui:VisualElement class="legend-row">
+                            <ui:VisualElement class="legend-dot dot-camp" />
+                            <ui:Label text="★ Starter Camp (0, 0)" class="legend-text" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="legend-row">
+                            <ui:VisualElement class="legend-dot dot-player" />
+                            <ui:Label text="▲ Your Position &amp; Facing" class="legend-text" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="legend-row">
+                            <ui:VisualElement class="legend-dot dot-cleared" />
+                            <ui:Label text="Sunlit Cleared Frontier" class="legend-text" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="legend-row">
+                            <ui:VisualElement class="legend-dot dot-forest" />
+                            <ui:Label text="Uncleared Elwynn Forest" class="legend-text" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:Button name="btn-map-recall" text="Recall to Camp [H]" class="recall-btn" />
+                    <ui:Label name="lbl-map-recall-hint" text="Unlock Wayfarer's Hearthstone in Camp Tent." class="recall-hint" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

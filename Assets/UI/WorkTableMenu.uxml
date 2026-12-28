@@ -5,8 +5,8 @@
         <ui:VisualElement class="menu-window">
             <ui:VisualElement class="menu-header">
                 <ui:VisualElement>
-                    <ui:Label text="CAMP WORK TABLE" class="menu-kicker" />
-                    <ui:Label text="Craft Tools &amp; Starter Gear" class="menu-title" />
+                    <ui:Label name="wt-kicker" text="CAMP WORK TABLE" class="menu-kicker" />
+                    <ui:Label name="wt-title" text="Axes, Pickaxes &amp; Backpacks" class="menu-title" />
                 </ui:VisualElement>
                 <ui:VisualElement class="header-right">
                     <ui:Label name="wt-res-summary" text="Meat: 0  ·  Wood: 0  ·  Stone: 0" class="header-resources" />
@@ -14,14 +14,14 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Label text="Crafted tools visibly equip in your hand and automatically boost damage &amp; yield against matching targets." class="card-desc" style="margin-top: 12px; margin-bottom: 12px;" />
+            <ui:Label name="wt-subtitle" text="Crafted tools and backpacks visibly appear on your character and boost gathering &amp; haul power." class="card-desc" style="margin-top: 12px; margin-bottom: 12px;" />
 
             <ui:ScrollView class="upgrade-scroll">
                 <ui:VisualElement name="gear-list" class="upgrade-list" />
             </ui:ScrollView>
 
             <ui:VisualElement class="menu-footer">
-                <ui:Label text="Hotbar: [1] Fists  ·  [2] Stone Axe  ·  [3] Stone Pickaxe  ·  [4] Boar-Bone Club" class="footer-stats" />
+                <ui:Label name="wt-footer" text="Hotbar: [1] Fists  ·  [2] Axe  ·  [3] Pickaxe  ·  [4] Weapon" class="footer-stats" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

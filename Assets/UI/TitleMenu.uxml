@@ -6,9 +6,9 @@
         <!-- Main Title Screen View -->
         <ui:VisualElement name="view-main" class="title-main-container">
             <ui:VisualElement class="title-hero-card">
-                <ui:Label text="WELCOME TO THE BOAR FRONTIER" class="title-kicker" />
+                <ui:Label text="ELWYNN FRONTIER INCREMENTAL RPG" class="title-kicker" />
                 <ui:Label text="65,340,285 BOARS" class="title-logo" />
-                <ui:Label text="One Peasant. Bare Fists. Clear The Entire Land." class="title-tagline" />
+                <ui:Label text="One Peasant. Bare Fists. Craft Gear. Clear The Realm." class="title-tagline" />
 
                 <ui:VisualElement class="title-btn-col">
                     <ui:Button name="btn-new-game" text="START NEW GAME" class="menu-btn menu-btn-primary" />
@@ -17,11 +17,11 @@
                     <ui:Button name="btn-title-exit" text="EXIT GAME" class="menu-btn menu-btn-danger" />
                 </ui:VisualElement>
 
-                <ui:Label name="lbl-version" text="v0.2.0  ·  Press F1 or ` in-game for Dev Tools" class="title-footer" />
+                <ui:Label name="lbl-version" text="v0.4.0  ·  [U] Skills · [I] Inventory · [M] Map · [F1] Dev Tools" class="title-footer" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- 3-Slot Save Game Selector View (New Game / Load Game) -->
+        <!-- 3-Slot Save Game Selector View -->
         <ui:VisualElement name="view-slots" class="modal-card hidden">
             <ui:VisualElement class="modal-header">
                 <ui:Label name="slots-title" text="SELECT SAVE SLOT" class="modal-title" />
@@ -35,11 +35,11 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Settings View (Accessible from Title Screen or Pause Menu) -->
+        <!-- Expanded Modern Settings View -->
         <ui:VisualElement name="view-settings" class="modal-card hidden">
             <ui:VisualElement class="modal-header">
-                <ui:Label text="SETTINGS" class="modal-title" />
-                <ui:Label text="Changes apply immediately and are saved automatically." class="modal-subtitle" />
+                <ui:Label text="GAME SETTINGS" class="modal-title" />
+                <ui:Label text="All audio, graphics, camera, and gameplay settings apply live." class="modal-subtitle" />
             </ui:VisualElement>
 
             <ui:ScrollView class="settings-scroll">
@@ -51,39 +51,118 @@
                 </ui:VisualElement>
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="Music Volume" class="setting-label" />
-                    <ui:Slider name="sld-music" low-value="0" high-value="1" value="0.24" class="setting-slider" />
-                    <ui:Label name="val-music" text="24%" class="setting-val" />
+                    <ui:Slider name="sld-music" low-value="0" high-value="1" value="0.45" class="setting-slider" />
+                    <ui:Label name="val-music" text="45%" class="setting-val" />
                 </ui:VisualElement>
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="Ambient Volume" class="setting-label" />
-                    <ui:Slider name="sld-ambient" low-value="0" high-value="1" value="0.26" class="setting-slider" />
-                    <ui:Label name="val-ambient" text="26%" class="setting-val" />
+                    <ui:Slider name="sld-ambient" low-value="0" high-value="1" value="0.45" class="setting-slider" />
+                    <ui:Label name="val-ambient" text="45%" class="setting-val" />
                 </ui:VisualElement>
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="Sound Effects" class="setting-label" />
                     <ui:Slider name="sld-sfx" low-value="0" high-value="1" value="0.85" class="setting-slider" />
                     <ui:Label name="val-sfx" text="85%" class="setting-val" />
                 </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="UI / Menu Sounds" class="setting-label" />
+                    <ui:Slider name="sld-ui" low-value="0" high-value="1" value="0.80" class="setting-slider" />
+                    <ui:Label name="val-ui" text="80%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Mute When Unfocused" class="setting-label" />
+                    <ui:Toggle name="tgl-mute-unfocus" value="true" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
 
-                <ui:Label text="CAMERA &amp; DISPLAY" class="settings-section" />
+                <ui:Label text="DISPLAY &amp; GRAPHICS" class="settings-section" />
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Window Mode" class="setting-label" />
+                    <ui:Button name="btn-window-mode" text="Borderless" class="menu-btn menu-btn-small" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="VSync" class="setting-label" />
+                    <ui:Toggle name="tgl-vsync" value="true" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Frame Rate Cap" class="setting-label" />
+                    <ui:Button name="btn-fps-cap" text="Uncapped" class="menu-btn menu-btn-small" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Draw Distance" class="setting-label" />
+                    <ui:Button name="btn-draw-dist" text="Far" class="menu-btn menu-btn-small" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Render Scale" class="setting-label" />
+                    <ui:Slider name="sld-rscale" low-value="0.6" high-value="1.25" value="1" class="setting-slider" />
+                    <ui:Label name="val-rscale" text="100%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Anti-Aliasing (MSAA)" class="setting-label" />
+                    <ui:Button name="btn-msaa" text="2x MSAA" class="menu-btn menu-btn-small" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Shadow Distance" class="setting-label" />
+                    <ui:Slider name="sld-shadow" low-value="25" high-value="180" value="95" class="setting-slider" />
+                    <ui:Label name="val-shadow" text="95m" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Bloom Glow" class="setting-label" />
+                    <ui:Toggle name="tgl-bloom" value="true" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Vignette" class="setting-label" />
+                    <ui:Toggle name="tgl-vignette" value="true" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+
+                <ui:Label text="CONTROLS &amp; CAMERA" class="settings-section" />
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="Mouse Sensitivity" class="setting-label" />
                     <ui:Slider name="sld-sens" low-value="0.2" high-value="3" value="1" class="setting-slider" />
                     <ui:Label name="val-sens" text="1.0x" class="setting-val" />
                 </ui:VisualElement>
                 <ui:VisualElement class="setting-row">
+                    <ui:Label text="Invert Camera Y" class="setting-label" />
+                    <ui:Toggle name="tgl-inverty" value="false" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
                     <ui:Label text="Field of View" class="setting-label" />
-                    <ui:Slider name="sld-fov" low-value="45" high-value="85" value="55" class="setting-slider" />
-                    <ui:Label name="val-fov" text="55°" class="setting-val" />
+                    <ui:Slider name="sld-fov" low-value="45" high-value="85" value="58" class="setting-slider" />
+                    <ui:Label name="val-fov" text="58°" class="setting-val" />
                 </ui:VisualElement>
                 <ui:VisualElement class="setting-row">
-                    <ui:Label text="Shadow Distance" class="setting-label" />
-                    <ui:Slider name="sld-shadow" low-value="20" high-value="140" value="65" class="setting-slider" />
-                    <ui:Label name="val-shadow" text="65m" class="setting-val" />
+                    <ui:Label text="Camera Distance" class="setting-label" />
+                    <ui:Slider name="sld-camdist" low-value="4" high-value="12" value="6.8" class="setting-slider" />
+                    <ui:Label name="val-camdist" text="6.8m" class="setting-val" />
                 </ui:VisualElement>
                 <ui:VisualElement class="setting-row">
-                    <ui:Label text="Fullscreen Mode" class="setting-label" />
-                    <ui:Toggle name="tgl-fullscreen" class="setting-toggle" />
+                    <ui:Label text="Screen Shake" class="setting-label" />
+                    <ui:Slider name="sld-shake" low-value="0" high-value="1.5" value="1" class="setting-slider" />
+                    <ui:Label name="val-shake" text="100%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Hit-Stop Impact Freeze" class="setting-label" />
+                    <ui:Toggle name="tgl-hitstop" value="true" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+
+                <ui:Label text="GAMEPLAY &amp; HUD" class="settings-section" />
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Floating Damage Numbers" class="setting-label" />
+                    <ui:Toggle name="tgl-floatnums" value="true" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Show Top Compass" class="setting-label" />
+                    <ui:Toggle name="tgl-compass" value="true" class="setting-toggle" />
                     <ui:Label text="" class="setting-val" />
                 </ui:VisualElement>
             </ui:ScrollView>

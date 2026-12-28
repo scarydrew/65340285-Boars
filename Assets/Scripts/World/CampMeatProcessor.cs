@@ -47,6 +47,8 @@ namespace Incremental.World
                 var carry = PlayerCarryInventory.Instance;
                 if (carry == null || carry.CarriedBoarCount == 0)
                     return "[E] Meat Processor";
+                if (StatCalculator.HasBulkDepositUnlocked(GameState.Instance) && carry.CarriedBoarCount > 1)
+                    return $"[E] Deposit ALL Boars into Processor (x{carry.CarriedBoarCount})";
                 int burst = StatCalculator.GetTossBurstCount(GameState.Instance);
                 return burst > 1 && carry.CarriedBoarCount > 1
                     ? $"[E] Toss Boars into Processor (x{Mathf.Min(burst, carry.CarriedBoarCount)})"
@@ -65,8 +67,10 @@ namespace Incremental.World
             {
                 var ctrl = carry.GetComponent<ThirdPersonController>();
                 ctrl?.FaceToward(HopperCenter);
-                int burst = StatCalculator.GetTossBurstCount(GameState.Instance);
-                carry.TryTossBoar(HopperCenter, burst);
+                if (StatCalculator.HasBulkDepositUnlocked(GameState.Instance))
+                    carry.TryDepositAllBoars(this);
+                else
+                    carry.TryTossBoar(HopperCenter, StatCalculator.GetTossBurstCount(GameState.Instance));
             }
         }
 
@@ -118,6 +122,12 @@ namespace Incremental.World
                     grinderBody.localPosition = Vector3.Lerp(grinderBody.localPosition, _grinderBaseLocalPos, dt * 10f);
                 UpdateProgressBar(0f);
             }
+        }
+
+        public void EnqueueBoarSilent(bool isGolden)
+        {
+            _boarQueue.Enqueue(isGolden);
+            BroadcastState();
         }
 
         public void EnqueueBoar(bool isGolden)

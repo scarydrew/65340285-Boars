@@ -99,10 +99,102 @@
     padding: 0;
 }
 
-/* Top-Center Contextual Processor Hairline */
+/* Top-Center Minimal Compass & Contextual Processor Hairline */
 .top-center-col {
     flex-direction: column;
     align-items: center;
+}
+
+.compass-wrap {
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.compass-rail {
+    width: 340px;
+    height: 24px;
+    position: relative;
+    overflow: hidden;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 232, 165, 0.35);
+    background-color: rgba(12, 11, 9, 0.28);
+    border-radius: 6px;
+}
+
+.compass-center-tick {
+    position: absolute;
+    left: 169px;
+    top: 0;
+    width: 2px;
+    height: 7px;
+    background-color: rgba(255, 224, 102, 0.9);
+}
+
+.cmp-cardinal {
+    position: absolute;
+    top: 4px;
+    width: 26px;
+    margin-left: -13px;
+    -unity-text-align: middle-center;
+    font-size: 11px;
+    color: rgba(255, 248, 232, 0.68);
+    -unity-font-style: bold;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    margin-top: 0;
+    padding: 0;
+}
+
+.cmp-major {
+    font-size: 13px;
+    color: #FFFFFF;
+}
+
+.cmp-camp-pin {
+    position: absolute;
+    top: 2px;
+    width: 24px;
+    margin-left: -12px;
+    -unity-text-align: middle-center;
+    font-size: 15px;
+    color: #FFD43B;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgba(24, 14, 4, 0.92);
+    text-shadow: 0 1px 5px rgba(255, 190, 40, 0.95);
+    margin-top: 0;
+    padding: 0;
+}
+
+.cmp-camp-meta {
+    font-size: 10px;
+    letter-spacing: 1.2px;
+    color: rgba(255, 232, 152, 0.9);
+    -unity-font-style: bold;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    margin-top: 2px;
+}
+
+.ap-badge {
+    font-size: 11px;
+    color: #1A1408;
+    background-color: #FFD43B;
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin-right: 10px;
+    -unity-font-style: bold;
+}
+
+.recall-chip {
+    background-color: rgba(38, 92, 168, 0.45);
+    border-width: 1px;
+    border-color: rgba(130, 196, 255, 0.72);
+}
+
+.recall-cooldown {
+    background-color: rgba(20, 22, 26, 0.42);
+    border-color: rgba(160, 168, 180, 0.35);
+    opacity: 0.72;
 }
 
 .processor-strip {

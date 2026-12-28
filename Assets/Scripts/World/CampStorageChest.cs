@@ -36,6 +36,8 @@ namespace Incremental.World
                 var carry = PlayerCarryInventory.Instance;
                 if (carry == null || carry.CarriedStorableCount == 0)
                     return "[E] Storage Chest";
+                if (StatCalculator.HasBulkDepositUnlocked(GameState.Instance) && carry.CarriedStorableCount > 1)
+                    return $"[E] Deposit ALL into Storage Chest (x{carry.CarriedStorableCount})";
                 int burst = StatCalculator.GetTossBurstCount(GameState.Instance);
                 return burst > 1 && carry.CarriedStorableCount > 1
                     ? $"[E] Toss Resources into Chest (x{Mathf.Min(burst, carry.CarriedStorableCount)})"
@@ -62,8 +64,43 @@ namespace Incremental.World
             {
                 var ctrl = carry.GetComponent<ThirdPersonController>();
                 ctrl?.FaceToward(DepositCenter);
-                int burst = StatCalculator.GetTossBurstCount(GameState.Instance);
-                carry.TryTossStorable(DepositCenter, burst);
+                if (StatCalculator.HasBulkDepositUnlocked(GameState.Instance))
+                    carry.TryDepositAllStorables(this);
+                else
+                    carry.TryTossStorable(DepositCenter, StatCalculator.GetTossBurstCount(GameState.Instance));
+            }
+        }
+
+        public void DepositBulkTotals(double meat, double wood, double stone)
+        {
+            var parts = new System.Collections.Generic.List<string>(3);
+            if (meat > 0)
+            {
+                GameState.Instance?.AddResource(ResourceType.Meat, meat);
+                GameEvents.RaiseResourceDeposited(ResourceType.Meat, meat);
+                parts.Add($"+{BigNum.Format(meat)} Meat");
+            }
+            if (wood > 0)
+            {
+                GameState.Instance?.AddResource(ResourceType.Wood, wood);
+                GameEvents.RaiseResourceDeposited(ResourceType.Wood, wood);
+                parts.Add($"+{BigNum.Format(wood)} Wood");
+            }
+            if (stone > 0)
+            {
+                GameState.Instance?.AddResource(ResourceType.Stone, stone);
+                GameEvents.RaiseResourceDeposited(ResourceType.Stone, stone);
+                parts.Add($"+{BigNum.Format(stone)} Stone");
+            }
+
+            if (parts.Count > 0)
+            {
+                GameEvents.RaiseFloatingText(
+                    DepositCenter + Vector3.up * 1.2f,
+                    string.Join(" · ", parts) + " Stored!",
+                    Palette.XpGold,
+                    true);
+                TriggerLidPop();
             }
         }
 

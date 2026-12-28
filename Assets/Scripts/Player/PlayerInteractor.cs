@@ -1,4 +1,5 @@
 using Incremental.Core;
+using Incremental.UI;
 using Incremental.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -6,8 +7,12 @@ using UnityEngine.InputSystem;
 namespace Incremental.Player
 {
     /// <summary>
-    /// Handles manual [E] interaction (pick up BoarCarcass / PhysicalResourceItem, toss into Meat Processor /
-    /// Storage Chest, open Tent / Work Table) AND manual [Q] / RMB free-toss anytime while carrying!
+    /// Handles manual [E] interaction, [Q]/RMB tossing, centralized [ESC] modal/pause priority,
+    /// AND global gameplay hotkeys:
+    /// - [ESC]      : Closes DevTools -> closes ANY open modal/crafting/map/inventory menu -> toggles Pause ONLY when no modal was open!
+    /// - [U] or [K] : Open 2-Tab Character Upgrades & Class Ability Trees anywhere!
+    /// - [I] or [B] : Open Inventory, Stats & Equipment Paperdoll anywhere!
+    /// - [M]        : Open World Map anywhere!
     /// </summary>
     public sealed class PlayerInteractor : MonoBehaviour
     {
@@ -35,10 +40,65 @@ namespace Incremental.Player
             var kb = Keyboard.current;
             var mouse = Mouse.current;
 
+            // Centralized [ESC] handling (single authority — never opens Pause when closing a modal!)
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && _activeMenu != ActiveMenu.Title)
+            {
+                if (_devToolsOpen)
+                {
+                    FindAnyObjectByType<DevToolsController>()?.SetOpen(false);
+                    return;
+                }
+
+                if (_activeMenu != ActiveMenu.None)
+                {
+                    // Closes Tent, WorkTable, WeaponSmithy, ArmorForge, JewelerBench, Character, Inventory, WorldMap, OR Pause!
+                    GameEvents.RaiseUiClick();
+                    GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
+                    UpdatePrompt(string.Empty);
+                    return;
+                }
+
+                // Nothing was open -> open Pause Menu!
+                GameEvents.RaiseUiClick();
+                GameEvents.RaiseMenuStateChanged(ActiveMenu.Pause);
+                UpdatePrompt(string.Empty);
+                return;
+            }
+
+            // Global everywhere hotkeys (available whenever not on Title or Pause screen)
+            if (kb != null && _activeMenu != ActiveMenu.Title && _activeMenu != ActiveMenu.Pause)
+            {
+                if (kb.uKey.wasPressedThisFrame || kb.kKey.wasPressedThisFrame)
+                {
+                    GameEvents.RaiseUiClick();
+                    GameEvents.RaiseMenuStateChanged(_activeMenu == ActiveMenu.Character ? ActiveMenu.None : ActiveMenu.Character);
+                    return;
+                }
+                if (kb.iKey.wasPressedThisFrame || kb.bKey.wasPressedThisFrame)
+                {
+                    GameEvents.RaiseUiClick();
+                    GameEvents.RaiseMenuStateChanged(_activeMenu == ActiveMenu.Inventory ? ActiveMenu.None : ActiveMenu.Inventory);
+                    return;
+                }
+                if (kb.mKey.wasPressedThisFrame)
+                {
+                    GameEvents.RaiseUiClick();
+                    GameEvents.RaiseMenuStateChanged(_activeMenu == ActiveMenu.WorldMap ? ActiveMenu.None : ActiveMenu.WorldMap);
+                    return;
+                }
+            }
+
             if (_activeMenu != ActiveMenu.None)
             {
-                if ((_activeMenu == ActiveMenu.Tent || _activeMenu == ActiveMenu.WorkTable) &&
-                    kb != null && (kb.escapeKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame))
+                bool isClosableModal = _activeMenu == ActiveMenu.Tent ||
+                                       _activeMenu == ActiveMenu.WorkTable ||
+                                       _activeMenu == ActiveMenu.WeaponSmithy ||
+                                       _activeMenu == ActiveMenu.ArmorForge ||
+                                       _activeMenu == ActiveMenu.JewelerBench ||
+                                       _activeMenu == ActiveMenu.Character ||
+                                       _activeMenu == ActiveMenu.Inventory ||
+                                       _activeMenu == ActiveMenu.WorldMap;
+                if (isClosableModal && kb != null && kb.tabKey.wasPressedThisFrame)
                 {
                     GameEvents.RaiseUiClick();
                     GameEvents.RaiseMenuStateChanged(ActiveMenu.None);

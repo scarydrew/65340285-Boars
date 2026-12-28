@@ -50,25 +50,28 @@ namespace Incremental.World
         [Header("Streaming Settings")]
         [SerializeField] private float campClearRadius = 15.2f;
         [SerializeField] private float campTreeClearRadius = 18.8f;
-        [SerializeField] private int activeChunkRadius = 1; // 3x3 = 9 symmetric chunks (120m x 120m live sea)
+        [SerializeField] private int boarChunkRadius = 2; // 5x5 = 25 chunks (~100m live boar horizon!)
+        [SerializeField] private int envChunkRadius = 4;  // 9x9 = 81 chunks (~180m visible trees & rocks!)
         [SerializeField] private int treesPerChunk = 22;
         [SerializeField] private int rocksPerChunk = 13;
 
-        private const float GroundTileSize = 120f;
+        private const float GroundTileSize = 160f;
         private const int GroundTileRes = 24;
 
         private sealed class ActiveChunk
         {
-            public readonly List<GameObject> LiveObjects = new List<GameObject>(240);
+            public readonly List<GameObject> EnvObjects = new List<GameObject>(40);
+            public readonly List<GameObject> BoarObjects = new List<GameObject>(200);
+            public bool HasBoars;
         }
 
-        private readonly Dictionary<Vector2Int, ActiveChunk> _activeChunks = new Dictionary<Vector2Int, ActiveChunk>(16);
-        private readonly Dictionary<Vector2Int, GameObject> _farGroundTiles = new Dictionary<Vector2Int, GameObject>(16);
+        private readonly Dictionary<Vector2Int, ActiveChunk> _activeChunks = new Dictionary<Vector2Int, ActiveChunk>(128);
+        private readonly Dictionary<Vector2Int, GameObject> _farGroundTiles = new Dictionary<Vector2Int, GameObject>(25);
 
-        private readonly Queue<GameObject> _boarPool = new Queue<GameObject>(2000);
-        private readonly Queue<GameObject> _treePool = new Queue<GameObject>(260);
-        private readonly Queue<GameObject> _rockPool = new Queue<GameObject>(160);
-        private readonly Queue<GameObject> _groundTilePool = new Queue<GameObject>(16);
+        private readonly Queue<GameObject> _boarPool = new Queue<GameObject>(5000);
+        private readonly Queue<GameObject> _treePool = new Queue<GameObject>(2400);
+        private readonly Queue<GameObject> _rockPool = new Queue<GameObject>(1500);
+        private readonly Queue<GameObject> _groundTilePool = new Queue<GameObject>(25);
 
         private Transform _poolRoot;
         private Transform _liveRoot;
@@ -151,8 +154,18 @@ namespace Incremental.World
             var playerCtrl = FindAnyObjectByType<ThirdPersonController>();
             if (playerCtrl != null) PlayerTransform = playerCtrl.transform;
 
-            UpdateStreaming(force: true);
+            ApplyDrawDistancePreset(GameSettings.DrawDistanceLevel);
             BroadcastBoarPopulation();
+        }
+
+        public void ApplyDrawDistancePreset(int level)
+        {
+            int newBoar = level switch { 0 => 1, 2 => 3, _ => 2 };
+            int newEnv  = level switch { 0 => 3, 2 => 5, _ => 4 };
+            boarChunkRadius = newBoar;
+            envChunkRadius = newEnv;
+            if (_liveRoot != null)
+                UpdateStreaming(force: true);
         }
 
         private void Update()
@@ -205,6 +218,14 @@ namespace Incremental.World
             }
         }
 
+        public void NotifyNodeCleared(TargetKind kind, long packedNodeKey)
+        {
+            if (packedNodeKey < 0) return;
+            UnpackBoarKey(packedNodeKey, out int chunkIdx, out int localSlot);
+            int total = kind == TargetKind.Tree ? treesPerChunk : rocksPerChunk;
+            GameState.Instance?.MarkNodeCleared(kind, chunkIdx, localSlot, total);
+        }
+
         public void ReloadAllChunks()
         {
             var keys = new List<Vector2Int>(_activeChunks.Keys);
@@ -222,7 +243,7 @@ namespace Incremental.World
 
         private void HandleCampUpgraded(string id)
         {
-            if (id == UpgradeCatalog.CampBoarLure)
+            if (id == UpgradeCatalog.CampBoarLure || id == AbilityCatalog.LigGoldenBlessing || id == AbilityCatalog.LigAscension)
                 ReloadAllChunks();
         }
 
@@ -254,38 +275,50 @@ namespace Incremental.World
             var toRemove = new List<Vector2Int>();
             foreach (var kv in _activeChunks)
             {
-                if (Mathf.Abs(kv.Key.x - currentChunk.x) > activeChunkRadius ||
-                    Mathf.Abs(kv.Key.y - currentChunk.y) > activeChunkRadius)
+                int dx = Mathf.Abs(kv.Key.x - currentChunk.x);
+                int dz = Mathf.Abs(kv.Key.y - currentChunk.y);
+                if (dx > envChunkRadius || dz > envChunkRadius)
                 {
                     toRemove.Add(kv.Key);
+                }
+                else if (kv.Value.HasBoars && (dx > boarChunkRadius || dz > boarChunkRadius))
+                {
+                    UnloadChunkBoarsOnly(kv.Value);
                 }
             }
 
             for (int i = 0; i < toRemove.Count; i++)
                 UnloadChunk(toRemove[i]);
 
-            for (int dx = -activeChunkRadius; dx <= activeChunkRadius; dx++)
+            for (int dx = -envChunkRadius; dx <= envChunkRadius; dx++)
             {
-                for (int dz = -activeChunkRadius; dz <= activeChunkRadius; dz++)
+                for (int dz = -envChunkRadius; dz <= envChunkRadius; dz++)
                 {
                     int cx = currentChunk.x + dx;
                     int cz = currentChunk.y + dz;
+                    if (!IsValidChunk(cx, cz)) continue;
+
                     var key = new Vector2Int(cx, cz);
-                    if (!_activeChunks.ContainsKey(key) && IsValidChunk(cx, cz))
-                        LoadChunkDeterministic(key);
+                    bool needBoars = Mathf.Abs(dx) <= boarChunkRadius && Mathf.Abs(dz) <= boarChunkRadius;
+
+                    if (!_activeChunks.TryGetValue(key, out var chunk))
+                    {
+                        chunk = LoadChunkEnvDeterministic(key);
+                        _activeChunks[key] = chunk;
+                    }
+
+                    if (needBoars && !chunk.HasBoars)
+                        LoadChunkBoarsDeterministic(key, chunk);
                 }
             }
 
             int live = 0;
             foreach (var kv in _activeChunks)
-                live += kv.Value.LiveObjects.Count;
+                live += kv.Value.EnvObjects.Count + kv.Value.BoarObjects.Count;
             LiveActiveCount = live;
         }
 
-        /// <summary>
-        /// Deterministically hydrates a single 40m x 40m chunk on-demand in <0.1ms with ZERO global manifest!
-        /// </summary>
-        private void LoadChunkDeterministic(Vector2Int key)
+        private ActiveChunk LoadChunkEnvDeterministic(Vector2Int key)
         {
             int cx = key.x;
             int cz = key.y;
@@ -293,17 +326,13 @@ namespace Incremental.World
             var chunk = new ActiveChunk();
 
             var state = GameState.Instance;
-            bool hasGoldenTotem = state != null && state.IsCampUpgradeUnlocked(UpgradeCatalog.CampBoarLure);
-
             int seed = (cx + 1000) * 73856093 ^ (cz + 1000) * 19349663 ^ 421337;
             var rng = new System.Random(seed);
 
             float minX = (cx - 0.5f) * ChunkSize;
             float minZ = (cz - 0.5f) * ChunkSize;
-            float boarClearSq = campClearRadius * campClearRadius;
             float treeClearSq = campTreeClearRadius * campTreeClearRadius;
 
-            // 1. Respawning Stylized Ghibli Trees
             for (int i = 0; i < treesPerChunk; i++)
             {
                 float x = minX + (float)rng.NextDouble() * ChunkSize;
@@ -311,11 +340,12 @@ namespace Incremental.World
                 float yaw = (float)rng.NextDouble() * 360f;
                 float scale = 0.86f + (float)rng.NextDouble() * 0.42f;
                 if (x * x + z * z < treeClearSq) continue;
+                if (state != null && state.IsNodeCleared(TargetKind.Tree, chunkIdx, i)) continue;
 
-                SpawnPooledTarget(chunk, TargetKind.Tree, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, -1L);
+                long treeKey = PackBoarKey(chunkIdx, i);
+                SpawnPooledTarget(chunk.EnvObjects, TargetKind.Tree, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, treeKey);
             }
 
-            // 2. Respawning Stylized Granite Rocks
             for (int i = 0; i < rocksPerChunk; i++)
             {
                 float x = minX + (float)rng.NextDouble() * ChunkSize;
@@ -323,15 +353,35 @@ namespace Incremental.World
                 float yaw = (float)rng.NextDouble() * 360f;
                 float scale = 0.82f + (float)rng.NextDouble() * 0.46f;
                 if (x * x + z * z < treeClearSq - 25f) continue;
+                if (state != null && state.IsNodeCleared(TargetKind.Stone, chunkIdx, i)) continue;
 
-                SpawnPooledTarget(chunk, TargetKind.Stone, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, -1L);
+                long rockKey = PackBoarKey(chunkIdx, i);
+                SpawnPooledTarget(chunk.EnvObjects, TargetKind.Stone, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, rockKey);
             }
 
-            // 3. EXACT Finite Non-Respawning Boars for this chunk (105 for camp chunk, 194 or 195 everywhere else!)
+            return chunk;
+        }
+
+        private void LoadChunkBoarsDeterministic(Vector2Int key, ActiveChunk chunk)
+        {
+            chunk.HasBoars = true;
+            int cx = key.x;
+            int cz = key.y;
+            int chunkIdx = ChunkCoordToIndex(cx, cz);
+
+            var state = GameState.Instance;
+            float goldenChance = StatCalculator.GetGoldenBoarChance(state);
+
+            int seed = (cx + 2000) * 73856093 ^ (cz + 2000) * 19349663 ^ 913777;
+            var rng = new System.Random(seed);
+
+            float minX = (cx - 0.5f) * ChunkSize;
+            float minZ = (cz - 0.5f) * ChunkSize;
+            float boarClearSq = campClearRadius * campClearRadius;
+
             int boarCount = GetBoarCountForChunk(cx, cz);
             if (cx == 0 && cz == 0)
             {
-                // Starter camp chunk: deterministically place ALL 105 boars strictly outside the 15.2m clearing!
                 int slot = 0;
                 int attempts = 0;
                 while (slot < boarCount && attempts < 2000)
@@ -341,7 +391,7 @@ namespace Incremental.World
                     float z = minZ + (float)rng.NextDouble() * ChunkSize;
                     float yaw = (float)rng.NextDouble() * 360f;
                     float scale = 0.90f + (float)rng.NextDouble() * 0.22f;
-                    bool goldCand = rng.NextDouble() < 0.16;
+                    float goldRoll = (float)rng.NextDouble();
 
                     if (x * x + z * z < boarClearSq) continue;
 
@@ -350,12 +400,11 @@ namespace Incremental.World
                         continue;
 
                     long packedKey = PackBoarKey(chunkIdx, thisSlot);
-                    SpawnPooledTarget(chunk, TargetKind.Boar, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, hasGoldenTotem && goldCand, packedKey);
+                    SpawnPooledTarget(chunk.BoarObjects, TargetKind.Boar, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, goldRoll < goldenChance, packedKey);
                 }
             }
             else
             {
-                // Stratified jittered grid so boars are packed tightly shoulder-to-shoulder everywhere!
                 int gridSide = Mathf.CeilToInt(Mathf.Sqrt(boarCount));
                 float cell = ChunkSize / gridSide;
                 int slot = 0;
@@ -367,14 +416,14 @@ namespace Incremental.World
                         float z = minZ + (gz + 0.12f + (float)rng.NextDouble() * 0.76f) * cell;
                         float yaw = (float)rng.NextDouble() * 360f;
                         float scale = 0.90f + (float)rng.NextDouble() * 0.22f;
-                        bool goldCand = rng.NextDouble() < 0.16;
+                        float goldRoll = (float)rng.NextDouble();
 
                         int thisSlot = slot++;
                         if (state != null && state.IsBoarDefeated(chunkIdx, thisSlot))
                             continue;
 
                         long packedKey = PackBoarKey(chunkIdx, thisSlot);
-                        SpawnPooledTarget(chunk, TargetKind.Boar, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, hasGoldenTotem && goldCand, packedKey);
+                        SpawnPooledTarget(chunk.BoarObjects, TargetKind.Boar, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, goldRoll < goldenChance, packedKey);
                     }
                 }
             }
@@ -383,7 +432,7 @@ namespace Incremental.World
         }
 
         private void SpawnPooledTarget(
-            ActiveChunk chunk,
+            List<GameObject> bucket,
             TargetKind kind,
             Vector3 pos,
             float yaw,
@@ -404,20 +453,33 @@ namespace Incremental.World
             else
                 go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
 
-            chunk.LiveObjects.Add(go);
+            bucket.Add(go);
+        }
+
+        private void UnloadChunkBoarsOnly(ActiveChunk chunk)
+        {
+            for (int i = 0; i < chunk.BoarObjects.Count; i++)
+            {
+                var go = chunk.BoarObjects[i];
+                if (go != null) ReturnToPool(TargetKind.Boar, go);
+            }
+            chunk.BoarObjects.Clear();
+            chunk.HasBoars = false;
         }
 
         private void UnloadChunk(Vector2Int key)
         {
             if (!_activeChunks.TryGetValue(key, out var chunk)) return;
-            for (int i = 0; i < chunk.LiveObjects.Count; i++)
+            UnloadChunkBoarsOnly(chunk);
+            for (int i = 0; i < chunk.EnvObjects.Count; i++)
             {
-                var go = chunk.LiveObjects[i];
+                var go = chunk.EnvObjects[i];
                 if (go == null) continue;
                 var target = go.GetComponent<HitTargetBase>();
-                TargetKind k = target != null ? target.Kind : TargetKind.Boar;
+                TargetKind k = target != null ? target.Kind : TargetKind.Tree;
                 ReturnToPool(k, go);
             }
+            chunk.EnvObjects.Clear();
             _activeChunks.Remove(key);
         }
 
@@ -437,7 +499,7 @@ namespace Incremental.World
             var toRemove = new List<Vector2Int>();
             foreach (var kv in _farGroundTiles)
             {
-                if (Mathf.Abs(kv.Key.x - tileCoord.x) > 1 || Mathf.Abs(kv.Key.y - tileCoord.y) > 1)
+                if (Mathf.Abs(kv.Key.x - tileCoord.x) > 2 || Mathf.Abs(kv.Key.y - tileCoord.y) > 2)
                     toRemove.Add(kv.Key);
             }
             for (int i = 0; i < toRemove.Count; i++)
@@ -449,13 +511,13 @@ namespace Incremental.World
                 _groundTilePool.Enqueue(tileObj);
             }
 
-            for (int dx = -1; dx <= 1; dx++)
+            for (int dx = -2; dx <= 2; dx++)
             {
-                for (int dz = -1; dz <= 1; dz++)
+                for (int dz = -2; dz <= 2; dz++)
                 {
                     var key = new Vector2Int(tileCoord.x + dx, tileCoord.y + dz);
-                    // Central Unity Terrain covers [-600..+600] (tiles -4..+4 completely inside)
-                    if (Mathf.Abs(key.x) <= 4 && Mathf.Abs(key.y) <= 4) continue;
+                    // Central Unity Terrain covers [-600..+600] (tiles -3..+3 at 160m)
+                    if (Mathf.Abs(key.x) <= 3 && Mathf.Abs(key.y) <= 3) continue;
                     if (_farGroundTiles.ContainsKey(key)) continue;
 
                     GameObject tileObj = RentOrBuildGroundTile(key);

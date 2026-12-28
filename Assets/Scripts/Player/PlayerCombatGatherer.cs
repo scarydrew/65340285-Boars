@@ -2,18 +2,24 @@ using System.Collections.Generic;
 using Incremental.Core;
 using Incremental.Progression;
 using Incremental.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Incremental.Player
 {
     /// <summary>
-    /// Manual click/key per punch combat and resource gathering controller.
-    /// Supports Wide Cleave AoE (hits multiple boars/trees/rocks in one sweep at higher ranks for
-    /// huge screen-clear incremental dopamine!).
+    /// Manual click/key per punch combat & gathering controller with:
+    /// - Wide Cleave AoE (Character + Vanguard talents + Gear)
+    /// - Shadowhand Double-Strike proc
+    /// - Arcanist Arcane Nova / Pyroblast AoE blast proc
+    /// - [H] Wayfarer's Hearthstone Camp Recall on cooldown!
     /// </summary>
-    public sealed class PlayerCombatGatherer : MonoBehaviour
+    [AutoStaticsCleanup]
+    public sealed partial class PlayerCombatGatherer : MonoBehaviour
     {
+        public static PlayerCombatGatherer Instance { get; private set; }
+
         [Header("References")]
         [SerializeField] private ThirdPersonController controller;
         [SerializeField] private PlayerProceduralAnim proceduralAnim;
@@ -23,14 +29,26 @@ namespace Incremental.Player
         [SerializeField] private float forwardBias = 1.25f;
 
         private float _cooldownTimer;
+        private float _recallCooldownRemaining;
+        private int _swingCounter;
         private bool _menuOpen = true;
         private bool _devToolsOpen;
-        private readonly Collider[] _hitBuffer = new Collider[96];
-        private readonly List<(HitTargetBase target, float score)> _candidates = new List<(HitTargetBase, float)>(32);
+        private readonly Collider[] _hitBuffer = new Collider[128];
+        private readonly List<(HitTargetBase target, float score)> _candidates = new List<(HitTargetBase, float)>(48);
         private readonly HashSet<HitTargetBase> _seen = new HashSet<HitTargetBase>();
+
+        public float RecallCooldownRemaining => _recallCooldownRemaining;
+
+        public void ResetCooldowns()
+        {
+            _cooldownTimer = 0f;
+            _recallCooldownRemaining = 0f;
+            _swingCounter = 0;
+        }
 
         private void Awake()
         {
+            Instance = this;
             if (controller == null) controller = GetComponent<ThirdPersonController>();
             if (proceduralAnim == null) proceduralAnim = GetComponent<PlayerProceduralAnim>();
             if (vitals == null) vitals = GetComponent<PlayerVitals>();
@@ -52,10 +70,18 @@ namespace Incremental.Player
         {
             if (_cooldownTimer > 0f)
                 _cooldownTimer -= Time.deltaTime;
+            if (_recallCooldownRemaining > 0f)
+                _recallCooldownRemaining = Mathf.Max(0f, _recallCooldownRemaining - Time.deltaTime);
 
             if (_menuOpen || _devToolsOpen) return;
 
             HandleToolHotkeys();
+
+            if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame)
+            {
+                TryTriggerCampRecall();
+                return;
+            }
 
             bool swingPressed = false;
             if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
@@ -74,6 +100,34 @@ namespace Incremental.Player
             }
         }
 
+        public bool TryTriggerCampRecall()
+        {
+            var state = GameState.Instance;
+            if (!StatCalculator.HasCampRecallUnlocked(state))
+            {
+                GameEvents.RaiseFloatingText(transform.position + Vector3.up * 2.2f,
+                    "Unlock Wayfarer's Hearthstone at Camp Tent!", Palette.StaminaWarm, false);
+                return false;
+            }
+
+            if (_recallCooldownRemaining > 0.1f)
+            {
+                GameEvents.RaiseFloatingText(transform.position + Vector3.up * 2.2f,
+                    $"Camp Recall Ready in {Mathf.CeilToInt(_recallCooldownRemaining)}s", Palette.StaminaWarm, false);
+                return false;
+            }
+
+            _recallCooldownRemaining = StatCalculator.GetCampRecallCooldown(state);
+            controller?.TeleportTo(new Vector3(0f, 0.1f, -4.6f));
+            if (state.GetCampUpgradeRank(UpgradeCatalog.CampHearthstone) >= 2)
+                vitals?.RefillFull();
+
+            GameEvents.RaiseCampRecallTriggered();
+            GameEvents.RaiseFloatingText(transform.position + Vector3.up * 2.4f,
+                "RECALLED TO STARTER CAMP!", Palette.XpGold, true);
+            return true;
+        }
+
         public bool TryPerformManualSwing()
         {
             if (_menuOpen || _cooldownTimer > 0f) return false;
@@ -84,6 +138,7 @@ namespace Incremental.Player
 
             float cd = StatCalculator.GetSwingCooldown(state);
             _cooldownTimer = cd;
+            _swingCounter++;
 
             int maxTargets = StatCalculator.GetMaxCleaveTargets(state);
             float reachRadius = StatCalculator.GetCleaveReachRadius(state);
@@ -97,26 +152,33 @@ namespace Incremental.Player
                 var primary = _candidates[0].target;
                 controller?.FaceToward(primary.transform.position);
 
-                // Resolve tool visual from primary target
                 StatCalculator.GetDamageAgainst(state, primary.Kind, out usedGear);
                 proceduralAnim?.TriggerSwing(cd, usedGear);
+
+                float dblChance = StatCalculator.GetDoubleStrikeChance(state);
+                bool doubleStrike = dblChance > 0f && Random.value < dblChance;
 
                 for (int i = 0; i < hitCount; i++)
                 {
                     var target = _candidates[i].target;
                     if (target == null || !target.IsAlive) continue;
 
-                    double baseDmg = StatCalculator.GetDamageAgainst(state, target.Kind, out _);
-                    bool isCrit = Random.value < StatCalculator.GetCritChance(state);
-                    double finalDmg = isCrit
-                        ? System.Math.Max(baseDmg + 1.0, System.Math.Round(baseDmg * StatCalculator.GetCritMultiplier(state)))
-                        : baseDmg;
+                    ApplySingleHitToTarget(state, target, 1.0);
+                    if (doubleStrike && target.IsAlive)
+                        ApplySingleHitToTarget(state, target, 1.0);
+                }
 
-                    Vector3 knockDir = target.transform.position - transform.position;
-                    knockDir.y = 0f;
-                    knockDir = knockDir.sqrMagnitude > 0.001f ? knockDir.normalized : transform.forward;
+                if (doubleStrike)
+                {
+                    GameEvents.RaiseFloatingText(transform.position + Vector3.up * 2.35f,
+                        "SHADOW DOUBLE-STRIKE!", Palette.DamageCrit, false);
+                }
 
-                    target.ApplyHit(finalDmg, isCrit, knockDir);
+                // Arcanist Arcane Nova / Pyroblast AoE proc
+                if (StatCalculator.HasArcaneNova(state, out int everyN, out float novaRadius, out double novaMult) &&
+                    (_swingCounter % Mathf.Max(1, everyN) == 0))
+                {
+                    TriggerArcaneNova(state, primary.transform.position, novaRadius, novaMult);
                 }
             }
             else
@@ -125,6 +187,42 @@ namespace Incremental.Player
             }
 
             return true;
+        }
+
+        private void ApplySingleHitToTarget(GameState state, HitTargetBase target, double extraMult)
+        {
+            double baseDmg = StatCalculator.GetDamageAgainst(state, target.Kind, out string usedGear) * extraMult;
+            bool isCrit = Random.value < StatCalculator.GetCritChance(state);
+            double finalDmg = isCrit
+                ? System.Math.Max(baseDmg + 1.0, System.Math.Round(baseDmg * StatCalculator.GetCritMultiplier(state)))
+                : System.Math.Max(1.0, System.Math.Round(baseDmg));
+
+            Vector3 knockDir = target.transform.position - transform.position;
+            knockDir.y = 0f;
+            knockDir = knockDir.sqrMagnitude > 0.001f ? knockDir.normalized : transform.forward;
+            target.ApplyHit(finalDmg, isCrit, knockDir, usedGear);
+        }
+
+        private void TriggerArcaneNova(GameState state, Vector3 center, float radius, double dmgMult)
+        {
+            int count = Physics.OverlapSphereNonAlloc(center, radius, _hitBuffer);
+            _seen.Clear();
+            int blasted = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var col = _hitBuffer[i];
+                if (col == null) continue;
+                var target = col.GetComponentInParent<HitTargetBase>();
+                if (target == null || !target.IsAlive || !_seen.Add(target)) continue;
+                ApplySingleHitToTarget(state, target, dmgMult);
+                blasted++;
+            }
+
+            if (blasted > 0)
+            {
+                GameEvents.RaiseFloatingText(center + Vector3.up * 2.2f,
+                    $"ARCANE NOVA! (x{blasted})", Palette.CampfireFlame, true);
+            }
         }
 
         private void FindTargetsInArc(float reachRadius)
@@ -165,22 +263,24 @@ namespace Incremental.Player
 
             if (kb.digit1Key.wasPressedThisFrame)
                 state.EquipGear(string.Empty);
-            else if (kb.digit2Key.wasPressedThisFrame && state.IsGearCrafted(GearCatalog.StoneAxe))
-                state.EquipGear(GearCatalog.StoneAxe);
-            else if (kb.digit3Key.wasPressedThisFrame && state.IsGearCrafted(GearCatalog.StonePickaxe))
-                state.EquipGear(GearCatalog.StonePickaxe);
-            else if (kb.digit4Key.wasPressedThisFrame && state.IsGearCrafted(GearCatalog.BoarBoneClub))
-                state.EquipGear(GearCatalog.BoarBoneClub);
+            else if (kb.digit2Key.wasPressedThisFrame)
+            {
+                string id = state.GetEquippedGearIdInSlot(GameState.SlotWoodTool);
+                if (!string.IsNullOrEmpty(id)) state.EquipGear(id);
+            }
+            else if (kb.digit3Key.wasPressedThisFrame)
+            {
+                string id = state.GetEquippedGearIdInSlot(GameState.SlotMiningTool);
+                if (!string.IsNullOrEmpty(id)) state.EquipGear(id);
+            }
+            else if (kb.digit4Key.wasPressedThisFrame)
+            {
+                string id = state.GetEquippedGearIdInSlot(GameState.SlotWeapon);
+                if (!string.IsNullOrEmpty(id)) state.EquipGear(id);
+            }
         }
 
-        private void HandleMenuState(ActiveMenu menu)
-        {
-            _menuOpen = menu != ActiveMenu.None;
-        }
-
-        private void HandleDevTools(bool open)
-        {
-            _devToolsOpen = open;
-        }
+        private void HandleMenuState(ActiveMenu menu) => _menuOpen = menu != ActiveMenu.None;
+        private void HandleDevTools(bool open) => _devToolsOpen = open;
     }
 }

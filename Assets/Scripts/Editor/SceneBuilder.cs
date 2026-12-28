@@ -3,10 +3,12 @@ using System.IO;
 using Incremental.Core;
 using Incremental.Feel;
 using Incremental.Player;
+using Incremental.Progression;
 using Incremental.UI;
 using Incremental.World;
 using Unity.Cinemachine;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -26,36 +28,78 @@ namespace Incremental.Editor
         private const string VolumeProfilePath = "Assets/Art/MainCampVolumeProfile.asset";
         private const string PanelSettingsPath = "Assets/UI/PanelSettings.asset";
 
-        // Modern Stylized 3D Free Unity Asset Store Assets
-        private const string PathBoarPrefab        = "Assets/Wild Boar/Prefabs/URP/Mobile/Wild_Boar.prefab";
-        private const string PathPeasantHeroPrefab = "Assets/Hodaart/StylizedCharacterCollection1/Prefabs/Man.prefab";
-        private const string PathGhibliTreePrefab  = "Assets/3D set of stylized nature - GHIBLI style/Art/Prefabs/Tree_03.prefab";
-        private const string PathRockPrefab        = "Assets/3D set of stylized nature - GHIBLI style/Art/Prefabs/Rock_06.prefab";
-        private const string PathTentPrefab        = "Assets/MurUp Creative/Cozy Camp/Prefabs/Tent.prefab";
-        private const string PathFirepitPrefab     = "Assets/MurUp Creative/Cozy Camp/Prefabs/Firepit.prefab";
-        private const string PathWoodLogPrefab     = "Assets/MurUp Creative/Cozy Camp/Prefabs/Big_Log_1.prefab";
-        private const string PathChestPrefab       = "Assets/Zeatrex_StylisedChest/Prefabs/GameReady_Chest_Generic.prefab";
-        private const string PathProcessorPrefab   = "Assets/Polyart/PolyartStudio/Farmlands/Prefabs/Props/Interior/Furniture/PF_Farm_KitchenStove_01.prefab";
-        private const string PathSkyboxMat         = "Assets/Polyart/PolyartStudio/Farmlands/Materials/Terrain/M_Farmlands_Skybox.mat";
-        private const string PathWorkBenchPrefab   = "Assets/Raft Builder Kit/Prefabs/Utility/WorkBench.prefab";
-        private const string PathAxePrefab         = "Assets/Raft Builder Kit/Prefabs/SmallitemsTools/Axe.prefab";
-        private const string PathPickaxePrefab     = "Assets/WeaponsAndPropsAssetPack_NAS/Prefabs/Survival/RoughPickaxe.prefab";
+        // Modern Stylized 3D Free Unity Asset Store Assets (Elwynn Forest & Classic WoW-Inspired)
+        private const string PathBoarPrefab          = "Assets/Wild Boar/Prefabs/URP/Mobile/Wild_Boar.prefab";
+        private const string PathModularHeroPrefab   = "Assets/URP GanzSe Free Modular Character Pack/Prefabs/Modular Character/GanzSe Free Modular Character Update 1_1.prefab";
+        private const string PathHeroController      = "Assets/Art/ModularHeroController.controller";
+        private const string PathClipIdle            = "Assets/RPGHero/Animations/Idle_SwordShield.anim";
+        private const string PathClipWalk            = "Assets/RPGHero/Animations/Walk_SwordShield.anim";
+        private const string PathClipRun             = "Assets/RPGHero/Animations/Run_SwordShield.anim";
+        private const string PathClipSprint          = "Assets/RPGHero/Animations/Sprint_SwordShield.anim";
+        private const string PathClipJump            = "Assets/Hodaart/StylizedCharacterCollection1/Animations/Jump.anim";
+        private const string PathClipAttack1         = "Assets/RPGHero/Animations/NormalAttack01_SwordShield.anim";
+        private const string PathClipAttack2         = "Assets/RPGHero/Animations/NormalAttack02_SwordShield.anim";
+        private const string PathGhibliTreePrefab    = "Assets/3D set of stylized nature - GHIBLI style/Art/Prefabs/Tree_03.prefab";
+        private const string PathRockPrefab          = "Assets/3D set of stylized nature - GHIBLI style/Art/Prefabs/Rock_06.prefab";
+        private const string PathTentPrefab          = "Assets/POLY - Medieval Camp/Prefabs/Tent_03.prefab";
+        private const string PathFirepitPrefab       = "Assets/MurUp Creative/Cozy Camp/Prefabs/Firepit.prefab";
+        private const string PathWoodLogPrefab       = "Assets/MurUp Creative/Cozy Camp/Prefabs/Big_Log_1.prefab";
+        private const string PathChestPrefab         = "Assets/Fantasy Chests PBR/Prefabs/Mesh_Chest_01_PBR.prefab";
+        private const string PathButcherStallPrefab  = "Assets/ithappy/Fantasy_FREE/Prefabs/stall_table_001.prefab";
+        private const string PathBarrelsPrefab       = "Assets/Multistory Dungeons 2/Prefabs/Props/Barrels_Preset_03.prefab";
+        private const string PathHamPrefab           = "Assets/RPG Food & Drinks Pack/Assets/Prefabs/Ham.prefab";
+        private const string PathSkyboxMat           = "Assets/Polyart/PolyartStudio/Farmlands/Materials/Terrain/M_Farmlands_Skybox.mat";
+        private const string PathWorkBenchPrefab     = "Assets/Raft Builder Kit/Prefabs/Utility/WorkBench.prefab";
+        private const string PathWeaponRackPrefab    = "Assets/3DForge/Fantasy_Interiors/Villages_&_Towns/Prefabs/Forge/Forge_Blades/fi_vil_forge_weaponrack3_full.prefab";
+        private const string PathAnvilForgePrefab    = "Assets/Daniel Mistage/Stylized Fantasy Armory/Prefabs/Extra Content/Stylized Anvil-Hammer/Stylized_Anvil_001.prefab";
 
-        private const string PathGrassAlbedo       = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Grass_ground_Base_Color.png";
-        private const string PathGrassNormal       = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Grass_ground_Normal.png";
-        private const string PathMossAlbedo        = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Mossy_Base_Color.png";
-        private const string PathMossNormal        = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Mossy_Normal.png";
-        private const string PathRockAlbedo        = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Rock_001_Base_Color.png";
-        private const string PathRockNormal        = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Rock_001_Normal.png";
+        // Unique 3D Equipment Assets (Real sculpted backpacks & 8 unique weapons/tools!)
+        private const string PathPackWovenPrefab     = "Assets/CubePeopleDemo/Prefabs/Equipment/Item_Backpack00.prefab";
+        private const string PathPackLeatherPrefab   = "Assets/URP GanzSe Free Character Accessories/Prefabs/FCA_Backpack_Type1_Color1.prefab";
+        private const string PathPackCampaignPrefab  = "Assets/URP GanzSe Free Character Accessories/Prefabs/FCA_Backpack_Type1_Color3.prefab";
+        private const string PathAxeT1Prefab         = "Assets/Raft Builder Kit/Prefabs/SmallitemsTools/Axe.prefab";
+        private const string PathAxeT2Prefab         = "Assets/Fantasy Weapon Pack - Wings of Victory/Prefabs/Axe_V1/Axe_V1_Green.prefab";
+        private const string PathAxeT3Prefab         = "Assets/Fantasy Weapon Pack - Wings of Victory/Prefabs/Axe_V2/Axe_V2_Green.prefab";
+        private const string PathPickT1Prefab        = "Assets/VoxelNest/cozy_Fantasy_Weapons_And_Tools_FREE/Prefabs/woodenPickaxe.prefab";
+        private const string PathPickT2Prefab        = "Assets/VoxelNest/cozy_Fantasy_Weapons_And_Tools_FREE/Prefabs/steelPickaxe.prefab";
+        private const string PathClubT1Prefab        = "Assets/LowPolyWeaponsPack/Prefabs/Clubs/Diamond/ClubSpiked3.prefab";
+        private const string PathMaceT2Prefab        = "Assets/LowPolySkeleton/LowPolySkeleton_PropsPrefabs/LowPolySkeleton_Mace.prefab";
+        private const string PathGreatswordPrefab    = "Assets/EmbersStorm-Magic Weapons & Shields Pack/Prefabs/Greatsword (Forest).prefab";
 
-        private const string PathMusicClip         = "Assets/Music/Looped/Music Loops_Pablo Wunderlich - Forest Day Theme.wav";
-        private const string PathForestAmbClip     = "Assets/Nature - Essentials/Ambiance_Forest_Birds_Loop_Stereo.wav";
-        private const string PathFireAmbClip       = "Assets/Nature - Essentials/Ambiance_Firecamp_Small_Loop_Mono.wav";
-        private const string PathPunchClip         = "Assets/RegularImpactsSFX/ImpactPunchBag01/SFX_impactpunchbag05.wav";
-        private const string PathWoodClip          = "Assets/RegularImpactsSFX/ImpactWoodRaw01/SFX_impactwoodraw07.wav";
-        private const string PathRockClip          = "Assets/RegularImpactsSFX/ImpactRaw01/SFX_impactraw02.wav";
-        private const string PathCoinClip          = "Assets/Score and Times - Game Sound Solutions/8 bits/coin_1_c.wav";
-        private const string PathVictoryClip       = "Assets/8-bit SFX & UI Sounds/Victory/3_Victory.wav";
+        private const string PathGrassAlbedo         = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Grass_ground_Base_Color.png";
+        private const string PathGrassNormal         = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Grass_ground_Normal.png";
+        private const string PathMossAlbedo          = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Mossy_Base_Color.png";
+        private const string PathMossNormal          = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Mossy_Normal.png";
+        private const string PathRockAlbedo          = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Rock_001_Base_Color.png";
+        private const string PathRockNormal          = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Rock_001_Normal.png";
+
+        // Full WoW-Inspired Fantasy RPG Audio & Music (Zero 8-bit Beeps!)
+        private const string PathCampTavernMusic     = "Assets/RPG Album - 011518/mp3 - 320k/6. Guild Tavern.mp3";
+        private const string PathForestHeroMusic     = "Assets/HERO Epic Fantasy Orchestral Music Pack v1.2/Tracks WAV/01b Hero's Journey [Loop].wav";
+        private const string PathForestGloryMusic    = "Assets/HERO Epic Fantasy Orchestral Music Pack v1.2/Tracks WAV/08.1b We Fight For Glory (full) [Loop].wav";
+        private const string PathForestHumanMusic    = "Assets/2016_ON_Music_Pack_01/2016_ON_Just_Music_Pack_01_OGG/004_Brave_Human_Loop1.ogg";
+        private const string PathForestAmbClip       = "Assets/Nature - Essentials/Ambiance_Forest_Birds_Loop_Stereo.wav";
+        private const string PathFireAmbClip         = "Assets/Nature - Essentials/Ambiance_Firecamp_Small_Loop_Mono.wav";
+        private const string PathFistBoarClip        = "Assets/Leohpaz/RPG_Essentials_Free/10_Battle_SFX/15_Impact_flesh_02.wav";
+        private const string PathClubHitClip         = "Assets/IdiaSoftware/Blades&Bludgeonings-Free/BluntImpact-Wooden2-Free-1.ogg";
+        private const string PathMaceHitClip         = "Assets/FREE SOUND PACK_TM(355)/Retro(52)/Blunt6.wav";
+        private const string PathSwordHitClip        = "Assets/Nature Sound FX/__Gift__/Weapons SFX/Sword/Sword_hitting the body (3).wav";
+        private const string PathFistWoodClip        = "Assets/RegularImpactsSFX/ImpactWoodRaw01/SFX_impactwoodraw07.wav";
+        private const string PathWoodChopClip        = "Assets/EG/KitchenAudioPack/kitchen_sfx/17_cut on wood.wav";
+        private const string PathFistRockClip        = "Assets/RegularImpactsSFX/ImpactRaw01/SFX_impactraw02.wav";
+        private const string PathRockMineClip        = "Assets/Cartoon Game Sound 2.0/s_ef_ce_mine_e.wav";
+        private const string PathChestOpenClip       = "Assets/Small Sound Kit/Doors/Drs_Chest_Open_01.wav";
+        private const string PathDepositSackClip     = "Assets/Shapeforms Audio Free Sound Effects/The Mint – Coins and Money Preview/AUDIO/Coins in Sack Dropped on Soft Surface.wav";
+        private const string PathUpgradeSackClip     = "Assets/Shapeforms Audio Free Sound Effects/The Mint – Coins and Money Preview/AUDIO/Coins In Sack Dropped on Wood.wav";
+        private const string PathPickupItemClip      = "Assets/Western Demo Audio Assets/Objects/Wood Item Pickup.wav";
+        private const string PathBackpackWarpClip    = "Assets/A.M.P. DEMO/AMP_Cast_General_04.wav";
+        private const string PathTossWhooshClip      = "Assets/Whooshes SFX Pack LITE Edition Unity/Extra Fast/Light/MOVEActv_ExtraFastLight_HA_WHOOSH_06.wav";
+        private const string PathEquipLeatherClip    = "Assets/Small Sound Kit/Clothes/Leather_001.wav";
+        private const string PathBagRustleClip       = "Assets/FPS Horror Sound Pack/Foley Sounds/Bag/Bag_Handling5.wav";
+        private const string PathLevelUpClip         = "Assets/Universal UI, Game & Notification Sound Effects/FX5 - LevelUp 1.wav";
+        private const string PathAnvilClip           = "Assets/Horror Elements/Hits/Hit_Anvil.wav";
+        private const string PathTeleportClip        = "Assets/Leohpaz/RPG_Essentials_Free/12_Player_Movement_SFX/88_Teleport_02.wav";
+        private const string PathUiClickClip         = "Assets/Free UI Click Sound Effects Pack/AUDIO/Plastic/SFX_UI_Click_Organic_Plastic_Wooden_Thin_Generic_1.wav";
 
         [MenuItem("Incremental/Build MainCamp Scene")]
         public static string BuildAll()
@@ -72,11 +116,17 @@ namespace Incremental.Editor
             AssetDatabase.ImportAsset("Assets/UI/TentMenu.uss", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/TitleMenu.uss", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/DevTools.uss", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/CharacterMenu.uss", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/InventoryMenu.uss", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/WorldMap.uss", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/HUD.uxml", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/TentMenu.uxml", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/WorkTableMenu.uxml", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/TitleMenu.uxml", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/DevTools.uxml", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/CharacterMenu.uxml", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/InventoryMenu.uxml", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/UI/WorldMap.uxml", ImportAssetOptions.ForceUpdate);
 
             var mats = CreatePaletteMaterials();
             var skyboxMat = AssetDatabase.LoadAssetAtPath<Material>(PathSkyboxMat) ?? CreatePaletteSkybox();
@@ -93,6 +143,7 @@ namespace Incremental.Editor
 
             var volumeProfile = CreateVolumeProfile();
             var panelSettings = EnsurePanelSettings();
+            var heroController = EnsureModularHeroAnimatorController();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -101,10 +152,14 @@ namespace Incremental.Editor
             BuildCampfire(mats);
             BuildTent(mats);
             BuildWorkTableAndProps(mats);
+            BuildWeaponSmithyStation(mats);
+            BuildArmorForgeStation(mats);
+            BuildJewelerBenchStation(mats);
             BuildMeatProcessor(mats, meatDropPrefab);
             BuildStorageChest(mats);
 
-            var player = BuildPlayer(mats, boarCarcassPrefab, meatDropPrefab, woodDropPrefab, stoneDropPrefab);
+            var player = BuildPlayer(mats, heroController, boarCarcassPrefab, meatDropPrefab, woodDropPrefab, stoneDropPrefab);
+            BuildCharacterPreviewStudio(mats, heroController);
             var camAxis = BuildCameras(player);
 
             var tpc = player.GetComponent<ThirdPersonController>();
@@ -163,6 +218,13 @@ namespace Incremental.Editor
                 ["BoneClub"]      = SaveLitMat("Mat_BoneClub", lit, Palette.BoneClub, 0.3f),
                 ["MeatProp"]      = SaveLitMat("Mat_MeatProp", lit, Palette.MeatRed, 0.28f),
                 ["GoldenBoar"]    = SaveLitMat("Mat_GoldenBoar", lit, Palette.GoldenBoar, 0.45f, Palette.GoldenBoar * 0.4f),
+                ["StormwindBlue"] = SaveLitMat("Mat_StormwindBlue", lit, new Color(0.11f, 0.27f, 0.58f), 0.28f),
+                ["StormwindGold"] = SaveLitMat("Mat_StormwindGold", lit, new Color(0.88f, 0.69f, 0.22f), 0.68f, new Color(0.24f, 0.16f, 0.03f)),
+                ["ArmorSteel"]    = SaveLitMat("Mat_ArmorSteel", lit, new Color(0.62f, 0.66f, 0.72f), 0.72f),
+                ["ArmorLeather"]  = SaveLitMat("Mat_ArmorLeather", lit, new Color(0.42f, 0.27f, 0.16f), 0.22f),
+                ["LinenCloth"]    = SaveLitMat("Mat_LinenCloth", lit, new Color(0.76f, 0.68f, 0.52f), 0.12f),
+                ["GemRuby"]       = SaveLitMat("Mat_GemRuby", lit, new Color(0.88f, 0.14f, 0.22f), 0.85f, new Color(0.60f, 0.08f, 0.14f)),
+                ["GemEmerald"]    = SaveLitMat("Mat_GemEmerald", lit, new Color(0.14f, 0.82f, 0.42f), 0.85f, new Color(0.08f, 0.52f, 0.24f)),
                 ["ProgressBg"]    = SaveLitMat("Mat_ProgressBg", lit, Palette.BoarHideDark, 0.1f),
                 ["ProgressFill"]  = SaveLitMat("Mat_ProgressFill", lit, Palette.XpGold, 0.2f, Palette.XpGold * 1.2f),
                 ["PickupOrb"]     = SaveLitMat("Mat_PickupOrb", lit, Palette.XpGold, 0.55f, Palette.XpGold * 0.9f),
@@ -459,8 +521,8 @@ namespace Incremental.Editor
                 }
                 terrain.materialTemplate = tMat;
             }
-            terrain.heightmapPixelError = 6f;
-            terrain.basemapDistance = 400f;
+            terrain.heightmapPixelError = 5f;
+            terrain.basemapDistance = 900f;
         }
 
         private static TerrainLayer SaveTerrainLayer(string name, string albedoPath, string normalPath, Vector2 tileSize)
@@ -498,10 +560,25 @@ namespace Incremental.Editor
             rb.linearDamping = 0.55f;
             rb.angularDamping = 1.25f;
             var bc = root.AddComponent<BoxCollider>();
-            bc.size = new Vector3(0.52f, 0.24f, 0.38f);
+            bc.size = new Vector3(0.54f, 0.30f, 0.42f);
 
-            MakePart(root.transform, "SteakCut", PrimitiveType.Cube, Vector3.zero, Vector3.zero, new Vector3(0.48f, 0.18f, 0.34f), mats["MeatProp"]);
-            MakePart(root.transform, "MeatBone", PrimitiveType.Cylinder, new Vector3(0.14f, 0f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.10f, 0.22f, 0.10f), mats["BoarTusk"]);
+            var hamAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathHamPrefab);
+            if (hamAsset != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(hamAsset);
+                inst.transform.SetParent(root.transform, false);
+                inst.transform.localPosition = new Vector3(0f, -0.06f, 0f);
+                inst.transform.localScale = Vector3.one * 1.45f;
+                StripCollidersAndAnimators(inst, disableAnimator: true);
+                foreach (var mb in inst.GetComponentsInChildren<MonoBehaviour>(true))
+                    Object.DestroyImmediate(mb);
+                UpgradeNonUrpMaterials(inst);
+            }
+            else
+            {
+                MakePart(root.transform, "SteakCut", PrimitiveType.Cube, Vector3.zero, Vector3.zero, new Vector3(0.48f, 0.18f, 0.34f), mats["MeatProp"]);
+                MakePart(root.transform, "MeatBone", PrimitiveType.Cylinder, new Vector3(0.14f, 0f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.10f, 0.22f, 0.10f), mats["BoarTusk"]);
+            }
             root.AddComponent<PhysicalResourceItem>();
             return SaveAsPrefab(root, $"{PrefabDir}/MeatDrop.prefab");
         }
@@ -705,24 +782,25 @@ namespace Incremental.Editor
 
         private static void SetupLightingAndEnvironment(Material skyboxMat, VolumeProfile volumeProfile)
         {
+            // Golden-sunlit Elwynn Forest atmosphere: crisp emerald canopy + warm golden sunbeams
             RenderSettings.skybox = skyboxMat;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.78f, 0.96f);
-            RenderSettings.ambientEquatorColor = new Color(0.76f, 0.78f, 0.74f);
-            RenderSettings.ambientGroundColor = new Color(0.36f, 0.31f, 0.24f);
+            RenderSettings.ambientSkyColor = new Color(0.58f, 0.77f, 0.96f);
+            RenderSettings.ambientEquatorColor = new Color(0.82f, 0.81f, 0.68f);
+            RenderSettings.ambientGroundColor = new Color(0.38f, 0.34f, 0.22f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.76f, 0.85f, 0.90f);
-            RenderSettings.fogDensity = 0.0046f;
+            RenderSettings.fogColor = new Color(0.76f, 0.86f, 0.88f);
+            RenderSettings.fogDensity = 0.0014f; // Clear long-range Elwynn vistas!
 
             var sunGo = new GameObject("SunKeyLight");
-            sunGo.transform.rotation = Quaternion.Euler(40f, -32f, 0f);
+            sunGo.transform.rotation = Quaternion.Euler(38f, -34f, 0f);
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1.0f, 0.94f, 0.82f);
-            sun.intensity = 1.42f;
+            sun.color = new Color(1.0f, 0.92f, 0.76f);
+            sun.intensity = 1.52f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.68f;
+            sun.shadowStrength = 0.65f;
             RenderSettings.sun = sun;
 
             var volGo = new GameObject("GlobalVolume");
@@ -825,27 +903,61 @@ namespace Incremental.Editor
         {
             var root = new GameObject("StarterTent");
             root.transform.position = new Vector3(-5.8f, 0f, 4.0f);
-            root.transform.rotation = Quaternion.Euler(0f, 128f, 0f);
+            // Tent_03 upright doorway faces +Z -> point +Z directly toward Starter Campfire (0, 0, 0)!
+            Vector3 toCampfire = (Vector3.zero - root.transform.position);
+            toCampfire.y = 0f;
+            root.transform.rotation = Quaternion.LookRotation(toCampfire.normalized, Vector3.up);
 
             var col = root.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 1.2f, 0f);
-            col.size = new Vector3(2.8f, 2.4f, 4.2f);
+            col.center = new Vector3(0f, 1.35f, 0f);
+            col.size = new Vector3(3.6f, 2.7f, 3.6f);
 
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(PathTentPrefab);
             if (asset != null)
             {
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
                 inst.transform.SetParent(root.transform, false);
-                inst.transform.localPosition = new Vector3(0f, 0.04f, 0f);
-                inst.transform.localScale = Vector3.one * 1.42f;
+                // Tent_03 was authored Z-up in Blender: rotate -90 X to stand upright with awning doorway facing +Z!
+                inst.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+                inst.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                inst.transform.localScale = Vector3.one * 1.45f;
                 StripCollidersAndAnimators(inst, disableAnimator: true);
+                UpgradeNonUrpMaterials(inst);
             }
             else
             {
                 MakePart(root.transform, "FallbackTent", PrimitiveType.Cube, new Vector3(0f, 1.0f, 0f), Vector3.zero, new Vector3(2.4f, 2.0f, 3.2f), mats["TentTrim"]);
             }
 
+            // Classic medieval camp barrels stacked beside the upright tent
+            var barrelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathBarrelsPrefab);
+            if (barrelAsset != null)
+            {
+                var bInst = (GameObject)PrefabUtility.InstantiatePrefab(barrelAsset);
+                bInst.name = "CampBarrels";
+                bInst.transform.SetParent(root.transform, false);
+                bInst.transform.localPosition = new Vector3(-2.65f, 0f, 0.95f);
+                bInst.transform.localScale = Vector3.one * 0.92f;
+                StripCollidersAndAnimators(bInst, disableAnimator: true);
+                UpgradeNonUrpMaterials(bInst);
+            }
+
             root.AddComponent<CampTent>();
+
+            // Royal blue & gold Elwynn Outpost banner beside the Starter Tent entrance!
+            BuildOutpostBanner(root.transform, new Vector3(2.55f, 0f, 1.35f), mats);
+        }
+
+        private static void BuildOutpostBanner(Transform parent, Vector3 localPos, Dictionary<string, Material> mats)
+        {
+            var banner = new GameObject("OutpostBanner").transform;
+            banner.SetParent(parent, false);
+            banner.localPosition = localPos;
+            MakePart(banner, "Pole", PrimitiveType.Cylinder, new Vector3(0f, 1.85f, 0f), Vector3.zero, new Vector3(0.10f, 1.85f, 0.10f), mats["TreeBark"]);
+            MakePart(banner, "Crossbar", PrimitiveType.Cylinder, new Vector3(0f, 3.35f, 0f), new Vector3(0f, 0f, 90f), new Vector3(0.07f, 0.56f, 0.07f), mats["StormwindGold"]);
+            MakePart(banner, "Finial", PrimitiveType.Sphere, new Vector3(0f, 3.72f, 0f), Vector3.zero, new Vector3(0.22f, 0.22f, 0.22f), mats["StormwindGold"]);
+            MakePart(banner, "PennantBlue", PrimitiveType.Cube, new Vector3(0f, 2.55f, 0.08f), Vector3.zero, new Vector3(0.86f, 1.55f, 0.04f), mats["StormwindBlue"]);
+            MakePart(banner, "CrestGold", PrimitiveType.Cube, new Vector3(0f, 2.68f, 0.11f), new Vector3(0f, 0f, 45f), new Vector3(0.32f, 0.32f, 0.03f), mats["StormwindGold"]);
         }
 
         private static void BuildWorkTableAndProps(Dictionary<string, Material> mats)
@@ -884,7 +996,7 @@ namespace Incremental.Editor
             lureProp.SetActive(false);
 
             var cratesProp = new GameObject("CampSupplyCrates");
-            cratesProp.transform.position = new Vector3(-7.0f, 0f, -1.6f);
+            cratesProp.transform.position = new Vector3(-8.6f, 0f, 1.2f);
             MakePart(cratesProp.transform, "CrateA", PrimitiveType.Cube, new Vector3(0f, 0.48f, 0f), new Vector3(0f, 15f, 0f), new Vector3(0.96f, 0.96f, 0.96f), mats["WorkTableWood"], keepCollider: true);
             MakePart(cratesProp.transform, "CrateB", PrimitiveType.Cube, new Vector3(1.05f, 0.42f, 0.25f), new Vector3(0f, -22f, 0f), new Vector3(0.84f, 0.84f, 0.84f), mats["TreeBark"], keepCollider: true);
             MakePart(cratesProp.transform, "CrateC", PrimitiveType.Cube, new Vector3(0.35f, 1.30f, 0.12f), new Vector3(0f, 35f, 0f), new Vector3(0.72f, 0.72f, 0.72f), mats["WorkTableWood"], keepCollider: true);
@@ -895,6 +1007,171 @@ namespace Incremental.Editor
             wt.buildSiteMarker = marker;
             wt.boarLureProp = lureProp;
             wt.supplyCratesProp = cratesProp;
+        }
+
+        private static void BuildWeaponSmithyStation(Dictionary<string, Material> mats)
+        {
+            var root = new GameObject("WeaponSmithyStation");
+            root.transform.position = new Vector3(6.8f, 0f, 0.5f);
+            Vector3 toFire = (Vector3.zero - root.transform.position);
+            toFire.y = 0f;
+            root.transform.rotation = Quaternion.LookRotation(toFire.normalized, Vector3.up);
+
+            var marker = new GameObject("BuildSiteMarker");
+            marker.transform.SetParent(root.transform, false);
+            MakePart(marker.transform, "StakeFL", PrimitiveType.Cylinder, new Vector3(-1.05f, 0.25f, 0.55f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+            MakePart(marker.transform, "StakeFR", PrimitiveType.Cylinder, new Vector3(1.05f, 0.25f, 0.55f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+            MakePart(marker.transform, "StakeBL", PrimitiveType.Cylinder, new Vector3(-1.05f, 0.25f, -0.55f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+            MakePart(marker.transform, "StakeBR", PrimitiveType.Cylinder, new Vector3(1.05f, 0.25f, -0.55f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+
+            var visual = new GameObject("WeaponSmithyVisual");
+            visual.transform.SetParent(root.transform, false);
+
+            var rackAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathWeaponRackPrefab);
+            if (rackAsset != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(rackAsset);
+                inst.transform.SetParent(visual.transform, false);
+                inst.transform.localPosition = new Vector3(0f, -0.55f, -0.15f);
+                // Weapon rack broad face is along Z in prefab -> rotate 90 Y so broad display faces +Z toward campfire!
+                inst.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                inst.transform.localScale = Vector3.one * 0.92f;
+                StripCollidersAndAnimators(inst, disableAnimator: true);
+                UpgradeNonUrpMaterials(inst);
+            }
+            else
+            {
+                MakePart(visual.transform, "FallbackRack", PrimitiveType.Cube, new Vector3(0f, 1.0f, 0f), Vector3.zero, new Vector3(1.8f, 2.0f, 0.6f), mats["WorkTableWood"]);
+            }
+
+            // Sturdy freestanding timber A-frame posts supporting the medieval weapon rack + sharpening wheel
+            MakePart(visual.transform, "RackPostL", PrimitiveType.Cylinder, new Vector3(-0.88f, 1.02f, -0.15f), Vector3.zero, new Vector3(0.14f, 1.02f, 0.14f), mats["TreeBark"]);
+            MakePart(visual.transform, "RackPostR", PrimitiveType.Cylinder, new Vector3(0.88f, 1.02f, -0.15f), Vector3.zero, new Vector3(0.14f, 1.02f, 0.14f), mats["TreeBark"]);
+            MakePart(visual.transform, "RackFootL", PrimitiveType.Cube, new Vector3(-0.88f, 0.08f, -0.15f), Vector3.zero, new Vector3(0.24f, 0.16f, 0.85f), mats["TreeBark"]);
+            MakePart(visual.transform, "RackFootR", PrimitiveType.Cube, new Vector3(0.88f, 0.08f, -0.15f), Vector3.zero, new Vector3(0.24f, 0.16f, 0.85f), mats["TreeBark"]);
+            MakePart(visual.transform, "RackTopBeam", PrimitiveType.Cube, new Vector3(0f, 2.04f, -0.15f), Vector3.zero, new Vector3(2.05f, 0.16f, 0.22f), mats["WorkTableWood"]);
+            MakePart(visual.transform, "WeaponsmithBench", PrimitiveType.Cube, new Vector3(0f, 0.36f, 0.42f), Vector3.zero, new Vector3(1.65f, 0.72f, 0.56f), mats["WorkTableWood"]);
+            MakePart(visual.transform, "GrindstoneWheel", PrimitiveType.Cylinder, new Vector3(-1.12f, 0.50f, 0.28f), new Vector3(0f, 0f, 90f), new Vector3(0.56f, 0.14f, 0.56f), mats["Granite"]);
+
+            var col = visual.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, 1.1f, 0.1f);
+            col.size = new Vector3(2.4f, 2.2f, 1.4f);
+            visual.SetActive(false);
+
+            var station = root.AddComponent<CampCraftingStation>();
+            station.stationKind = CraftingStationKind.WeaponSmithy;
+            station.campUpgradeId = UpgradeCatalog.CampWeaponSmithy;
+            station.menuToOpen = ActiveMenu.WeaponSmithy;
+            station.promptLabel = "[E] Weapon Smithy — Craft Weapons";
+            station.stationVisual = visual;
+            station.buildSiteMarker = marker;
+        }
+
+        private static void BuildArmorForgeStation(Dictionary<string, Material> mats)
+        {
+            var root = new GameObject("ArmorForgeStation");
+            root.transform.position = new Vector3(-6.4f, 0f, -2.8f);
+            root.transform.rotation = Quaternion.Euler(0f, 58f, 0f);
+
+            var marker = new GameObject("BuildSiteMarker");
+            marker.transform.SetParent(root.transform, false);
+            MakePart(marker.transform, "StakeFL", PrimitiveType.Cylinder, new Vector3(-1.1f, 0.25f, 0.7f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+            MakePart(marker.transform, "StakeFR", PrimitiveType.Cylinder, new Vector3(1.1f, 0.25f, 0.7f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+            MakePart(marker.transform, "StakeBL", PrimitiveType.Cylinder, new Vector3(-1.1f, 0.25f, -0.7f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+            MakePart(marker.transform, "StakeBR", PrimitiveType.Cylinder, new Vector3(1.1f, 0.25f, -0.7f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+
+            var visual = new GameObject("ArmorForgeVisual");
+            visual.transform.SetParent(root.transform, false);
+
+            var anvilAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathAnvilForgePrefab);
+            if (anvilAsset != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(anvilAsset);
+                inst.transform.SetParent(visual.transform, false);
+                inst.transform.localPosition = new Vector3(-0.35f, 0.02f, 0.1f);
+                inst.transform.localScale = Vector3.one * 1.15f;
+                StripCollidersAndAnimators(inst, disableAnimator: true);
+                UpgradeNonUrpMaterials(inst);
+            }
+            else
+            {
+                MakePart(visual.transform, "FallbackAnvil", PrimitiveType.Cube, new Vector3(-0.35f, 0.6f, 0f), Vector3.zero, new Vector3(1.1f, 0.9f, 0.65f), mats["GraniteDark"]);
+            }
+
+            // Glowing stone forge brazier beside the anvil
+            MakePart(visual.transform, "ForgeBase", PrimitiveType.Cube, new Vector3(1.05f, 0.55f, -0.15f), Vector3.zero, new Vector3(1.25f, 1.1f, 1.1f), mats["GraniteDark"]);
+            MakePart(visual.transform, "ForgeCoals", PrimitiveType.Cube, new Vector3(1.05f, 1.12f, -0.15f), Vector3.zero, new Vector3(0.88f, 0.16f, 0.78f), mats["CampfireEmber"]);
+            var forgeLightGo = new GameObject("ForgeGlowLight");
+            forgeLightGo.transform.SetParent(visual.transform, false);
+            forgeLightGo.transform.localPosition = new Vector3(1.05f, 1.55f, -0.15f);
+            var fl = forgeLightGo.AddComponent<Light>();
+            fl.type = LightType.Point;
+            fl.color = Palette.CampfireEmber;
+            fl.intensity = 2.6f;
+            fl.range = 8f;
+            fl.shadows = LightShadows.None;
+
+            var col = visual.AddComponent<BoxCollider>();
+            col.center = new Vector3(0.3f, 0.95f, 0f);
+            col.size = new Vector3(2.8f, 1.9f, 1.6f);
+            visual.SetActive(false);
+
+            var station = root.AddComponent<CampCraftingStation>();
+            station.stationKind = CraftingStationKind.ArmorForge;
+            station.campUpgradeId = UpgradeCatalog.CampArmorForge;
+            station.menuToOpen = ActiveMenu.ArmorForge;
+            station.promptLabel = "[E] Armor Forge — Craft Armor";
+            station.stationVisual = visual;
+            station.buildSiteMarker = marker;
+        }
+
+        private static void BuildJewelerBenchStation(Dictionary<string, Material> mats)
+        {
+            var root = new GameObject("JewelerBenchStation");
+            root.transform.position = new Vector3(4.8f, 0f, 8.2f);
+            root.transform.rotation = Quaternion.Euler(0f, -155f, 0f);
+
+            var marker = new GameObject("BuildSiteMarker");
+            marker.transform.SetParent(root.transform, false);
+            MakePart(marker.transform, "StakeFL", PrimitiveType.Cylinder, new Vector3(-0.95f, 0.25f, 0.55f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
+            MakePart(marker.transform, "StakeFR", PrimitiveType.Cylinder, new Vector3(0.95f, 0.25f, 0.55f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
+            MakePart(marker.transform, "StakeBL", PrimitiveType.Cylinder, new Vector3(-0.95f, 0.25f, -0.55f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
+            MakePart(marker.transform, "StakeBR", PrimitiveType.Cylinder, new Vector3(0.95f, 0.25f, -0.55f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
+
+            var visual = new GameObject("JewelerBenchVisual");
+            visual.transform.SetParent(root.transform, false);
+            var benchAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathWorkBenchPrefab);
+            if (benchAsset != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(benchAsset);
+                inst.transform.SetParent(visual.transform, false);
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localScale = Vector3.one * 1.15f;
+                StripCollidersAndAnimators(inst, disableAnimator: true);
+            }
+            else
+            {
+                MakePart(visual.transform, "FallbackBench", PrimitiveType.Cube, new Vector3(0f, 0.55f, 0f), Vector3.zero, new Vector3(1.8f, 1.1f, 0.9f), mats["WorkTableWood"]);
+            }
+
+            // Radiant cut gems & royal velvet cloth atop the Jeweler's Bench!
+            MakePart(visual.transform, "VelvetRunner", PrimitiveType.Cube, new Vector3(0f, 1.12f, 0f), Vector3.zero, new Vector3(1.45f, 0.04f, 0.62f), mats["StormwindBlue"]);
+            MakePart(visual.transform, "RubyCrystal", PrimitiveType.Cube, new Vector3(-0.38f, 1.24f, 0.08f), new Vector3(32f, 45f, 18f), new Vector3(0.20f, 0.20f, 0.20f), mats["GemRuby"]);
+            MakePart(visual.transform, "EmeraldCrystal", PrimitiveType.Cube, new Vector3(0.04f, 1.28f, -0.05f), new Vector3(20f, 15f, 38f), new Vector3(0.24f, 0.24f, 0.24f), mats["GemEmerald"]);
+            MakePart(visual.transform, "GoldSignet", PrimitiveType.Cylinder, new Vector3(0.42f, 1.18f, 0.06f), new Vector3(18f, 0f, 0f), new Vector3(0.22f, 0.06f, 0.22f), mats["StormwindGold"]);
+
+            var col = visual.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, 0.9f, 0f);
+            col.size = new Vector3(2.2f, 1.8f, 1.2f);
+            visual.SetActive(false);
+
+            var station = root.AddComponent<CampCraftingStation>();
+            station.stationKind = CraftingStationKind.JewelerBench;
+            station.campUpgradeId = UpgradeCatalog.CampJewelerBench;
+            station.menuToOpen = ActiveMenu.JewelerBench;
+            station.promptLabel = "[E] Jeweler's Bench — Craft Jewelry";
+            station.stationVisual = visual;
+            station.buildSiteMarker = marker;
         }
 
         private static void BuildMeatProcessor(Dictionary<string, Material> mats, GameObject meatDropPrefab)
@@ -911,25 +1188,29 @@ namespace Incremental.Editor
             grinderBody.SetParent(root.transform, false);
             grinderBody.localPosition = Vector3.zero;
 
-            var stoveAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathProcessorPrefab);
-            if (stoveAsset != null)
+            // Medieval Fantasy Butcher's Mill & Meat Grinder (replaces modern stove & eliminates Tiling shader warning!)
+            var stallAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathButcherStallPrefab);
+            if (stallAsset != null)
             {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(stoveAsset);
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(stallAsset);
                 inst.transform.SetParent(grinderBody, false);
                 inst.transform.localPosition = Vector3.zero;
                 inst.transform.localRotation = Quaternion.identity;
-                inst.transform.localScale = Vector3.one * 0.86f;
+                inst.transform.localScale = Vector3.one * 1.65f;
                 StripCollidersAndAnimators(inst, disableAnimator: true);
+                UpgradeNonUrpMaterials(inst);
             }
-            else
-            {
-                MakePart(grinderBody, "FallbackMill", PrimitiveType.Cube, new Vector3(0f, 1.0f, 0f), Vector3.zero, new Vector3(1.8f, 2.0f, 1.3f), mats["Granite"]);
-            }
+            // Timber-and-iron meat hopper & grinding chute seated solidly atop the medieval butcher's bench
+            MakePart(grinderBody, "WoodBaseFrame", PrimitiveType.Cube, new Vector3(0f, 0.56f, 0.15f), Vector3.zero, new Vector3(1.42f, 1.12f, 1.05f), mats["TreeBark"]);
+            MakePart(grinderBody, "IronHopperBase", PrimitiveType.Cube, new Vector3(0f, 1.32f, 0.15f), Vector3.zero, new Vector3(1.18f, 0.52f, 0.86f), mats["GraniteDark"]);
+            MakePart(grinderBody, "HopperRim", PrimitiveType.Cylinder, new Vector3(0f, 1.72f, 0.15f), Vector3.zero, new Vector3(0.92f, 0.22f, 0.92f), mats["ArmorSteel"]);
+            MakePart(grinderBody, "OutputSpout", PrimitiveType.Cylinder, new Vector3(0f, 1.18f, 0.78f), new Vector3(90f, 0f, 0f), new Vector3(0.38f, 0.34f, 0.38f), mats["GraniteDark"]);
+            MakePart(grinderBody, "TrimBand", PrimitiveType.Cube, new Vector3(0f, 1.56f, 0.15f), Vector3.zero, new Vector3(1.24f, 0.08f, 0.92f), mats["StormwindGold"]);
 
-            // Spinning side crank wheel to give tactile mechanical life while grinding!
+            // Spinning side crank wheel mounted flush on the grinder side!
             var crank = new GameObject("CrankWheel").transform;
             crank.SetParent(grinderBody, false);
-            crank.localPosition = new Vector3(-1.24f, 1.25f, 0.45f);
+            crank.localPosition = new Vector3(-0.68f, 1.32f, 0.15f);
             crank.localRotation = Quaternion.Euler(0f, 90f, 0f);
             MakePart(crank, "WheelHub", PrimitiveType.Cylinder, Vector3.zero, new Vector3(90f, 0f, 0f), new Vector3(0.46f, 0.10f, 0.46f), mats["TreeBark"]);
             MakePart(crank, "SpokeA", PrimitiveType.Cube, Vector3.zero, Vector3.zero, new Vector3(0.84f, 0.10f, 0.10f), mats["WorkTableWood"]);
@@ -979,13 +1260,15 @@ namespace Incremental.Editor
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(chestAsset);
                 inst.transform.SetParent(visualRoot, false);
                 inst.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-                inst.transform.localRotation = Quaternion.identity;
-                inst.transform.localScale = Vector3.one * 0.78f;
+                inst.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                inst.transform.localScale = Vector3.one * 1.15f;
                 StripCollidersAndAnimators(inst, disableAnimator: true);
+                UpgradeNonUrpMaterials(inst);
 
                 foreach (var t in inst.GetComponentsInChildren<Transform>(true))
                 {
-                    if (t.name == "Up")
+                    string lower = t.name.ToLowerInvariant();
+                    if (lower == "up" || lower.Contains("lid") || lower.Contains("top"))
                     {
                         lidBone = t;
                         break;
@@ -1009,6 +1292,7 @@ namespace Incremental.Editor
 
         private static GameObject BuildPlayer(
             Dictionary<string, Material> mats,
+            RuntimeAnimatorController heroController,
             GameObject boarCarcassPrefab,
             GameObject meatDropPrefab,
             GameObject woodDropPrefab,
@@ -1016,12 +1300,14 @@ namespace Incremental.Editor
         {
             var root = new GameObject("Player");
             root.tag = "Player";
-            root.transform.position = new Vector3(0f, 0.08f, -4.6f);
+            root.transform.position = new Vector3(0f, 0.0f, -4.6f);
 
+            // Grounded CharacterController: center.y(0.98) - height/2(0.90) - skinWidth(0.08) == 0.00m local!
             var cc = root.AddComponent<CharacterController>();
-            cc.center = new Vector3(0f, 0.95f, 0f);
-            cc.height = 1.85f;
-            cc.radius = 0.42f;
+            cc.height = 1.80f;
+            cc.radius = 0.40f;
+            cc.skinWidth = 0.08f;
+            cc.center = new Vector3(0f, 0.98f, 0f);
 
             var bodyRoot = new GameObject("BodyRoot").transform;
             bodyRoot.SetParent(root.transform, false);
@@ -1029,97 +1315,11 @@ namespace Incremental.Editor
             var anim = root.AddComponent<PlayerProceduralAnim>();
             anim.bodyRoot = bodyRoot;
 
-            Transform handSocket = null;
-            var heroAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathPeasantHeroPrefab);
-            if (heroAsset != null)
-            {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(heroAsset);
-                inst.transform.SetParent(bodyRoot, false);
-                inst.transform.localPosition = new Vector3(0f, 0.13f, 0f);
-                inst.transform.localRotation = Quaternion.identity;
-                inst.transform.localScale = Vector3.one * 0.85f;
+            var equip = root.AddComponent<HeroEquipmentVisuals>();
+            equip.isPaperdollPreview = false;
+            anim.equipmentVisuals = equip;
 
-                var hAnim = inst.GetComponentInChildren<Animator>(true);
-                if (hAnim != null && hAnim.isHuman)
-                {
-                    anim.characterAnimator = hAnim;
-                    hAnim.applyRootMotion = false;
-                    hAnim.enabled = true;
-
-                    anim.spine        = hAnim.GetBoneTransform(HumanBodyBones.Spine);
-                    anim.chest        = hAnim.GetBoneTransform(HumanBodyBones.Chest);
-                    anim.head         = hAnim.GetBoneTransform(HumanBodyBones.Head);
-                    anim.leftArm      = hAnim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-                    anim.leftForearm  = hAnim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
-                    anim.rightArm     = hAnim.GetBoneTransform(HumanBodyBones.RightUpperArm);
-                    anim.rightForearm = hAnim.GetBoneTransform(HumanBodyBones.RightLowerArm);
-                    anim.leftLeg      = hAnim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
-                    anim.rightLeg     = hAnim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
-
-                    var rHand = hAnim.GetBoneTransform(HumanBodyBones.RightHand);
-                    if (rHand != null)
-                    {
-                        handSocket = new GameObject("RightHandSocket").transform;
-                        handSocket.SetParent(rHand, false);
-                        handSocket.localPosition = new Vector3(0f, 0.08f, 0.02f);
-                        handSocket.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                    }
-                }
-                // Strip only colliders (keep the real stylized Animator enabled!)
-                foreach (var c in inst.GetComponentsInChildren<Collider>(true))
-                    Object.DestroyImmediate(c);
-            }
-
-            if (handSocket == null)
-            {
-                handSocket = new GameObject("RightHandSocket").transform;
-                handSocket.SetParent(bodyRoot, false);
-                handSocket.localPosition = new Vector3(0.4f, 0.95f, 0.2f);
-            }
-            anim.rightHandSocket = handSocket;
-
-            var axeObj = new GameObject("StoneAxeVisual");
-            axeObj.transform.SetParent(handSocket, false);
-            var axeAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathAxePrefab);
-            if (axeAsset != null)
-            {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(axeAsset);
-                inst.transform.SetParent(axeObj.transform, false);
-                inst.transform.localScale = Vector3.one * 1.45f;
-                StripCollidersAndAnimators(inst, disableAnimator: true);
-            }
-            else
-            {
-                MakePart(axeObj.transform, "Handle", PrimitiveType.Cylinder, new Vector3(0f, 0.28f, 0f), Vector3.zero, new Vector3(0.06f, 0.42f, 0.06f), mats["TreeBark"]);
-                MakePart(axeObj.transform, "Blade", PrimitiveType.Cube, new Vector3(0f, 0.60f, 0.12f), Vector3.zero, new Vector3(0.08f, 0.28f, 0.34f), mats["StoneToolHead"]);
-            }
-            axeObj.SetActive(false);
-            anim.stoneAxeVisual = axeObj;
-
-            var pickObj = new GameObject("StonePickaxeVisual");
-            pickObj.transform.SetParent(handSocket, false);
-            var pickAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathPickaxePrefab);
-            if (pickAsset != null)
-            {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(pickAsset);
-                inst.transform.SetParent(pickObj.transform, false);
-                inst.transform.localScale = Vector3.one * 1.45f;
-                StripCollidersAndAnimators(inst, disableAnimator: true);
-            }
-            else
-            {
-                MakePart(pickObj.transform, "Handle", PrimitiveType.Cylinder, new Vector3(0f, 0.28f, 0f), Vector3.zero, new Vector3(0.06f, 0.44f, 0.06f), mats["TreeBark"]);
-                MakePart(pickObj.transform, "PickHead", PrimitiveType.Cube, new Vector3(0f, 0.64f, 0f), new Vector3(12f, 0f, 0f), new Vector3(0.09f, 0.11f, 0.56f), mats["StoneToolHead"]);
-            }
-            pickObj.SetActive(false);
-            anim.stonePickaxeVisual = pickObj;
-
-            var clubObj = new GameObject("BoarBoneClubVisual");
-            clubObj.transform.SetParent(handSocket, false);
-            MakePart(clubObj.transform, "Shaft", PrimitiveType.Capsule, new Vector3(0f, 0.36f, 0f), Vector3.zero, new Vector3(0.11f, 0.44f, 0.11f), mats["BoneClub"]);
-            MakePart(clubObj.transform, "SpikeA", PrimitiveType.Cube, new Vector3(0f, 0.64f, 0.10f), new Vector3(30f, 0f, 0f), new Vector3(0.07f, 0.15f, 0.07f), mats["BoarTusk"]);
-            clubObj.SetActive(false);
-            anim.boneClubVisual = clubObj;
+            BuildModularHeroBody(bodyRoot, mats, heroController, anim, equip);
 
             var handsAnchor = new GameObject("HandsCarryAnchor").transform;
             handsAnchor.SetParent(bodyRoot, false);
@@ -1132,6 +1332,7 @@ namespace Incremental.Editor
             var carryInv = root.AddComponent<PlayerCarryInventory>();
             carryInv.handsCarryAnchor = handsAnchor;
             carryInv.proceduralAnim = anim;
+            carryInv.equipmentVisuals = equip;
             carryInv.boarCarcassPrefab = boarCarcassPrefab;
             carryInv.meatDropPrefab = meatDropPrefab;
             carryInv.woodDropPrefab = woodDropPrefab;
@@ -1156,17 +1357,309 @@ namespace Incremental.Editor
             return root;
         }
 
+        private static void BuildCharacterPreviewStudio(Dictionary<string, Material> mats, RuntimeAnimatorController heroController)
+        {
+            var studioGo = new GameObject("CharacterPreviewStudio");
+            studioGo.transform.position = new Vector3(0f, -250f, 0f);
+
+            // Stone pedestal beneath hero's feet
+            MakePart(studioGo.transform, "StudioPedestal", PrimitiveType.Cylinder,
+                new Vector3(0f, -0.09f, 0f), Vector3.zero, new Vector3(1.65f, 0.09f, 1.65f), mats["GraniteDark"]);
+            MakePart(studioGo.transform, "StudioGoldRing", PrimitiveType.Cylinder,
+                new Vector3(0f, -0.01f, 0f), Vector3.zero, new Vector3(1.70f, 0.02f, 1.70f), mats["StormwindGold"]);
+
+            var turntable = new GameObject("PreviewTurntable").transform;
+            turntable.SetParent(studioGo.transform, false);
+
+            var equip = studioGo.AddComponent<HeroEquipmentVisuals>();
+            equip.isPaperdollPreview = true;
+            BuildModularHeroBody(turntable, mats, heroController, null, equip);
+
+            // Dramatic 3-point WoW portrait lighting
+            var keyGo = new GameObject("PreviewKeyLight");
+            keyGo.transform.SetParent(studioGo.transform, false);
+            keyGo.transform.localPosition = new Vector3(1.8f, 2.4f, 2.2f);
+            var keyL = keyGo.AddComponent<Light>();
+            keyL.type = LightType.Point;
+            keyL.color = new Color(1.0f, 0.92f, 0.78f);
+            keyL.intensity = 10f;
+            keyL.range = 10f;
+
+            var rimGo = new GameObject("PreviewRimLight");
+            rimGo.transform.SetParent(studioGo.transform, false);
+            rimGo.transform.localPosition = new Vector3(-2.0f, 2.1f, -1.8f);
+            var rimL = rimGo.AddComponent<Light>();
+            rimL.type = LightType.Point;
+            rimL.color = new Color(0.45f, 0.68f, 1.0f);
+            rimL.intensity = 7.5f;
+            rimL.range = 10f;
+
+            var camGo = new GameObject("PreviewCamera");
+            camGo.transform.SetParent(studioGo.transform, false);
+            camGo.transform.localPosition = new Vector3(0f, 1.12f, 3.35f);
+            camGo.transform.LookAt(studioGo.transform.position + new Vector3(0f, 0.95f, 0f));
+
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.055f, 0.045f, 0.038f, 1f);
+            cam.fieldOfView = 30f;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 20f;
+            cam.enabled = false;
+            var urpCam = camGo.AddComponent<UniversalAdditionalCameraData>();
+            urpCam.renderPostProcessing = false;
+
+            var studio = studioGo.AddComponent<CharacterPreviewStudio>();
+            studio.previewCamera = cam;
+            studio.turntableRoot = turntable;
+            studio.previewEquipment = equip;
+        }
+
+        private static RuntimeAnimatorController EnsureModularHeroAnimatorController()
+        {
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(PathHeroController) != null)
+                AssetDatabase.DeleteAsset(PathHeroController);
+
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(PathHeroController);
+            var sm = ctrl.layers[0].stateMachine;
+
+            void AddClipState(string stateName, string clipPath, bool isDefault = false)
+            {
+                var st = sm.AddState(stateName);
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+                if (clip != null) st.motion = clip;
+                if (isDefault) sm.defaultState = st;
+            }
+
+            AddClipState("Idle",         PathClipIdle,    isDefault: true);
+            AddClipState("Walk",         PathClipWalk);
+            AddClipState("Run",          PathClipRun);
+            AddClipState("Sprint",       PathClipSprint);
+            AddClipState("Jump",         PathClipJump);
+            AddClipState("WeaponSwing1", PathClipAttack1);
+            AddClipState("WeaponSwing2", PathClipAttack2);
+
+            EditorUtility.SetDirty(ctrl);
+            AssetDatabase.SaveAssets();
+            return ctrl;
+        }
+
+        private static void BuildModularHeroBody(
+            Transform parent,
+            Dictionary<string, Material> mats,
+            RuntimeAnimatorController heroController,
+            PlayerProceduralAnim anim,
+            HeroEquipmentVisuals equip)
+        {
+            Transform chestBone = null, upperChestBone = null, spineBone = null;
+            Transform lArm = null, rArm = null, lLeg = null, rLeg = null, rHand = null;
+
+            var heroAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathModularHeroPrefab);
+            if (heroAsset != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(heroAsset);
+                inst.transform.SetParent(parent, false);
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one * 0.96f;
+                UpgradeNonUrpMaterials(inst);
+
+                var hAnim = inst.GetComponentInChildren<Animator>(true);
+                if (hAnim != null && hAnim.isHuman)
+                {
+                    hAnim.runtimeAnimatorController = heroController;
+                    hAnim.applyRootMotion = false;
+                    hAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    hAnim.enabled = true;
+
+                    spineBone      = hAnim.GetBoneTransform(HumanBodyBones.Spine);
+                    chestBone      = hAnim.GetBoneTransform(HumanBodyBones.Chest) ?? spineBone;
+                    upperChestBone = hAnim.GetBoneTransform(HumanBodyBones.UpperChest) ?? chestBone;
+                    lArm           = hAnim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                    rArm           = hAnim.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                    lLeg           = hAnim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+                    rLeg           = hAnim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+                    rHand          = hAnim.GetBoneTransform(HumanBodyBones.RightHand);
+
+                    if (anim != null)
+                    {
+                        anim.characterAnimator = hAnim;
+                        anim.spine        = spineBone;
+                        anim.chest        = chestBone;
+                        anim.head         = hAnim.GetBoneTransform(HumanBodyBones.Head);
+                        anim.leftArm      = lArm;
+                        anim.leftForearm  = hAnim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                        anim.rightArm     = rArm;
+                        anim.rightForearm = hAnim.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                        anim.leftLeg      = lLeg;
+                        anim.rightLeg     = rLeg;
+                    }
+                }
+
+                // Wire 100% REAL SCULPTED GanzSe Modular SkinnedMeshRenderers (ZERO primitive cubes or spheres!)
+                var byName = new Dictionary<string, GameObject>(256);
+                foreach (var smr in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    string n = smr.gameObject.name;
+                    byName[n] = smr.gameObject;
+
+                    // Starter unarmored peasant base: Base body + stylized face + dark hair!
+                    bool keepDefault =
+                        n == "Base Character Mesh" ||
+                        n == "Eyes Type 1 Color 1" ||
+                        n == "Eyebrow Type 1 Color 1" ||
+                        n == "Ear Type 1" ||
+                        n == "Nose Type 1" ||
+                        n == "Hair Type 2 Color 2";
+                    smr.gameObject.SetActive(keepDefault);
+                }
+
+                GameObject FindSmr(string key) => byName.TryGetValue(key, out var go) ? go : null;
+                GameObject[] FindSet(params string[] keys)
+                {
+                    var list = new List<GameObject>(keys.Length);
+                    foreach (var k in keys) if (byName.TryGetValue(k, out var go)) list.Add(go);
+                    return list.ToArray();
+                }
+
+                equip.defaultHairVisual = FindSmr("Hair Type 2 Color 2");
+
+                // Tier 1 (Adventurer Brown Leather/Linen - Type 4 Color 2)
+                equip.headLinenHood     = FindSmr("Head Armor Type 4 Color 2");
+                equip.chestQuiltedParts = FindSet("Chest Armor Type 4 Color 2", "Arm Armor Type 4 Color 2", "Belt Armor Type 4 Color 2");
+                equip.legsLeatherParts  = FindSet("Legs Armor Type 4 Color 2", "Feet Armor Type 4 Color 2");
+
+                // Tier 2 (Stormguard Royal Blue & Steel Footman - Type 1 Color 3)
+                equip.headIronHelm      = FindSmr("Head Armor Type 1 Color 3");
+                equip.chestChainParts   = FindSet("Chest Armor Type 1 Color 3", "Arm Armor Type 1 Color 3", "Belt Armor Type 1 Color 3");
+                equip.legsSteelParts    = FindSet("Legs Armor Type 1 Color 3", "Feet Armor Type 1 Color 3");
+
+                // Tier 3 (Grand Marshal Gilded Gold Plate - Type 2 Color 3)
+                equip.headLioncrestHelm = FindSmr("Head Armor Type 2 Color 3");
+                equip.chestMarshalParts = FindSet("Chest Armor Type 2 Color 3", "Arm Armor Type 2 Color 3", "Belt Armor Type 2 Color 3");
+                equip.legsChampionParts = FindSet("Legs Armor Type 2 Color 3", "Feet Armor Type 2 Color 3");
+
+                foreach (var c in inst.GetComponentsInChildren<Collider>(true))
+                    Object.DestroyImmediate(c);
+            }
+
+            Transform handSocket = new GameObject("RightHandSocket").transform;
+            if (rHand != null)
+            {
+                handSocket.SetParent(rHand, false);
+                handSocket.localPosition = new Vector3(0f, 0.06f, 0.02f);
+                handSocket.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            }
+            else
+            {
+                handSocket.SetParent(parent, false);
+                handSocket.localPosition = new Vector3(0.4f, 0.95f, 0.2f);
+            }
+            if (anim != null) anim.rightHandSocket = handSocket;
+
+            // ===== UPGRADABLE 3D BACKPACKS (4 Real Medieval RPG Packs, Oriented Facing Outward at 0°!) =====
+            Transform packParent = upperChestBone != null ? upperChestBone : (chestBone != null ? chestBone : parent);
+            var packRoot = new GameObject("BackpackMountRoot").transform;
+            packRoot.SetParent(packParent, false);
+            packRoot.localPosition = new Vector3(0f, 0.05f, -0.22f);
+            packRoot.localRotation = Quaternion.identity;
+            equip.backpackRoot = packRoot;
+
+            equip.packWovenVisual = MountEquipPrefab(packRoot, "Pack_Woven", PathPackWovenPrefab,
+                new Vector3(0f, 0.02f, -0.02f), Vector3.zero, Vector3.one * 0.78f, mats["LinenCloth"]);
+            equip.packLeatherVisual = MountEquipPrefab(packRoot, "Pack_Leather", PathPackLeatherPrefab,
+                new Vector3(0f, 0.00f, -0.02f), Vector3.zero, Vector3.one * 0.84f, mats["ArmorLeather"]);
+            equip.packStormguardVisual = MountEquipPrefab(packRoot, "Pack_Stormguard", PathPackCampaignPrefab,
+                new Vector3(0f, 0.00f, -0.03f), Vector3.zero, Vector3.one * 0.96f, mats["StormwindBlue"]);
+            equip.packTitanVisual = MountEquipPrefab(packRoot, "Pack_Titan", PathPackCampaignPrefab,
+                new Vector3(0f, 0.01f, -0.04f), Vector3.zero, Vector3.one * 1.03f, mats["StormwindGold"]);
+            ApplyGoldenTintClone(equip.packTitanVisual, "Mat_PackTitan_Gilded");
+
+            // ===== ALL 8 UNIQUE 3D WEAPONS & TOOLS (Each tier visually upgrades from predecessor!) =====
+            equip.toolStoneAxe = MountEquipPrefab(handSocket, "Tool_StoneAxe", PathAxeT1Prefab,
+                Vector3.zero, Vector3.zero, Vector3.one * 1.35f, mats["StoneToolHead"]);
+            equip.toolIronwoodCleaver = MountEquipPrefab(handSocket, "Tool_IronwoodCleaver", PathAxeT2Prefab,
+                new Vector3(0f, 0.06f, 0f), Vector3.zero, Vector3.one * 0.82f, mats["GemEmerald"]);
+            equip.toolStormwoodWaraxe = MountEquipPrefab(handSocket, "Tool_StormwoodWaraxe", PathAxeT3Prefab,
+                new Vector3(0f, 0.06f, 0f), Vector3.zero, Vector3.one * 0.90f, mats["GemEmerald"]);
+            equip.toolStonePickaxe = MountEquipPrefab(handSocket, "Tool_StonePickaxe", PathPickT1Prefab,
+                new Vector3(0f, 0.05f, 0f), Vector3.zero, Vector3.one * 1.15f, mats["TreeBark"]);
+            equip.toolStormsteelPickaxe = MountEquipPrefab(handSocket, "Tool_StormsteelPickaxe", PathPickT2Prefab,
+                new Vector3(0f, 0.05f, 0f), Vector3.zero, Vector3.one * 1.25f, mats["ArmorSteel"]);
+            equip.weaponBoarClub = MountEquipPrefab(handSocket, "Weapon_BoarClub", PathClubT1Prefab,
+                new Vector3(0f, 0.04f, 0f), new Vector3(0f, 0f, 90f), Vector3.one * 0.85f, mats["BoneClub"]);
+            equip.weaponStormguardMace = MountEquipPrefab(handSocket, "Weapon_StormguardMace", PathMaceT2Prefab,
+                new Vector3(0f, 0.04f, 0f), new Vector3(0f, 0f, 90f), Vector3.one * 0.88f, mats["ArmorSteel"]);
+            equip.weaponBladeOfBoars = MountEquipPrefab(handSocket, "Weapon_BladeOfBoars", PathGreatswordPrefab,
+                new Vector3(0f, 0.04f, 0f), new Vector3(0f, 90f, 0f), Vector3.one * 0.62f, mats["StormwindGold"]);
+        }
+
+        private static void ApplyGoldenTintClone(GameObject root, string matAssetName)
+        {
+            if (root == null) return;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var src = r.sharedMaterial;
+                if (src == null) continue;
+                string outPath = $"{MatDir}/{matAssetName}.mat";
+                var goldMat = AssetDatabase.LoadAssetAtPath<Material>(outPath);
+                if (goldMat == null)
+                {
+                    goldMat = new Material(src);
+                    AssetDatabase.CreateAsset(goldMat, outPath);
+                }
+                else
+                {
+                    goldMat.CopyPropertiesFromMaterial(src);
+                }
+                if (goldMat.HasProperty("_BaseColor"))
+                    goldMat.SetColor("_BaseColor", new Color(1.0f, 0.84f, 0.42f));
+                goldMat.EnableKeyword("_EMISSION");
+                if (goldMat.HasProperty("_EmissionColor"))
+                    goldMat.SetColor("_EmissionColor", new Color(0.22f, 0.16f, 0.04f));
+                EditorUtility.SetDirty(goldMat);
+                r.sharedMaterial = goldMat;
+            }
+        }
+
+        private static GameObject MountEquipPrefab(
+            Transform parent, string name, string prefabPath,
+            Vector3 localPos, Vector3 localEuler, Vector3 localScale, Material fallbackMat)
+        {
+            var holder = new GameObject(name);
+            holder.transform.SetParent(parent, false);
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (asset != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+                inst.transform.SetParent(holder.transform, false);
+                inst.transform.localPosition = localPos;
+                inst.transform.localRotation = Quaternion.Euler(localEuler);
+                inst.transform.localScale = localScale;
+                StripCollidersAndAnimators(inst, disableAnimator: true);
+                foreach (var mb in inst.GetComponentsInChildren<MonoBehaviour>(true))
+                    Object.DestroyImmediate(mb);
+                UpgradeNonUrpMaterials(inst);
+            }
+            else
+            {
+                MakePart(holder.transform, "FallbackMesh", PrimitiveType.Cube, localPos, localEuler, localScale * 0.3f, fallbackMat);
+            }
+            holder.SetActive(false);
+            return holder;
+        }
+
         private static CinemachineInputAxisController BuildCameras(GameObject player)
         {
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
-            camGo.transform.position = player.transform.position + new Vector3(0f, 3.8f, -6.5f);
+            camGo.transform.position = player.transform.position + new Vector3(0f, 3.8f, -6.8f);
             camGo.transform.LookAt(player.transform.position + Vector3.up * 1.4f);
 
             var cam = camGo.AddComponent<Camera>();
-            cam.fieldOfView = 55f;
+            cam.fieldOfView = 58f;
             cam.nearClipPlane = 0.2f;
-            cam.farClipPlane = 380f;
+            cam.farClipPlane = 900f;
 
             var urpData = camGo.AddComponent<UniversalAdditionalCameraData>();
             urpData.renderPostProcessing = true;
@@ -1178,10 +1671,10 @@ namespace Incremental.Editor
             var vcam = vcamGo.AddComponent<CinemachineCamera>();
             var target = player.transform.Find("CameraTarget") ?? player.transform;
             vcam.Target.TrackingTarget = target;
-            vcam.Lens.FieldOfView = 55f;
+            vcam.Lens.FieldOfView = 58f;
 
             var orbital = vcamGo.AddComponent<CinemachineOrbitalFollow>();
-            orbital.Radius = 6.4f;
+            orbital.Radius = 6.8f;
             orbital.TargetOffset = new Vector3(0f, 0.25f, 0f);
             orbital.HorizontalAxis.Value = 0f;
             orbital.VerticalAxis.Value = 18f;
@@ -1236,13 +1729,31 @@ namespace Incremental.Editor
             juiceSo.ApplyModifiedPropertiesWithoutUndo();
 
             var audio = mgr.AddComponent<ProceduralAudio>();
-            audio.musicLoopClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathMusicClip);
-            audio.forestAmbienceClip = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestAmbClip);
-            audio.boarHitClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathPunchClip);
-            audio.woodHitClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathWoodClip);
-            audio.rockHitClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathRockClip);
-            audio.depositCoinClip    = AssetDatabase.LoadAssetAtPath<AudioClip>(PathCoinClip);
-            audio.levelUpClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathVictoryClip);
+            audio.campTavernMusicClip  = AssetDatabase.LoadAssetAtPath<AudioClip>(PathCampTavernMusic);
+            audio.forestHeroMusicClip  = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestHeroMusic);
+            audio.forestGloryMusicClip = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestGloryMusic);
+            audio.forestHumanMusicClip = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestHumanMusic);
+            audio.forestAmbienceClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestAmbClip);
+            audio.fistBoarHitClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathFistBoarClip);
+            audio.clubHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathClubHitClip);
+            audio.maceHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathMaceHitClip);
+            audio.boarHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathSwordHitClip);
+            audio.fistWoodHitClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathFistWoodClip);
+            audio.woodHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathWoodChopClip);
+            audio.fistRockHitClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathFistRockClip);
+            audio.rockHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathRockMineClip);
+            audio.depositChestClip     = AssetDatabase.LoadAssetAtPath<AudioClip>(PathChestOpenClip);
+            audio.depositSackClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathDepositSackClip);
+            audio.upgradeCoinBagClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathUpgradeSackClip);
+            audio.pickupItemClip       = AssetDatabase.LoadAssetAtPath<AudioClip>(PathPickupItemClip);
+            audio.backpackWarpClip     = AssetDatabase.LoadAssetAtPath<AudioClip>(PathBackpackWarpClip);
+            audio.tossWhooshClip       = AssetDatabase.LoadAssetAtPath<AudioClip>(PathTossWhooshClip);
+            audio.equipGearClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathEquipLeatherClip);
+            audio.bagRustleClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathBagRustleClip);
+            audio.levelUpClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathLevelUpClip);
+            audio.forgeAnvilClip       = AssetDatabase.LoadAssetAtPath<AudioClip>(PathAnvilClip);
+            audio.recallTeleportClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathTeleportClip);
+            audio.uiClickClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathUiClickClip);
         }
 
         private static void BuildUI(PanelSettings panelSettings)
@@ -1261,6 +1772,18 @@ namespace Incremental.Editor
                 uiRoot.transform, "UI_WorkTableMenu", panelSettings,
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/WorkTableMenu.uxml"), 12);
 
+            CreatePanelObject<CharacterMenuController>(
+                uiRoot.transform, "UI_CharacterMenu", panelSettings,
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/CharacterMenu.uxml"), 14);
+
+            CreatePanelObject<InventoryMenuController>(
+                uiRoot.transform, "UI_InventoryMenu", panelSettings,
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/InventoryMenu.uxml"), 16);
+
+            CreatePanelObject<WorldMapController>(
+                uiRoot.transform, "UI_WorldMap", panelSettings,
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/WorldMap.uxml"), 18);
+
             CreatePanelObject<TitleMenuController>(
                 uiRoot.transform, "UI_TitleMenu", panelSettings,
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/TitleMenu.uxml"), 40);
@@ -1268,6 +1791,69 @@ namespace Incremental.Editor
             CreatePanelObject<DevToolsController>(
                 uiRoot.transform, "UI_DevTools", panelSettings,
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/DevTools.uxml"), 50);
+        }
+
+        private static void UpgradeNonUrpMaterials(GameObject root)
+        {
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null || root == null) return;
+
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null) continue;
+                    string shName = m.shader != null ? m.shader.name : string.Empty;
+                    if (shName.StartsWith("Universal Render Pipeline/") || shName.StartsWith("Shader Graphs/"))
+                        continue;
+
+                    Texture mainTex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap")
+                                    : (m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null);
+                    Texture bumpTex = m.HasProperty("_BumpMap") ? m.GetTexture("_BumpMap") : null;
+                    Color baseCol = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor")
+                                  : (m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white);
+
+                    string assetPath = AssetDatabase.GetAssetPath(m);
+                    if (!string.IsNullOrEmpty(assetPath) && assetPath.EndsWith(".mat"))
+                    {
+                        m.shader = urpLit;
+                        if (mainTex != null) m.SetTexture("_BaseMap", mainTex);
+                        m.SetColor("_BaseColor", baseCol);
+                        if (bumpTex != null)
+                        {
+                            m.SetTexture("_BumpMap", bumpTex);
+                            m.EnableKeyword("_NORMALMAP");
+                        }
+                        EditorUtility.SetDirty(m);
+                    }
+                    else
+                    {
+                        string safeName = $"Mat_URP_{m.name.Replace(" ", "_")}";
+                        string outPath = $"{MatDir}/{safeName}.mat";
+                        var newMat = AssetDatabase.LoadAssetAtPath<Material>(outPath);
+                        if (newMat == null)
+                        {
+                            newMat = new Material(urpLit);
+                            AssetDatabase.CreateAsset(newMat, outPath);
+                        }
+                        else newMat.shader = urpLit;
+                        if (mainTex != null) newMat.SetTexture("_BaseMap", mainTex);
+                        newMat.SetColor("_BaseColor", baseCol);
+                        if (bumpTex != null)
+                        {
+                            newMat.SetTexture("_BumpMap", bumpTex);
+                            newMat.EnableKeyword("_NORMALMAP");
+                        }
+                        EditorUtility.SetDirty(newMat);
+                        mats[i] = newMat;
+                        changed = true;
+                    }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
         }
 
         private static void CreatePanelObject<TController>(

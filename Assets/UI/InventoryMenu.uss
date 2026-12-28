@@ -1,0 +1,382 @@
+/* Classic WoW-Inspired Character Paperdoll & Inventory Sheet */
+.wow-backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(6, 5, 4, 0.76);
+    align-items: center;
+    justify-content: center;
+}
+
+.wow-frame {
+    background-color: var(--bg-panel);
+    border-width: 3px;
+    border-color: var(--border-gold);
+    border-radius: 10px;
+    padding: 14px 18px;
+    flex-direction: column;
+}
+
+.inv-window {
+    width: 1080px;
+    height: 86%;
+}
+
+.wow-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--border-wood);
+}
+
+.wow-header-left {
+    flex-direction: column;
+}
+
+.wow-title {
+    font-size: 21px;
+    color: var(--accent-gold);
+    -unity-font-style: bold;
+    letter-spacing: 1.6px;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: #140D05;
+}
+
+.wow-subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.wow-close-btn {
+    width: 32px;
+    height: 32px;
+    background-color: var(--accent-crimson-btn);
+    border-width: 2px;
+    border-color: var(--border-gold);
+    border-radius: 6px;
+    color: #FFF4E0;
+    font-size: 18px;
+    -unity-font-style: bold;
+    padding: 0;
+}
+
+.wow-close-btn:hover {
+    background-color: var(--accent-crimson-hover);
+}
+
+.inv-res-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background-color: rgba(14, 11, 8, 0.92);
+    border-width: 1.5px;
+    border-color: var(--border-wood);
+    border-radius: 6px;
+    margin-bottom: 12px;
+}
+
+.inv-res-chip {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 16px;
+}
+
+.inv-icon {
+    width: 22px;
+    height: 22px;
+    margin-right: 6px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.icon-meat { background-image: url("project://database/Assets/UI/Icons/icon_meat.png"); }
+.icon-wood { background-image: url("project://database/Assets/UI/Icons/icon_wood.png"); }
+.icon-stone { background-image: url("project://database/Assets/UI/Icons/icon_stone.png"); }
+
+.inv-res-text {
+    font-size: 15px;
+    color: var(--text-primary);
+    -unity-font-style: bold;
+}
+
+.inv-cleared-text {
+    font-size: 12px;
+    color: var(--accent-gold);
+    -unity-font-style: bold;
+}
+
+.inv-main-body {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+/* Left Paperdoll Pane: Live 3D Hero Surrounded by Equipment Slots */
+.paperdoll-pane {
+    width: 56%;
+    margin-right: 14px;
+    flex-direction: column;
+    background-color: rgba(13, 11, 9, 0.88);
+    border-width: 2px;
+    border-color: var(--border-wood);
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.paperdoll-stage-row {
+    flex-direction: row;
+    flex-grow: 1;
+    align-items: stretch;
+    justify-content: space-between;
+}
+
+.slot-col {
+    width: 126px;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.hero-viewport-wrap {
+    flex-grow: 1;
+    margin-left: 10px;
+    margin-right: 10px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    background-color: rgba(9, 8, 7, 0.95);
+    border-width: 2px;
+    border-color: rgba(180, 145, 72, 0.55);
+    border-radius: 8px;
+    overflow: hidden;
+    padding: 6px;
+}
+
+.hero-preview-image {
+    width: 100%;
+    flex-grow: 1;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.preview-controls {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 4px;
+}
+
+.rot-btn {
+    height: 24px;
+    min-width: 34px;
+    margin-left: 3px;
+    margin-right: 3px;
+    background-color: rgba(46, 36, 26, 0.95);
+    border-width: 1px;
+    border-color: var(--border-wood);
+    border-radius: 4px;
+    color: var(--accent-gold);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.rot-btn:hover {
+    background-color: rgba(74, 56, 36, 0.98);
+    border-color: var(--border-gold);
+}
+
+.rot-btn-wide {
+    min-width: 58px;
+    color: var(--text-primary);
+}
+
+.slot-bottom-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top-width: 1px;
+    border-top-color: var(--border-subtle);
+}
+
+/* Individual Classic WoW Square Equipment Slot */
+.wow-slot {
+    min-height: 76px;
+    padding: 6px 8px;
+    background-color: var(--bg-slot);
+    border-width: 2px;
+    border-color: #5A4A35;
+    border-radius: 6px;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.slot-bottom-row .wow-slot {
+    width: 32%;
+    min-height: 68px;
+}
+
+.wow-slot:hover {
+    background-color: rgba(42, 34, 24, 0.95);
+    border-color: var(--border-gold);
+}
+
+.wow-slot-selected {
+    background-color: rgba(68, 50, 26, 0.96);
+    border-color: var(--accent-gold);
+}
+
+.slot-tag {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    -unity-font-style: bold;
+}
+
+.slot-glyph {
+    font-size: 16px;
+    color: rgba(212, 175, 55, 0.35);
+    -unity-text-align: middle-center;
+    margin-top: 1px;
+    margin-bottom: 1px;
+}
+
+.slot-item-name {
+    font-size: 11px;
+    -unity-font-style: bold;
+    white-space: normal;
+    color: var(--text-primary);
+}
+
+.slot-empty-text {
+    font-size: 10px;
+    color: rgba(160, 146, 126, 0.42);
+}
+
+/* Iconic RPG Rarity Borders & Text */
+.rarity-common    { border-color: #BDBDBD; }
+.rarity-uncommon  { border-color: var(--rarity-uncommon); }
+.rarity-rare      { border-color: var(--rarity-rare); }
+.rarity-epic      { border-color: var(--rarity-epic); }
+.rarity-legendary { border-color: var(--rarity-legendary); }
+
+.text-rarity-common    { color: var(--rarity-common); }
+.text-rarity-uncommon  { color: var(--rarity-uncommon); }
+.text-rarity-rare      { color: var(--rarity-rare); }
+.text-rarity-epic      { color: var(--rarity-epic); }
+.text-rarity-legendary { color: var(--rarity-legendary); }
+
+/* Right Inspector Pane: Wardrobe & Stats */
+.inspector-pane {
+    width: 44%;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.wardrobe-box {
+    height: 44%;
+    margin-bottom: 10px;
+    background-color: rgba(16, 13, 10, 0.90);
+    border-width: 1.5px;
+    border-color: var(--border-wood);
+    border-radius: 8px;
+    padding: 10px 12px;
+    flex-direction: column;
+}
+
+.stats-box {
+    flex-grow: 1;
+    background-color: rgba(16, 13, 10, 0.90);
+    border-width: 1.5px;
+    border-color: var(--border-wood);
+    border-radius: 8px;
+    padding: 10px 12px;
+    flex-direction: column;
+}
+
+.wow-sec-title {
+    font-size: 11px;
+    letter-spacing: 1.4px;
+    color: var(--accent-gold);
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.owned-scroll, .stats-scroll {
+    flex-grow: 1;
+}
+
+.owned-gear-list, .stats-sheet {
+    flex-direction: column;
+}
+
+.owned-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 9px;
+    margin-bottom: 6px;
+    background-color: var(--bg-card);
+    border-width: 1.5px;
+    border-color: var(--border-subtle);
+    border-radius: 6px;
+}
+
+.owned-info {
+    flex-direction: column;
+    flex-shrink: 1;
+    margin-right: 8px;
+}
+
+.owned-name {
+    font-size: 13px;
+    -unity-font-style: bold;
+}
+
+.owned-bonus {
+    font-size: 10px;
+    color: var(--text-secondary);
+    white-space: normal;
+}
+
+.owned-btn {
+    height: 26px;
+    min-width: 72px;
+    background-color: var(--accent-crimson-btn);
+    border-width: 1.5px;
+    border-color: var(--border-gold);
+    border-radius: 5px;
+    color: #FFF7E4;
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.owned-btn:hover {
+    background-color: var(--accent-crimson-hover);
+}
+
+.stat-row {
+    flex-direction: row;
+    justify-content: space-between;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(212, 175, 55, 0.10);
+}
+
+.stat-key {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.stat-val {
+    font-size: 12px;
+    color: var(--text-primary);
+    -unity-font-style: bold;
+}
+
+.hidden {
+    display: none;
+}

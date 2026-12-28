@@ -1,0 +1,78 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Tokens.uss" />
+    <ui:Style src="InventoryMenu.uss" />
+
+    <ui:VisualElement name="inv-backdrop" class="wow-backdrop hidden">
+        <ui:VisualElement class="wow-frame inv-window">
+            <!-- Ornate Classic RPG Header -->
+            <ui:VisualElement class="wow-header">
+                <ui:VisualElement class="wow-header-left">
+                    <ui:Label name="inv-hero-name" text="ELWYNN ADVENTURER" class="wow-title" />
+                    <ui:Label name="inv-subtitle" text="Level 1 Peasant · Equip crafted armor, tools &amp; backpacks" class="wow-subtitle" />
+                </ui:VisualElement>
+                <ui:Button name="btn-close-inv" text="×" class="wow-close-btn" />
+            </ui:VisualElement>
+
+            <!-- Stored Coin/Resource Ledger Bar -->
+            <ui:VisualElement class="inv-res-bar">
+                <ui:VisualElement class="inv-res-chip">
+                    <ui:VisualElement class="inv-icon icon-meat" />
+                    <ui:Label name="inv-val-meat" text="0 Meat" class="inv-res-text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="inv-res-chip">
+                    <ui:VisualElement class="inv-icon icon-wood" />
+                    <ui:Label name="inv-val-wood" text="0 Wood" class="inv-res-text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="inv-res-chip">
+                    <ui:VisualElement class="inv-icon icon-stone" />
+                    <ui:Label name="inv-val-stone" text="0 Stone" class="inv-res-text" />
+                </ui:VisualElement>
+                <ui:Label name="inv-cleared-summary" text="Boars: 0 · Trees: 0 · Rocks: 0" class="inv-cleared-text" />
+            </ui:VisualElement>
+
+            <!-- Main WoW Character Window Body: Left = Live 3D Hero Paperdoll, Right = Gear Picker & Stats -->
+            <ui:VisualElement class="inv-main-body">
+                <!-- Left: Classic WoW Paperdoll (Slots Surrounding Live 3D Hero!) -->
+                <ui:VisualElement class="paperdoll-pane">
+                    <ui:VisualElement class="paperdoll-stage-row">
+                        <!-- Left Vertical Equipment Column -->
+                        <ui:VisualElement name="col-slots-left" class="slot-col" />
+
+                        <!-- Center Live 3D Character Viewport -->
+                        <ui:VisualElement class="hero-viewport-wrap">
+                            <ui:VisualElement name="hero-preview-image" class="hero-preview-image" />
+                            <ui:VisualElement class="preview-controls">
+                                <ui:Button name="btn-rot-left" text="◄" class="rot-btn" />
+                                <ui:Button name="btn-rot-reset" text="Reset" class="rot-btn rot-btn-wide" />
+                                <ui:Button name="btn-rot-right" text="►" class="rot-btn" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- Right Vertical Equipment Column -->
+                        <ui:VisualElement name="col-slots-right" class="slot-col" />
+                    </ui:VisualElement>
+
+                    <!-- Bottom Horizontal Weapon & Tool Row (Classic WoW Mainhand/Tools bar!) -->
+                    <ui:VisualElement name="row-slots-bottom" class="slot-bottom-row" />
+                </ui:VisualElement>
+
+                <!-- Right: Selected Slot Wardrobe + Full Live Character Stats -->
+                <ui:VisualElement class="inspector-pane">
+                    <ui:VisualElement class="wardrobe-box">
+                        <ui:Label name="lbl-owned-header" text="WEAPON SLOT — CRAFTED ITEMS" class="wow-sec-title" />
+                        <ui:ScrollView class="owned-scroll">
+                            <ui:VisualElement name="owned-gear-list" class="owned-gear-list" />
+                        </ui:ScrollView>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="stats-box">
+                        <ui:Label text="CHARACTER ATTRIBUTES" class="wow-sec-title" />
+                        <ui:ScrollView class="stats-scroll">
+                            <ui:VisualElement name="stats-sheet" class="stats-sheet" />
+                        </ui:ScrollView>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

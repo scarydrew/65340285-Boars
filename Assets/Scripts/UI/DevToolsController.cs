@@ -1,4 +1,5 @@
 using Incremental.Core;
+using Incremental.Feel;
 using Incremental.Player;
 using Incremental.World;
 using UnityEngine;
@@ -8,9 +9,10 @@ using UnityEngine.UIElements;
 namespace Incremental.UI
 {
     /// <summary>
-    /// Collapsible In-Game Developer Tools console (toggled with F1 or ` Backquote):
-    /// Live Day/Night cycle & lighting sliders, FPS/world telemetry, infinite stamina,
-    /// speed/time-scale sliders, resource grants, and 23 km frontier teleports!
+    /// Expanded Best-Practice Developer Tools Console (F1 or `):
+    /// Live Level & Ability Point editors, Camp & Gear unlockers, direct Stat Overrides
+    /// (Damage/Swing/Yield/Move/Carry/Crit/ZeroCD/InfStamina), 24h Day/Night & Lighting,
+    /// Audio track switcher, nearby boar clear, and 23km world teleports!
     /// </summary>
     [RequireComponent(typeof(PanelRenderer))]
     public sealed class DevToolsController : MonoBehaviour
@@ -22,61 +24,38 @@ namespace Incremental.UI
         public bool IsOpen { get; private set; }
 
         private VisualElement _drawerRoot;
-        private Label _lblTelemetry;
-        private Label _lblBoars;
+        private Label _lblTelemetry, _lblBoars, _lblChar;
 
-        private Toggle _tglAutoCycle;
-        private Label _valClock;
-        private Slider _sldTime;
-        private Label _valTime;
-        private Slider _sldCycleSpeed;
-        private Label _valCycleSpeed;
-        private Slider _sldSun;
-        private Label _valSun;
-        private Slider _sldFog;
-        private Label _valFog;
-        private Slider _sldExposure;
-        private Label _valExposure;
-        private Slider _sldShadow;
-        private Label _valShadow;
-
-        private Toggle _tglStamina;
-        private Slider _sldSpeed;
-        private Label _valSpeed;
-        private Slider _sldTimeScale;
-        private Label _valTimeScale;
+        private Toggle _tglAutoCycle, _tglStamina, _tglZeroCd;
+        private Label _valClock, _valTime, _valCycleSpeed, _valSun, _valFog, _valExposure, _valShadow;
+        private Label _valDmg, _valSwing, _valYield, _valSpeed, _valTimeScale;
+        private Slider _sldTime, _sldCycleSpeed, _sldSun, _sldFog, _sldExposure, _sldShadow;
+        private Slider _sldDmg, _sldSwing, _sldYield, _sldSpeed, _sldTimeScale;
+        private Button _btnCarryOvr, _btnCritOvr;
 
         private bool _syncing;
         private float _telemetryTimer;
 
-        private void Awake()
-        {
-            _panelRenderer = GetComponent<PanelRenderer>();
-        }
+        private void Awake() => _panelRenderer = GetComponent<PanelRenderer>();
 
-        private void OnEnable()
-        {
-            _panelRenderer.RegisterUIReloadCallback(OnUIReload);
-        }
+        private void OnEnable() => _panelRenderer.RegisterUIReloadCallback(OnUIReload);
 
         private void OnDisable()
         {
-            if (_panelRenderer != null)
-                _panelRenderer.UnregisterUIReloadCallback(OnUIReload);
+            if (_panelRenderer != null) _panelRenderer.UnregisterUIReloadCallback(OnUIReload);
         }
 
         private void OnUIReload(PanelRenderer renderer, VisualElement rootElement, int version)
         {
-            if (version == _uiVersion && Root != null)
-                return;
-
+            if (version == _uiVersion && Root != null) return;
             _uiVersion = version;
             Root = rootElement;
             if (Root == null) return;
 
-            _drawerRoot   = Root.Q<VisualElement>("devtools-root");
-            _lblTelemetry = Root.Q<Label>("lbl-dev-telemetry");
-            _lblBoars     = Root.Q<Label>("lbl-dev-boars");
+            _drawerRoot    = Root.Q<VisualElement>("devtools-root");
+            _lblTelemetry  = Root.Q<Label>("lbl-dev-telemetry");
+            _lblBoars      = Root.Q<Label>("lbl-dev-boars");
+            _lblChar       = Root.Q<Label>("lbl-dev-char");
 
             _tglAutoCycle  = Root.Q<Toggle>("tgl-dev-autocycle");
             _valClock      = Root.Q<Label>("val-dev-clock");
@@ -93,11 +72,20 @@ namespace Incremental.UI
             _sldShadow     = Root.Q<Slider>("sld-dev-shadow");
             _valShadow     = Root.Q<Label>("val-dev-shadow");
 
-            _tglStamina   = Root.Q<Toggle>("tgl-dev-stamina");
-            _sldSpeed     = Root.Q<Slider>("sld-dev-speed");
-            _valSpeed     = Root.Q<Label>("val-dev-speed");
-            _sldTimeScale = Root.Q<Slider>("sld-dev-timescale");
-            _valTimeScale = Root.Q<Label>("val-dev-timescale");
+            _tglStamina    = Root.Q<Toggle>("tgl-dev-stamina");
+            _tglZeroCd     = Root.Q<Toggle>("tgl-dev-zerocd");
+            _sldDmg        = Root.Q<Slider>("sld-dev-dmg");
+            _valDmg        = Root.Q<Label>("val-dev-dmg");
+            _sldSwing      = Root.Q<Slider>("sld-dev-swing");
+            _valSwing      = Root.Q<Label>("val-dev-swing");
+            _sldYield      = Root.Q<Slider>("sld-dev-yield");
+            _valYield      = Root.Q<Label>("val-dev-yield");
+            _sldSpeed      = Root.Q<Slider>("sld-dev-speed");
+            _valSpeed      = Root.Q<Label>("val-dev-speed");
+            _sldTimeScale  = Root.Q<Slider>("sld-dev-timescale");
+            _valTimeScale  = Root.Q<Label>("val-dev-timescale");
+            _btnCarryOvr   = Root.Q<Button>("btn-carry-ovr");
+            _btnCritOvr    = Root.Q<Button>("btn-crit-ovr");
 
             WireControls();
             SyncFromWorld();
@@ -108,12 +96,9 @@ namespace Incremental.UI
         {
             var kb = Keyboard.current;
             if (kb != null && (kb.f1Key.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame))
-            {
                 SetOpen(!IsOpen);
-            }
 
             if (!IsOpen) return;
-
             _telemetryTimer += Time.unscaledDeltaTime;
             if (_telemetryTimer >= 0.25f)
             {
@@ -139,12 +124,93 @@ namespace Incremental.UI
         {
             Root.Q<Button>("btn-dev-close")?.RegisterCallback<ClickEvent>(_ => SetOpen(false));
 
-            _tglAutoCycle?.RegisterValueChangedCallback(e =>
+            // Levels, Skill Points & Progression
+            Root.Q<Button>("btn-lv-1")?.RegisterCallback<ClickEvent>(_ => AddLevels(1));
+            Root.Q<Button>("btn-lv-5")?.RegisterCallback<ClickEvent>(_ => AddLevels(5));
+            Root.Q<Button>("btn-lv-20")?.RegisterCallback<ClickEvent>(_ => AddLevels(20));
+            Root.Q<Button>("btn-ap-5")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevAddAbilityPoints(5); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-ap-25")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevAddAbilityPoints(25); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-ap-respec")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.RespecAllAbilities(); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-unlock-camp")?.RegisterCallback<ClickEvent>(_ => GameState.Instance?.DevUnlockAllCampMax());
+            Root.Q<Button>("btn-craft-all")?.RegisterCallback<ClickEvent>(_ => GameState.Instance?.DevCraftAllGear());
+
+            Root.Q<Button>("btn-grant-100")?.RegisterCallback<ClickEvent>(_ => GrantAllResources(100));
+            Root.Q<Button>("btn-grant-10k")?.RegisterCallback<ClickEvent>(_ => GrantAllResources(10_000));
+            Root.Q<Button>("btn-grant-1m")?.RegisterCallback<ClickEvent>(_ => GrantAllResources(1_000_000));
+
+            // Live Stat Overrides
+            _tglStamina?.RegisterValueChangedCallback(e =>
             {
-                if (_syncing || DayNightController.Instance == null) return;
-                DayNightController.Instance.AutoCycle = e.newValue;
+                if (_syncing) return;
+                PlayerVitals.DevInfiniteStamina = e.newValue;
+                if (e.newValue) PlayerVitals.Instance?.RefillFull();
+            });
+            _tglZeroCd?.RegisterValueChangedCallback(e =>
+            {
+                if (_syncing) return;
+                StatCalculator.DevZeroRecallCooldown = e.newValue;
+                if (e.newValue) PlayerCombatGatherer.Instance?.ResetCooldowns();
+            });
+            _sldDmg?.RegisterValueChangedCallback(e =>
+            {
+                if (_syncing) return;
+                StatCalculator.DevDamageMultiplier = e.newValue;
+                if (_valDmg != null) _valDmg.text = $"{e.newValue:0.0}x";
+                GameEvents.RaiseCharacterUpgraded(string.Empty);
+            });
+            _sldSwing?.RegisterValueChangedCallback(e =>
+            {
+                if (_syncing) return;
+                StatCalculator.DevSwingSpeedMultiplier = e.newValue;
+                if (_valSwing != null) _valSwing.text = $"{e.newValue:0.0}x";
+                GameEvents.RaiseCharacterUpgraded(string.Empty);
+            });
+            _sldYield?.RegisterValueChangedCallback(e =>
+            {
+                if (_syncing) return;
+                StatCalculator.DevYieldMultiplier = e.newValue;
+                if (_valYield != null) _valYield.text = $"{e.newValue:0.0}x";
+                GameEvents.RaiseCharacterUpgraded(string.Empty);
+            });
+            _sldSpeed?.RegisterValueChangedCallback(e =>
+            {
+                if (_syncing) return;
+                ThirdPersonController.DevMoveSpeedMultiplier = e.newValue;
+                if (_valSpeed != null) _valSpeed.text = $"{e.newValue:0.0}x";
+            });
+            _sldTimeScale?.RegisterValueChangedCallback(e =>
+            {
+                if (_syncing) return;
+                Time.timeScale = e.newValue;
+                if (_valTimeScale != null) _valTimeScale.text = $"{e.newValue:0.00}x";
+            });
+            _btnCarryOvr?.RegisterCallback<ClickEvent>(_ =>
+            {
+                int[] steps = { 0, 50, 500, 5000 };
+                int idx = System.Array.IndexOf(steps, StatCalculator.DevCarryOverride);
+                StatCalculator.DevCarryOverride = steps[(idx + 1 + steps.Length) % steps.Length];
+                GameEvents.RaiseCharacterUpgraded(string.Empty);
+                SyncFromWorld();
+            });
+            _btnCritOvr?.RegisterCallback<ClickEvent>(_ =>
+            {
+                StatCalculator.DevCritChanceOverride = StatCalculator.DevCritChanceOverride < 0f ? 0.50f
+                    : (StatCalculator.DevCritChanceOverride < 0.9f ? 1.0f : -1f);
+                GameEvents.RaiseCharacterUpgraded(string.Empty);
+                SyncFromWorld();
+            });
+            Root.Q<Button>("btn-dev-reset-stats")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                StatCalculator.ResetDevOverrides();
+                PlayerVitals.DevInfiniteStamina = false;
+                ThirdPersonController.DevMoveSpeedMultiplier = 1f;
+                Time.timeScale = 1f;
+                GameEvents.RaiseCharacterUpgraded(string.Empty);
+                SyncFromWorld();
             });
 
+            // Day / Night & Lighting
+            _tglAutoCycle?.RegisterValueChangedCallback(e => { if (!_syncing && DayNightController.Instance != null) DayNightController.Instance.AutoCycle = e.newValue; });
             _sldTime?.RegisterValueChangedCallback(e =>
             {
                 if (_syncing || DayNightController.Instance == null) return;
@@ -152,82 +218,41 @@ namespace Incremental.UI
                 if (_valTime != null) _valTime.text = $"{e.newValue:0.0}h";
                 if (_valClock != null) _valClock.text = DayNightController.Instance.FormatClock();
             });
-
             Root.Q<Button>("btn-time-dawn")?.RegisterCallback<ClickEvent>(_ => ApplyPresetTime(6.2f));
             Root.Q<Button>("btn-time-noon")?.RegisterCallback<ClickEvent>(_ => ApplyPresetTime(12.0f));
             Root.Q<Button>("btn-time-sunset")?.RegisterCallback<ClickEvent>(_ => ApplyPresetTime(17.6f));
             Root.Q<Button>("btn-time-night")?.RegisterCallback<ClickEvent>(_ => ApplyPresetTime(23.0f));
 
-            _sldCycleSpeed?.RegisterValueChangedCallback(e =>
-            {
-                if (_syncing || DayNightController.Instance == null) return;
-                DayNightController.Instance.CycleSpeedMultiplier = e.newValue;
-                if (_valCycleSpeed != null) _valCycleSpeed.text = $"{e.newValue:0.0}x";
-            });
+            _sldCycleSpeed?.RegisterValueChangedCallback(e => { if (!_syncing && DayNightController.Instance != null) { DayNightController.Instance.CycleSpeedMultiplier = e.newValue; if (_valCycleSpeed != null) _valCycleSpeed.text = $"{e.newValue:0.0}x"; } });
+            _sldSun?.RegisterValueChangedCallback(e => { if (!_syncing && DayNightController.Instance != null) { DayNightController.Instance.SunIntensityMultiplier = e.newValue; if (_valSun != null) _valSun.text = $"{e.newValue:0.00}x"; } });
+            _sldFog?.RegisterValueChangedCallback(e => { if (!_syncing && DayNightController.Instance != null) { DayNightController.Instance.FogDensityMultiplier = e.newValue; if (_valFog != null) _valFog.text = $"{e.newValue:0.00}x"; } });
+            _sldExposure?.RegisterValueChangedCallback(e => { if (!_syncing && DayNightController.Instance != null) { DayNightController.Instance.ExposureOffset = e.newValue; if (_valExposure != null) _valExposure.text = $"{e.newValue:0.00}"; } });
+            _sldShadow?.RegisterValueChangedCallback(e => { if (!_syncing && DayNightController.Instance != null) { DayNightController.Instance.ShadowStrength = e.newValue; if (_valShadow != null) _valShadow.text = $"{e.newValue:0.00}"; } });
+            Root.Q<Button>("btn-dev-reset-light")?.RegisterCallback<ClickEvent>(_ => { DayNightController.Instance?.ResetLightingOverrides(); SyncFromWorld(); });
 
-            _sldSun?.RegisterValueChangedCallback(e =>
-            {
-                if (_syncing || DayNightController.Instance == null) return;
-                DayNightController.Instance.SunIntensityMultiplier = e.newValue;
-                if (_valSun != null) _valSun.text = $"{e.newValue:0.00}x";
-            });
-
-            _sldFog?.RegisterValueChangedCallback(e =>
-            {
-                if (_syncing || DayNightController.Instance == null) return;
-                DayNightController.Instance.FogDensityMultiplier = e.newValue;
-                if (_valFog != null) _valFog.text = $"{e.newValue:0.00}x";
-            });
-
-            _sldExposure?.RegisterValueChangedCallback(e =>
-            {
-                if (_syncing || DayNightController.Instance == null) return;
-                DayNightController.Instance.ExposureOffset = e.newValue;
-                if (_valExposure != null) _valExposure.text = $"{e.newValue:0.00}";
-            });
-
-            _sldShadow?.RegisterValueChangedCallback(e =>
-            {
-                if (_syncing || DayNightController.Instance == null) return;
-                DayNightController.Instance.ShadowStrength = e.newValue;
-                if (_valShadow != null) _valShadow.text = $"{e.newValue:0.00}";
-            });
-
-            Root.Q<Button>("btn-dev-reset-light")?.RegisterCallback<ClickEvent>(_ =>
-            {
-                if (DayNightController.Instance == null) return;
-                DayNightController.Instance.ResetLightingOverrides();
-                SyncFromWorld();
-            });
-
-            _tglStamina?.RegisterValueChangedCallback(e =>
-            {
-                if (_syncing) return;
-                PlayerVitals.DevInfiniteStamina = e.newValue;
-                if (e.newValue) PlayerVitals.Instance?.RefillFull();
-            });
-
-            _sldSpeed?.RegisterValueChangedCallback(e =>
-            {
-                if (_syncing) return;
-                ThirdPersonController.DevMoveSpeedMultiplier = e.newValue;
-                if (_valSpeed != null) _valSpeed.text = $"{e.newValue:0.0}x";
-            });
-
-            _sldTimeScale?.RegisterValueChangedCallback(e =>
-            {
-                if (_syncing) return;
-                Time.timeScale = e.newValue;
-                if (_valTimeScale != null) _valTimeScale.text = $"{e.newValue:0.00}x";
-            });
-
-            Root.Q<Button>("btn-grant-100")?.RegisterCallback<ClickEvent>(_ => GrantAllResources(100));
-            Root.Q<Button>("btn-grant-10k")?.RegisterCallback<ClickEvent>(_ => GrantAllResources(10_000));
-            Root.Q<Button>("btn-grant-1m")?.RegisterCallback<ClickEvent>(_ => GrantAllResources(1_000_000));
-
+            // World & Audio
             Root.Q<Button>("btn-tp-camp")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, -4.6f)));
             Root.Q<Button>("btn-tp-deep")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, 650f)));
             Root.Q<Button>("btn-tp-far")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, 5000f)));
+            Root.Q<Button>("btn-clear-nearby")?.RegisterCallback<ClickEvent>(_ => ClearNearbyBoars(25f));
+            Root.Q<Button>("btn-cycle-music")?.RegisterCallback<ClickEvent>(_ => FindAnyObjectByType<ProceduralAudio>()?.CycleForestTrack());
+        }
+
+        private void AddLevels(int delta)
+        {
+            if (GameState.Instance == null) return;
+            GameState.Instance.DevSetLevel(GameState.Instance.Level + delta);
+            RefreshTelemetryAndClock();
+        }
+
+        private static void ClearNearbyBoars(float radius)
+        {
+            Vector3 p = WorldSpawner.PlayerTransform != null ? WorldSpawner.PlayerTransform.position : Vector3.zero;
+            foreach (var b in FindObjectsByType<BoarEntity>())
+            {
+                if (b.IsAlive && Vector3.Distance(p, b.transform.position) <= radius)
+                    b.ApplyHit(999999.0, false, Vector3.forward);
+            }
         }
 
         private void ApplyPresetTime(float hours)
@@ -246,11 +271,7 @@ namespace Incremental.UI
             state.AddResource(ResourceType.Stone, amount);
         }
 
-        private static void TeleportPlayer(Vector3 target)
-        {
-            var tpc = FindAnyObjectByType<ThirdPersonController>();
-            tpc?.TeleportTo(target);
-        }
+        private static void TeleportPlayer(Vector3 target) => FindAnyObjectByType<ThirdPersonController>()?.TeleportTo(target);
 
         private void SyncFromWorld()
         {
@@ -275,10 +296,19 @@ namespace Incremental.UI
             }
 
             if (_tglStamina != null) _tglStamina.value = PlayerVitals.DevInfiniteStamina;
+            if (_tglZeroCd != null) _tglZeroCd.value = StatCalculator.DevZeroRecallCooldown;
+            if (_sldDmg != null) _sldDmg.value = StatCalculator.DevDamageMultiplier;
+            if (_valDmg != null) _valDmg.text = $"{StatCalculator.DevDamageMultiplier:0.0}x";
+            if (_sldSwing != null) _sldSwing.value = StatCalculator.DevSwingSpeedMultiplier;
+            if (_valSwing != null) _valSwing.text = $"{StatCalculator.DevSwingSpeedMultiplier:0.0}x";
+            if (_sldYield != null) _sldYield.value = StatCalculator.DevYieldMultiplier;
+            if (_valYield != null) _valYield.text = $"{StatCalculator.DevYieldMultiplier:0.0}x";
             if (_sldSpeed != null) _sldSpeed.value = ThirdPersonController.DevMoveSpeedMultiplier;
             if (_valSpeed != null) _valSpeed.text = $"{ThirdPersonController.DevMoveSpeedMultiplier:0.0}x";
             if (_sldTimeScale != null) _sldTimeScale.value = Time.timeScale;
             if (_valTimeScale != null) _valTimeScale.text = $"{Time.timeScale:0.00}x";
+            if (_btnCarryOvr != null) _btnCarryOvr.text = StatCalculator.DevCarryOverride > 0 ? $"Carry: {StatCalculator.DevCarryOverride}" : "Carry: Auto";
+            if (_btnCritOvr != null) _btnCritOvr.text = StatCalculator.DevCritChanceOverride >= 0f ? $"Crit: {Mathf.RoundToInt(StatCalculator.DevCritChanceOverride * 100f)}%" : "Crit: Auto";
             _syncing = false;
         }
 
@@ -295,6 +325,10 @@ namespace Incremental.UI
             if (_lblBoars != null && sp != null)
                 _lblBoars.text = $"Boars Left: {sp.BoarsRemaining:N0}  ·  Live: {sp.LiveActiveCount}";
 
+            var st = GameState.Instance;
+            if (_lblChar != null && st != null)
+                _lblChar.text = $"Level {st.Level}  ·  Unspent AP: {st.UnspentAbilityPoints}  ·  Dmg: {BigNum.Format(StatCalculator.GetBaseDamage(st))}";
+
             var dn = DayNightController.Instance;
             if (dn != null && dn.AutoCycle)
             {
@@ -308,8 +342,7 @@ namespace Incremental.UI
 
         private void SyncVisibility()
         {
-            if (_drawerRoot != null)
-                _drawerRoot.EnableInClassList("hidden", !IsOpen);
+            if (_drawerRoot != null) _drawerRoot.EnableInClassList("hidden", !IsOpen);
         }
     }
 }

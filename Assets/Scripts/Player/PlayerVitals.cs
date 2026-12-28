@@ -15,7 +15,6 @@ namespace Incremental.Player
         public static bool DevInfiniteStamina { get; set; }
 
         [Header("Stamina")]
-        [SerializeField] private float punchStaminaCost = 1f;
         [SerializeField] private float exhaustedWarningCooldown = 1.1f;
 
         // Future-ready vitals for aggressive enemies & Mage/Cleric/Warrior/Rogue classes
@@ -27,7 +26,7 @@ namespace Incremental.Player
         public float MaxStamina => StatCalculator.GetMaxStamina(GameState.Instance);
         public float CurrentStamina { get; private set; }
         public bool IsRestingAtCampfire { get; private set; }
-        public float PunchStaminaCost => punchStaminaCost;
+        public float PunchStaminaCost => StatCalculator.GetPunchStaminaCost(GameState.Instance);
 
         private float _lastWarningTime = -10f;
         private float _lastMaxStamina;
@@ -61,6 +60,17 @@ namespace Incremental.Player
             CurrentHealth = MaxHealth;
             CurrentMana = MaxMana;
             GameEvents.RaiseStaminaChanged(CurrentStamina, _lastMaxStamina);
+        }
+
+        private void Update()
+        {
+            if (IsRestingAtCampfire) return;
+            float passive = StatCalculator.GetPassiveStaminaRegenPerSec(GameState.Instance);
+            if (passive > 0.01f && CurrentStamina < MaxStamina)
+            {
+                CurrentStamina = Mathf.Min(MaxStamina, CurrentStamina + passive * Time.deltaTime);
+                GameEvents.RaiseStaminaChanged(CurrentStamina, MaxStamina);
+            }
         }
 
         public bool TryConsumeStamina(float amount)

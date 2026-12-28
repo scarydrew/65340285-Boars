@@ -100,7 +100,7 @@ namespace Incremental.World
             ApplyTintOverride(isGolden ? Palette.GoldenBoar : (Color?)null);
         }
 
-        public virtual void ApplyHit(double damage, bool isCrit, Vector3 hitDirection)
+        public virtual void ApplyHit(double damage, bool isCrit, Vector3 hitDirection, string usedGearId = "")
         {
             if (!IsAlive) return;
 
@@ -124,7 +124,8 @@ namespace Incremental.World
                 Damage = damage,
                 IsCrit = isCrit,
                 IsKill = killed,
-                IsGolden = IsGolden
+                IsGolden = IsGolden,
+                UsedGearId = usedGearId ?? string.Empty
             });
 
             if (gameObject.activeInHierarchy)

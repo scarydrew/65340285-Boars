@@ -6,10 +6,10 @@
         <ui:VisualElement class="devtools-drawer">
             <ui:VisualElement class="dev-header">
                 <ui:VisualElement>
-                    <ui:Label text="DEV TOOLS" class="dev-title" />
-                    <ui:Label text="F1 or ` to toggle  ·  Live World Controls" class="dev-sub" />
+                    <ui:Label text="DEV TOOLS &amp; STAT EDITOR" class="dev-title" />
+                    <ui:Label text="F1 or ` to toggle  ·  Live Progression, Stats &amp; World" class="dev-sub" />
                 </ui:VisualElement>
-                <ui:Button name="btn-dev-close" text="X" class="dev-close-btn" />
+                <ui:Button name="btn-dev-close" text="×" class="dev-close-btn" />
             </ui:VisualElement>
 
             <ui:ScrollView class="dev-scroll">
@@ -19,79 +19,22 @@
                     <ui:Label name="lbl-dev-boars" text="Remaining: 65,340,285  ·  Live: 0" class="dev-telemetry-sub" />
                 </ui:VisualElement>
 
-                <!-- Day / Night & Lighting -->
-                <ui:Label text="DAY / NIGHT &amp; LIGHTING" class="dev-section" />
-
-                <ui:VisualElement class="dev-row">
-                    <ui:Label text="Auto Day/Night" class="dev-label" />
-                    <ui:Toggle name="tgl-dev-autocycle" value="true" class="dev-toggle" />
-                    <ui:Label name="val-dev-clock" text="10:30" class="dev-val" />
-                </ui:VisualElement>
-
-                <ui:VisualElement class="dev-row">
-                    <ui:Label text="Time of Day" class="dev-label" />
-                    <ui:Slider name="sld-dev-time" low-value="0" high-value="24" value="10.5" class="dev-slider" />
-                    <ui:Label name="val-dev-time" text="10.5h" class="dev-val" />
-                </ui:VisualElement>
-
+                <!-- Levels, Skill Points & Progression -->
+                <ui:Label text="CHARACTER, LEVELS &amp; SKILL POINTS" class="dev-section" />
+                <ui:Label name="lbl-dev-char" text="Level 1 · Unspent AP: 0" class="dev-telemetry-sub" />
                 <ui:VisualElement class="dev-btn-row">
-                    <ui:Button name="btn-time-dawn" text="Dawn" class="dev-mini-btn" />
-                    <ui:Button name="btn-time-noon" text="Noon" class="dev-mini-btn" />
-                    <ui:Button name="btn-time-sunset" text="Sunset" class="dev-mini-btn" />
-                    <ui:Button name="btn-time-night" text="Night" class="dev-mini-btn" />
+                    <ui:Button name="btn-lv-1" text="+1 Lv" class="dev-mini-btn" />
+                    <ui:Button name="btn-lv-5" text="+5 Lv" class="dev-mini-btn" />
+                    <ui:Button name="btn-lv-20" text="+20 Lv" class="dev-mini-btn" />
                 </ui:VisualElement>
-
-                <ui:VisualElement class="dev-row">
-                    <ui:Label text="Cycle Speed" class="dev-label" />
-                    <ui:Slider name="sld-dev-cyclespeed" low-value="0.1" high-value="30" value="1" class="dev-slider" />
-                    <ui:Label name="val-dev-cyclespeed" text="1.0x" class="dev-val" />
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-ap-5" text="+5 AP" class="dev-mini-btn" />
+                    <ui:Button name="btn-ap-25" text="+25 AP" class="dev-mini-btn" />
+                    <ui:Button name="btn-ap-respec" text="Respec AP" class="dev-mini-btn" />
                 </ui:VisualElement>
-
-                <ui:VisualElement class="dev-row">
-                    <ui:Label text="Sun Intensity" class="dev-label" />
-                    <ui:Slider name="sld-dev-sun" low-value="0" high-value="2.5" value="1" class="dev-slider" />
-                    <ui:Label name="val-dev-sun" text="1.00x" class="dev-val" />
-                </ui:VisualElement>
-
-                <ui:VisualElement class="dev-row">
-                    <ui:Label text="Fog Density" class="dev-label" />
-                    <ui:Slider name="sld-dev-fog" low-value="0" high-value="3" value="1" class="dev-slider" />
-                    <ui:Label name="val-dev-fog" text="1.00x" class="dev-val" />
-                </ui:VisualElement>
-
-                <ui:VisualElement class="dev-row">
-                    <ui:Label text="Exposure" class="dev-label" />
-                    <ui:Slider name="sld-dev-exposure" low-value="-1.5" high-value="1.5" value="0" class="dev-slider" />
-                    <ui:Label name="val-dev-exposure" text="0.00" class="dev-val" />
-                </ui:VisualElement>
-
-                <ui:VisualElement class="dev-row">
-                    <ui:Label text="Shadow Str" class="dev-label" />
-                    <ui:Slider name="sld-dev-shadow" low-value="0" high-value="1" value="0.68" class="dev-slider" />
-                    <ui:Label name="val-dev-shadow" text="0.68" class="dev-val" />
-                </ui:VisualElement>
-
-                <ui:Button name="btn-dev-reset-light" text="Reset Lighting Defaults" class="dev-wide-btn" />
-
-                <!-- Gameplay & World Testing -->
-                <ui:Label text="GAMEPLAY &amp; WORLD TESTING" class="dev-section" />
-
-                <ui:VisualElement class="dev-row">
-                    <ui:Label text="Infinite Stamina" class="dev-label" />
-                    <ui:Toggle name="tgl-dev-stamina" value="false" class="dev-toggle" />
-                    <ui:Label text="" class="dev-val" />
-                </ui:VisualElement>
-
-                <ui:VisualElement class="dev-row">
-                    <ui:Label text="Move Speed" class="dev-label" />
-                    <ui:Slider name="sld-dev-speed" low-value="1" high-value="8" value="1" class="dev-slider" />
-                    <ui:Label name="val-dev-speed" text="1.0x" class="dev-val" />
-                </ui:VisualElement>
-
-                <ui:VisualElement class="dev-row">
-                    <ui:Label text="Time Scale" class="dev-label" />
-                    <ui:Slider name="sld-dev-timescale" low-value="0.25" high-value="4" value="1" class="dev-slider" />
-                    <ui:Label name="val-dev-timescale" text="1.0x" class="dev-val" />
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-unlock-camp" text="Max All Camp" class="dev-mini-btn" />
+                    <ui:Button name="btn-craft-all" text="Craft All Gear" class="dev-mini-btn" />
                 </ui:VisualElement>
 
                 <ui:Label text="GRANT STORED RESOURCES" class="dev-mini-header" />
@@ -101,11 +44,104 @@
                     <ui:Button name="btn-grant-1m" text="+1M All" class="dev-mini-btn" />
                 </ui:VisualElement>
 
-                <ui:Label text="TELEPORT ACROSS 23 KM WORLD" class="dev-mini-header" />
+                <!-- Live Stat Editing & Overrides -->
+                <ui:Label text="LIVE STAT OVERRIDES (TESTING)" class="dev-section" />
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Infinite Stamina" class="dev-label" />
+                    <ui:Toggle name="tgl-dev-stamina" value="false" class="dev-toggle" />
+                    <ui:Label text="" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Zero Recall CD" class="dev-label" />
+                    <ui:Toggle name="tgl-dev-zerocd" value="false" class="dev-toggle" />
+                    <ui:Label text="" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Damage Mult" class="dev-label" />
+                    <ui:Slider name="sld-dev-dmg" low-value="1" high-value="50" value="1" class="dev-slider" />
+                    <ui:Label name="val-dev-dmg" text="1.0x" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Swing Speed" class="dev-label" />
+                    <ui:Slider name="sld-dev-swing" low-value="1" high-value="6" value="1" class="dev-slider" />
+                    <ui:Label name="val-dev-swing" text="1.0x" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Yield Mult" class="dev-label" />
+                    <ui:Slider name="sld-dev-yield" low-value="1" high-value="50" value="1" class="dev-slider" />
+                    <ui:Label name="val-dev-yield" text="1.0x" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Move Speed" class="dev-label" />
+                    <ui:Slider name="sld-dev-speed" low-value="1" high-value="8" value="1" class="dev-slider" />
+                    <ui:Label name="val-dev-speed" text="1.0x" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Time Scale" class="dev-label" />
+                    <ui:Slider name="sld-dev-timescale" low-value="0.25" high-value="4" value="1" class="dev-slider" />
+                    <ui:Label name="val-dev-timescale" text="1.0x" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-carry-ovr" text="Carry: Auto" class="dev-mini-btn" />
+                    <ui:Button name="btn-crit-ovr" text="Crit: Auto" class="dev-mini-btn" />
+                </ui:VisualElement>
+                <ui:Button name="btn-dev-reset-stats" text="Reset All Stat Overrides" class="dev-wide-btn" />
+
+                <!-- Day / Night & Lighting -->
+                <ui:Label text="DAY / NIGHT &amp; LIGHTING" class="dev-section" />
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Auto Day/Night" class="dev-label" />
+                    <ui:Toggle name="tgl-dev-autocycle" value="true" class="dev-toggle" />
+                    <ui:Label name="val-dev-clock" text="10:30" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Time of Day" class="dev-label" />
+                    <ui:Slider name="sld-dev-time" low-value="0" high-value="24" value="10.5" class="dev-slider" />
+                    <ui:Label name="val-dev-time" text="10.5h" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-time-dawn" text="Dawn" class="dev-mini-btn" />
+                    <ui:Button name="btn-time-noon" text="Noon" class="dev-mini-btn" />
+                    <ui:Button name="btn-time-sunset" text="Sunset" class="dev-mini-btn" />
+                    <ui:Button name="btn-time-night" text="Night" class="dev-mini-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Cycle Speed" class="dev-label" />
+                    <ui:Slider name="sld-dev-cyclespeed" low-value="0.1" high-value="30" value="1" class="dev-slider" />
+                    <ui:Label name="val-dev-cyclespeed" text="1.0x" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Sun Intensity" class="dev-label" />
+                    <ui:Slider name="sld-dev-sun" low-value="0" high-value="2.5" value="1" class="dev-slider" />
+                    <ui:Label name="val-dev-sun" text="1.00x" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Fog Density" class="dev-label" />
+                    <ui:Slider name="sld-dev-fog" low-value="0" high-value="3" value="1" class="dev-slider" />
+                    <ui:Label name="val-dev-fog" text="1.00x" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Exposure" class="dev-label" />
+                    <ui:Slider name="sld-dev-exposure" low-value="-1.5" high-value="1.5" value="0" class="dev-slider" />
+                    <ui:Label name="val-dev-exposure" text="0.00" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Shadow Str" class="dev-label" />
+                    <ui:Slider name="sld-dev-shadow" low-value="0" high-value="1" value="0.65" class="dev-slider" />
+                    <ui:Label name="val-dev-shadow" text="0.65" class="dev-val" />
+                </ui:VisualElement>
+                <ui:Button name="btn-dev-reset-light" text="Reset Lighting Defaults" class="dev-wide-btn" />
+
+                <!-- World Actions & Audio Testing -->
+                <ui:Label text="WORLD TELEPORT &amp; AUDIO" class="dev-section" />
                 <ui:VisualElement class="dev-btn-row">
                     <ui:Button name="btn-tp-camp" text="Camp (0,0)" class="dev-mini-btn" />
                     <ui:Button name="btn-tp-deep" text="+650m" class="dev-mini-btn" />
                     <ui:Button name="btn-tp-far" text="+5,000m" class="dev-mini-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-clear-nearby" text="Clear 25m Boars" class="dev-mini-btn" />
+                    <ui:Button name="btn-cycle-music" text="Next Music Track" class="dev-mini-btn" />
                 </ui:VisualElement>
             </ui:ScrollView>
         </ui:VisualElement>

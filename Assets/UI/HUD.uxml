@@ -5,7 +5,7 @@
         <ui:VisualElement name="floating-layer" class="floating-layer" picking-mode="Ignore" />
         <ui:VisualElement name="levelup-flash" class="levelup-flash" picking-mode="Ignore" />
 
-        <!-- Top Row: Floating Resource Icons + Contextual Processor + Floating Boar Counter -->
+        <!-- Top Row: Floating Resource Icons + Minimal Compass & Processor + Floating Boar Counter -->
         <ui:VisualElement class="top-row" picking-mode="Ignore">
             <!-- Top-Left Pure Floating Icons & Shadowed Numbers -->
             <ui:VisualElement class="resource-strip" picking-mode="Ignore">
@@ -25,8 +25,24 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- Top-Center: Contextual Processor Hairline (hidden when idle!) -->
+            <!-- Top-Center: Minimal Zero-Chrome Compass + Contextual Processor Hairline -->
             <ui:VisualElement class="top-center-col" picking-mode="Ignore">
+                <ui:VisualElement name="compass-wrap" class="compass-wrap" picking-mode="Ignore">
+                    <ui:VisualElement name="compass-rail" class="compass-rail" picking-mode="Ignore">
+                        <ui:VisualElement class="compass-center-tick" picking-mode="Ignore" />
+                        <ui:Label name="cmp-n"  text="N"  class="cmp-cardinal cmp-major" picking-mode="Ignore" />
+                        <ui:Label name="cmp-ne" text="NE" class="cmp-cardinal" picking-mode="Ignore" />
+                        <ui:Label name="cmp-e"  text="E"  class="cmp-cardinal cmp-major" picking-mode="Ignore" />
+                        <ui:Label name="cmp-se" text="SE" class="cmp-cardinal" picking-mode="Ignore" />
+                        <ui:Label name="cmp-s"  text="S"  class="cmp-cardinal cmp-major" picking-mode="Ignore" />
+                        <ui:Label name="cmp-sw" text="SW" class="cmp-cardinal" picking-mode="Ignore" />
+                        <ui:Label name="cmp-w"  text="W"  class="cmp-cardinal cmp-major" picking-mode="Ignore" />
+                        <ui:Label name="cmp-nw" text="NW" class="cmp-cardinal" picking-mode="Ignore" />
+                        <ui:Label name="cmp-camp-pin" text="★" class="cmp-camp-pin" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="cmp-camp-meta" text="IN STARTER CAMP" class="cmp-camp-meta" picking-mode="Ignore" />
+                </ui:VisualElement>
+
                 <ui:VisualElement name="processor-pill" class="processor-strip hidden" picking-mode="Ignore">
                     <ui:Label name="processor-text" text="GRINDING 3.5s · Q: 1" class="processor-text" picking-mode="Ignore" />
                     <ui:VisualElement class="proc-track" picking-mode="Ignore">
@@ -49,7 +65,7 @@
         <ui:VisualElement name="levelup-banner" class="levelup-banner hidden" picking-mode="Ignore">
             <ui:Label text="LEVEL UP!" class="levelup-kicker" picking-mode="Ignore" />
             <ui:Label name="levelup-title" text="LEVEL 2" class="levelup-title" picking-mode="Ignore" />
-            <ui:Label text="Stamina Restored!" class="levelup-sub" picking-mode="Ignore" />
+            <ui:Label text="+1 Ability Point · Press [U] to Spend!" class="levelup-sub" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <!-- Minimal Center Reticle Dot -->
@@ -60,10 +76,11 @@
             <ui:Label name="interact-text" text="[E] Camp Tent" class="interact-text" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <!-- Bottom Minimal Strip: Left Stamina/Tools, Right Contextual Hands Carry & Whisper Hint -->
+        <!-- Bottom Minimal Strip: Left Stamina/Tools/Recall, Right Contextual Hands Carry & Whisper Hint -->
         <ui:VisualElement class="bottom-row" picking-mode="Ignore">
             <ui:VisualElement class="bottom-left-strip" picking-mode="Ignore">
                 <ui:Label name="level-label" text="LV 1" class="level-badge" picking-mode="Ignore" />
+                <ui:Label name="ap-badge" text="+1 AP [U]" class="ap-badge hidden" picking-mode="Ignore" />
                 <ui:VisualElement class="stamina-wrap" picking-mode="Ignore">
                     <ui:VisualElement class="stamina-track" picking-mode="Ignore">
                         <ui:VisualElement name="stamina-fill" class="stamina-fill" picking-mode="Ignore" />
@@ -87,7 +104,11 @@
                     </ui:VisualElement>
                     <ui:VisualElement name="slot-club" class="gear-chip slot-locked" picking-mode="Ignore">
                         <ui:Label text="4" class="slot-key" picking-mode="Ignore" />
-                        <ui:Label name="slot-club-name" text="Club" class="slot-name" picking-mode="Ignore" />
+                        <ui:Label name="slot-club-name" text="Weapon" class="slot-name" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="recall-chip" class="gear-chip recall-chip hidden" picking-mode="Ignore">
+                        <ui:Label text="H" class="slot-key" picking-mode="Ignore" />
+                        <ui:Label name="recall-label" text="Recall Ready" class="slot-name" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -98,7 +119,7 @@
                     <ui:Label name="carry-hint" text="[Q] Toss" class="carry-hint" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:Label name="xp-value" text="0 / 60 XP" class="xp-whisper" picking-mode="Ignore" />
-                <ui:Label text="ESC Pause · F1 Dev" class="controls-whisper" picking-mode="Ignore" />
+                <ui:Label text="[U] Skills · [I] Inventory · [M] Map · ESC · F1" class="controls-whisper" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 

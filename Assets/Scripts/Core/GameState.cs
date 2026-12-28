@@ -17,6 +17,13 @@ namespace Incremental.Core
     }
 
     [Serializable]
+    public sealed class StringStringPair
+    {
+        public string key;
+        public string value;
+    }
+
+    [Serializable]
     public sealed class SaveData
     {
         public int slotIndex = 1;
@@ -37,8 +44,11 @@ namespace Incremental.Core
         public bool hasSavedPlayerPos;
         public float timeOfDay = 10.5f;
         public List<StringIntPair> characterUpgradeRanks = new List<StringIntPair>();
-        public List<string> unlockedCampUpgrades = new List<string>();
+        public List<StringIntPair> campUpgradeRanks = new List<StringIntPair>();
+        public List<string> unlockedCampUpgrades = new List<string>(); // Legacy v0.2 compat
+        public List<StringIntPair> abilityRanks = new List<StringIntPair>();
         public List<string> craftedGearIds = new List<string>();
+        public List<StringStringPair> equippedSlots = new List<StringStringPair>();
     }
 
     public struct SaveSlotSummary
@@ -56,8 +66,12 @@ namespace Incremental.Core
     }
 
     /// <summary>
-    /// Persistent 3-slot Save System + double-precision incremental state +
-    /// sparse packed-bitset BoarClearRegistry supporting all 65,340,285 finite boars.
+    /// Persistent 3-slot Save System:
+    /// - Double-precision resources & character upgrade ranks
+    /// - Multi-rank Camp Building upgrades (Forge, Jeweler, Totem, Hearthstone, Bulk Dump, etc.)
+    /// - 4-Class Tier-Gated Ability Talent Trees (1 point per level-up + free respec)
+    /// - 9-Slot RPG Paperdoll Equipment (Weapon, WoodTool, MiningTool, Head, Chest, Legs, Ring1, Ring2, Necklace)
+    /// - Permanent sparse-bitset registries for ALL 65,340,285 Boars, Trees, and Rocks!
     /// </summary>
     [AutoStaticsCleanup]
     public sealed partial class GameState : MonoBehaviour
@@ -65,15 +79,40 @@ namespace Incremental.Core
         public static GameState Instance { get; private set; }
         public const int MaxSaveSlots = 3;
 
+        public const string SlotWeapon     = "Weapon";
+        public const string SlotWoodTool   = "WoodTool";
+        public const string SlotMiningTool = "MiningTool";
+        public const string SlotHead       = "Head";
+        public const string SlotChest      = "Chest";
+        public const string SlotLegs       = "Legs";
+        public const string SlotBackpack   = "Backpack";
+        public const string SlotRing1      = "Ring1";
+        public const string SlotRing2      = "Ring2";
+        public const string SlotNecklace   = "Necklace";
+
+        public static readonly string[] AllEquipSlotKeys =
+        {
+            SlotHead, SlotNecklace, SlotChest, SlotBackpack, SlotLegs,
+            SlotRing1, SlotRing2, SlotWeapon, SlotWoodTool, SlotMiningTool
+        };
+
         private SaveData _data = new SaveData();
         private readonly Dictionary<string, int> _charRanks = new Dictionary<string, int>();
-        private readonly HashSet<string> _campUnlocked = new HashSet<string>();
+        private readonly Dictionary<string, int> _campRanks = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> _abilityRanks = new Dictionary<string, int>();
         private readonly HashSet<string> _craftedGear = new HashSet<string>();
+        private readonly Dictionary<string, string> _equippedSlots = new Dictionary<string, string>();
+
         private readonly BoarClearRegistry _boarRegistry = new BoarClearRegistry();
+        private readonly BoarClearRegistry _treeRegistry = new BoarClearRegistry();
+        private readonly BoarClearRegistry _rockRegistry = new BoarClearRegistry();
+        private readonly HashSet<int> _exploredClearedChunks = new HashSet<int>();
 
         private float _saveTimer;
         private bool _dirty;
         private bool _boarsDirty;
+        private bool _treesDirty;
+        private bool _rocksDirty;
 
         public int ActiveSlot { get; private set; } = -1;
         public bool IsSessionActive => ActiveSlot >= 1 && ActiveSlot <= MaxSaveSlots;
@@ -88,15 +127,35 @@ namespace Incremental.Core
         public long TreesChopped => _data.treesChopped;
         public long StonesSmashed => _data.stonesSmashed;
         public long DefeatedBoarCount => _boarRegistry.TotalDefeatedCount;
+        public long ClearedTreeCount => _treeRegistry.TotalDefeatedCount;
+        public long ClearedRockCount => _rockRegistry.TotalDefeatedCount;
         public int TouchedBoarChunks => _boarRegistry.TouchedChunkCount;
         public string EquippedGearId => _data.equippedGearId ?? string.Empty;
         public double PlaytimeSeconds => _data.playtimeSeconds;
 
+        // Ability Points: 1 point earned for every level-up (Level - 1) + any Dev Tools bonus points
+        public int DevBonusAbilityPoints { get; private set; }
+        public int TotalAbilityPoints => Math.Max(0, _data.level - 1) + DevBonusAbilityPoints;
+        public bool HasEquippedBackpack => !string.IsNullOrEmpty(GetEquippedGearIdInSlot(SlotBackpack));
+        public int SpentAbilityPoints
+        {
+            get
+            {
+                int sum = 0;
+                foreach (var kv in _abilityRanks) sum += kv.Value;
+                return sum;
+            }
+        }
+        public int UnspentAbilityPoints => Math.Max(0, TotalAbilityPoints - SpentAbilityPoints);
+
         private static string GetSlotJsonPath(int slot) =>
             Path.Combine(Application.persistentDataPath, $"boars_save_slot_{slot}.json");
-
         private static string GetSlotBoarsPath(int slot) =>
             Path.Combine(Application.persistentDataPath, $"boars_save_slot_{slot}_boars.bin");
+        private static string GetSlotTreesPath(int slot) =>
+            Path.Combine(Application.persistentDataPath, $"boars_save_slot_{slot}_trees.bin");
+        private static string GetSlotRocksPath(int slot) =>
+            Path.Combine(Application.persistentDataPath, $"boars_save_slot_{slot}_rocks.bin");
 
         private void Awake()
         {
@@ -133,10 +192,10 @@ namespace Incremental.Core
                 SaveNow();
         }
 
-        public static double CalculateXpToNext(int level)
-        {
-            return Math.Round(60.0 * Math.Pow(1.42, Math.Max(0, level - 1)));
-        }
+        public static double CalculateXpToNext(int level) =>
+            Math.Round(60.0 * Math.Pow(1.42, Math.Max(0, level - 1)));
+
+        public bool IsChunkClearedAny(int chunkIdx) => _exploredClearedChunks.Contains(chunkIdx);
 
         public SaveSlotSummary GetSlotSummary(int slotIndex)
         {
@@ -184,8 +243,7 @@ namespace Incremental.Core
         public bool HasAnySave()
         {
             for (int i = 1; i <= MaxSaveSlots; i++)
-                if (File.Exists(GetSlotJsonPath(i)))
-                    return true;
+                if (File.Exists(GetSlotJsonPath(i))) return true;
             return false;
         }
 
@@ -205,31 +263,46 @@ namespace Incremental.Core
                 playerZ = -4.6f,
                 hasSavedPlayerPos = true
             };
+            _data.equippedGearId = string.Empty;
             _charRanks.Clear();
-            _campUnlocked.Clear();
+            _campRanks.Clear();
+            _abilityRanks.Clear();
             _craftedGear.Clear();
+            _equippedSlots.Clear();
+            DevBonusAbilityPoints = 0;
             _boarRegistry.Clear();
-            _boarsDirty = true;
+            _treeRegistry.Clear();
+            _rockRegistry.Clear();
+            _exploredClearedChunks.Clear();
+            _boarsDirty = _treesDirty = _rocksDirty = true;
 
             ResetWorldRuntimeToSpawn(new Vector3(0f, 0.08f, -4.6f), 10.5f);
             SaveNow();
             BroadcastAll();
             GameEvents.RaiseCampUpgraded(string.Empty);
             GameEvents.RaiseCharacterUpgraded(string.Empty);
+            GameEvents.RaiseAbilityChanged(string.Empty);
+            GameEvents.RaiseEquipmentChanged();
         }
 
         public bool LoadGameFromSlot(int slotIndex)
         {
             slotIndex = Mathf.Clamp(slotIndex, 1, MaxSaveSlots);
             string path = GetSlotJsonPath(slotIndex);
-            if (!File.Exists(path))
-                return false;
+            if (!File.Exists(path)) return false;
 
             ActiveSlot = slotIndex;
+            _data.equippedGearId = string.Empty;
             _charRanks.Clear();
-            _campUnlocked.Clear();
+            _campRanks.Clear();
+            _abilityRanks.Clear();
             _craftedGear.Clear();
+            _equippedSlots.Clear();
+            DevBonusAbilityPoints = 0;
             _boarRegistry.Clear();
+            _treeRegistry.Clear();
+            _rockRegistry.Clear();
+            _exploredClearedChunks.Clear();
 
             try
             {
@@ -239,25 +312,42 @@ namespace Incremental.Core
                 if (_data.level < 1) _data.level = 1;
 
                 if (_data.characterUpgradeRanks != null)
-                {
-                    foreach (var pair in _data.characterUpgradeRanks)
-                        if (!string.IsNullOrEmpty(pair.key))
-                            _charRanks[pair.key] = pair.value;
-                }
+                    foreach (var p in _data.characterUpgradeRanks)
+                        if (!string.IsNullOrEmpty(p.key)) _charRanks[p.key] = p.value;
+
+                // Load legacy single-rank camp upgrades first, then multi-rank map overrides
                 if (_data.unlockedCampUpgrades != null)
-                {
                     foreach (var id in _data.unlockedCampUpgrades)
-                        if (!string.IsNullOrEmpty(id))
-                            _campUnlocked.Add(id);
-                }
+                        if (!string.IsNullOrEmpty(id)) _campRanks[id] = 1;
+
+                if (_data.campUpgradeRanks != null)
+                    foreach (var p in _data.campUpgradeRanks)
+                        if (!string.IsNullOrEmpty(p.key) && p.value > 0) _campRanks[p.key] = p.value;
+
+                if (_data.abilityRanks != null)
+                    foreach (var p in _data.abilityRanks)
+                        if (!string.IsNullOrEmpty(p.key) && p.value > 0) _abilityRanks[p.key] = p.value;
+
                 if (_data.craftedGearIds != null)
-                {
                     foreach (var id in _data.craftedGearIds)
-                        if (!string.IsNullOrEmpty(id))
-                            _craftedGear.Add(id);
+                        if (!string.IsNullOrEmpty(id)) _craftedGear.Add(id);
+
+                if (_data.equippedSlots != null)
+                    foreach (var p in _data.equippedSlots)
+                        if (!string.IsNullOrEmpty(p.key) && !string.IsNullOrEmpty(p.value) && _craftedGear.Contains(p.value))
+                            _equippedSlots[p.key] = p.value;
+
+                // Auto-populate crafted tools into paperdoll slots if migrating a v0.2 save
+                if (_equippedSlots.Count == 0 && _craftedGear.Count > 0)
+                {
+                    foreach (var gid in _craftedGear)
+                        AutoEquipIntoEmptySlot(gid);
                 }
 
                 _boarRegistry.LoadFromFile(GetSlotBoarsPath(slotIndex));
+                _treeRegistry.LoadFromFile(GetSlotTreesPath(slotIndex));
+                _rockRegistry.LoadFromFile(GetSlotRocksPath(slotIndex));
+
                 if (_boarRegistry.TotalDefeatedCount > _data.boarsSlain)
                     _data.boarsSlain = _boarRegistry.TotalDefeatedCount;
             }
@@ -275,6 +365,8 @@ namespace Incremental.Core
             BroadcastAll();
             GameEvents.RaiseCampUpgraded(string.Empty);
             GameEvents.RaiseCharacterUpgraded(string.Empty);
+            GameEvents.RaiseAbilityChanged(string.Empty);
+            GameEvents.RaiseEquipmentChanged();
             return true;
         }
 
@@ -282,49 +374,39 @@ namespace Incremental.Core
         {
             slotIndex = Mathf.Clamp(slotIndex, 1, MaxSaveSlots);
             DeleteSlotFiles(slotIndex);
-            if (ActiveSlot == slotIndex)
-                ActiveSlot = -1;
+            if (ActiveSlot == slotIndex) ActiveSlot = -1;
         }
 
         private static void DeleteSlotFiles(int slotIndex)
         {
-            string jp = GetSlotJsonPath(slotIndex);
-            string bp = GetSlotBoarsPath(slotIndex);
-            if (File.Exists(jp)) File.Delete(jp);
-            if (File.Exists(bp)) File.Delete(bp);
+            string[] paths = { GetSlotJsonPath(slotIndex), GetSlotBoarsPath(slotIndex), GetSlotTreesPath(slotIndex), GetSlotRocksPath(slotIndex) };
+            for (int i = 0; i < paths.Length; i++)
+                if (File.Exists(paths[i])) File.Delete(paths[i]);
         }
 
         private void ResetWorldRuntimeToSpawn(Vector3 playerPos, float timeOfDay)
         {
             PlayerCarryInventory.Instance?.ClearAll();
             PlayerVitals.Instance?.RefillFull();
+            PlayerCombatGatherer.Instance?.ResetCooldowns();
+            FindAnyObjectByType<CampMeatProcessor>()?.ClearAll();
 
-            var proc = FindAnyObjectByType<CampMeatProcessor>();
-            proc?.ClearAll();
+            foreach (var item in FindObjectsByType<PhysicalResourceItem>()) Destroy(item.gameObject);
+            foreach (var c in FindObjectsByType<BoarCarcass>()) Destroy(c.gameObject);
 
-            foreach (var item in FindObjectsByType<PhysicalResourceItem>())
-                Destroy(item.gameObject);
-            foreach (var c in FindObjectsByType<BoarCarcass>())
-                Destroy(c.gameObject);
-
-            var tpc = FindAnyObjectByType<ThirdPersonController>();
-            tpc?.TeleportTo(playerPos);
-
-            var dn = FindAnyObjectByType<DayNightController>();
-            if (dn != null) dn.SetTimeOfDay(timeOfDay);
-
+            FindAnyObjectByType<ThirdPersonController>()?.TeleportTo(playerPos);
+            DayNightController.Instance?.SetTimeOfDay(timeOfDay);
             WorldSpawner.Instance?.ReloadAllChunks();
         }
 
-        public bool IsBoarDefeated(int chunkIdx, int localSlot)
-        {
-            return _boarRegistry.IsDefeated(chunkIdx, localSlot);
-        }
+        // ===== PERMANENT CLEAR REGISTRIES (Boars, Trees, Rocks) =====
+        public bool IsBoarDefeated(int chunkIdx, int localSlot) => _boarRegistry.IsDefeated(chunkIdx, localSlot);
 
         public bool MarkBoarDefeated(int chunkIdx, int localSlot, int chunkBoarTotal)
         {
             if (_boarRegistry.MarkDefeated(chunkIdx, localSlot, chunkBoarTotal))
             {
+                _exploredClearedChunks.Add(chunkIdx);
                 _boarsDirty = true;
                 MarkDirty();
                 return true;
@@ -332,6 +414,39 @@ namespace Incremental.Core
             return false;
         }
 
+        public bool IsNodeCleared(TargetKind kind, int chunkIdx, int localSlot) => kind switch
+        {
+            TargetKind.Tree => _treeRegistry.IsDefeated(chunkIdx, localSlot),
+            TargetKind.Stone => _rockRegistry.IsDefeated(chunkIdx, localSlot),
+            _ => _boarRegistry.IsDefeated(chunkIdx, localSlot)
+        };
+
+        public bool MarkNodeCleared(TargetKind kind, int chunkIdx, int localSlot, int chunkTotal)
+        {
+            if (kind == TargetKind.Tree)
+            {
+                if (_treeRegistry.MarkDefeated(chunkIdx, localSlot, chunkTotal))
+                {
+                    _exploredClearedChunks.Add(chunkIdx);
+                    _treesDirty = true;
+                    MarkDirty();
+                    return true;
+                }
+            }
+            else if (kind == TargetKind.Stone)
+            {
+                if (_rockRegistry.MarkDefeated(chunkIdx, localSlot, chunkTotal))
+                {
+                    _exploredClearedChunks.Add(chunkIdx);
+                    _rocksDirty = true;
+                    MarkDirty();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // ===== RESOURCES & XP =====
         public double GetResource(ResourceType type) => type switch
         {
             ResourceType.Meat => _data.meat,
@@ -357,12 +472,10 @@ namespace Incremental.Core
             GameEvents.RaiseResourceGathered(type, amount);
         }
 
-        public bool CanAfford(ResourceCost cost)
-        {
-            return _data.meat + 0.001 >= cost.Meat &&
-                   _data.wood + 0.001 >= cost.Wood &&
-                   _data.stone + 0.001 >= cost.Stone;
-        }
+        public bool CanAfford(ResourceCost cost) =>
+            _data.meat + 0.001 >= cost.Meat &&
+            _data.wood + 0.001 >= cost.Wood &&
+            _data.stone + 0.001 >= cost.Stone;
 
         public bool Spend(ResourceCost cost)
         {
@@ -405,8 +518,11 @@ namespace Incremental.Core
 
             MarkDirty();
             GameEvents.RaiseXpChanged(_data.xp, XpToNextLevel, _data.level);
-            if (leveled && IsSessionActive)
-                SaveNow();
+            if (leveled)
+            {
+                GameEvents.RaiseAbilityChanged(string.Empty);
+                if (IsSessionActive) SaveNow();
+            }
         }
 
         public void RecordKillOrGather(TargetKind kind, bool isGolden = false)
@@ -427,21 +543,17 @@ namespace Incremental.Core
             MarkDirty();
         }
 
-        public int GetCharacterUpgradeRank(string id)
-        {
-            return _charRanks.TryGetValue(id, out int rank) ? rank : 0;
-        }
+        // ===== CHARACTER & MULTI-RANK CAMP UPGRADES =====
+        public int GetCharacterUpgradeRank(string id) =>
+            _charRanks.TryGetValue(id, out int rank) ? rank : 0;
 
         public bool TryBuyCharacterUpgrade(string id)
         {
             var def = UpgradeCatalog.GetCharacterUpgrade(id);
             if (def == null) return false;
-
             int rank = GetCharacterUpgradeRank(id);
             if (rank >= def.MaxRank) return false;
-
-            var cost = def.GetCostForRank(rank);
-            if (!Spend(cost)) return false;
+            if (!Spend(def.GetCostForRank(rank))) return false;
 
             _charRanks[id] = rank + 1;
             MarkDirty();
@@ -450,54 +562,246 @@ namespace Incremental.Core
             return true;
         }
 
-        public bool IsCampUpgradeUnlocked(string id)
-        {
-            return !string.IsNullOrEmpty(id) && _campUnlocked.Contains(id);
-        }
+        public int GetCampUpgradeRank(string id) =>
+            !string.IsNullOrEmpty(id) && _campRanks.TryGetValue(id, out int r) ? r : 0;
+
+        public bool IsCampUpgradeUnlocked(string id) => GetCampUpgradeRank(id) > 0;
 
         public bool TryBuyCampUpgrade(string id)
         {
             var def = UpgradeCatalog.GetCampUpgrade(id);
-            if (def == null || IsCampUpgradeUnlocked(id)) return false;
-            if (!string.IsNullOrEmpty(def.PrerequisiteId) && !IsCampUpgradeUnlocked(def.PrerequisiteId))
+            if (def == null) return false;
+            int rank = GetCampUpgradeRank(id);
+            if (rank >= def.MaxRank) return false;
+            if (!string.IsNullOrEmpty(def.PrerequisiteId) && GetCampUpgradeRank(def.PrerequisiteId) < def.PrerequisiteRank)
                 return false;
-            if (!Spend(def.Cost)) return false;
+            if (!Spend(def.GetCostForRank(rank))) return false;
 
-            _campUnlocked.Add(id);
+            _campRanks[id] = rank + 1;
             MarkDirty();
             GameEvents.RaiseCampUpgraded(id);
             if (IsSessionActive) SaveNow();
             return true;
         }
 
-        public bool IsGearCrafted(string id)
+        // ===== 4-CLASS ABILITY TALENT TREES =====
+        public int GetAbilityRank(string abilityId) =>
+            !string.IsNullOrEmpty(abilityId) && _abilityRanks.TryGetValue(abilityId, out int r) ? r : 0;
+
+        public int GetTreePointsSpent(AbilityClassId tree)
         {
-            return !string.IsNullOrEmpty(id) && _craftedGear.Contains(id);
+            int pts = 0;
+            foreach (var ab in AbilityCatalog.AllAbilities)
+                if (ab.Tree == tree) pts += GetAbilityRank(ab.Id);
+            return pts;
+        }
+
+        public bool CanUpgradeAbility(string abilityId)
+        {
+            var def = AbilityCatalog.GetAbility(abilityId);
+            if (def == null) return false;
+            if (UnspentAbilityPoints <= 0) return false;
+            int rank = GetAbilityRank(abilityId);
+            if (rank >= def.MaxRank) return false;
+            return GetTreePointsSpent(def.Tree) >= def.RequiredTreePts;
+        }
+
+        public bool TryBuyAbility(string abilityId)
+        {
+            if (!CanUpgradeAbility(abilityId)) return false;
+            _abilityRanks[abilityId] = GetAbilityRank(abilityId) + 1;
+            MarkDirty();
+            GameEvents.RaiseAbilityChanged(abilityId);
+            GameEvents.RaiseCharacterUpgraded(abilityId);
+            if (IsSessionActive) SaveNow();
+            return true;
+        }
+
+        public void RespecAllAbilities()
+        {
+            if (_abilityRanks.Count == 0) return;
+            _abilityRanks.Clear();
+            MarkDirty();
+            GameEvents.RaiseAbilityChanged(string.Empty);
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+            if (IsSessionActive) SaveNow();
+        }
+
+        // ===== 9-SLOT RPG PAPERDOLL EQUIPMENT & CRAFTING =====
+        public bool IsGearCrafted(string id) =>
+            !string.IsNullOrEmpty(id) && _craftedGear.Contains(id);
+
+        public string GetEquippedGearIdInSlot(string slotKey) =>
+            _equippedSlots.TryGetValue(slotKey, out string id) ? id : string.Empty;
+
+        public bool IsGearEquippedAnywhere(string gearId)
+        {
+            if (string.IsNullOrEmpty(gearId)) return false;
+            foreach (var kv in _equippedSlots)
+                if (kv.Value == gearId) return true;
+            return false;
+        }
+
+        public List<GearDef> GetAllEquippedGear()
+        {
+            var list = new List<GearDef>(9);
+            foreach (var kv in _equippedSlots)
+            {
+                var def = GearCatalog.GetGear(kv.Value);
+                if (def != null) list.Add(def);
+            }
+            return list;
         }
 
         public bool TryCraftGear(string id)
         {
             var def = GearCatalog.GetGear(id);
             if (def == null || IsGearCrafted(id)) return false;
-            if (!IsCampUpgradeUnlocked(UpgradeCatalog.CampWorkTable)) return false;
+
+            string stationUpgradeId = def.Station switch
+            {
+                CraftingStationKind.WorkTable => UpgradeCatalog.CampWorkTable,
+                CraftingStationKind.WeaponSmithy => UpgradeCatalog.CampWeaponSmithy,
+                CraftingStationKind.ArmorForge => UpgradeCatalog.CampArmorForge,
+                _ => UpgradeCatalog.CampJewelerBench
+            };
+            if (GetCampUpgradeRank(stationUpgradeId) < def.RequiredStationRank) return false;
+            if (!string.IsNullOrEmpty(def.PrerequisiteGearId) && !IsGearCrafted(def.PrerequisiteGearId)) return false;
             if (!Spend(def.CraftCost)) return false;
 
             _craftedGear.Add(id);
             EquipGear(id);
             MarkDirty();
             GameEvents.RaiseItemCrafted(id);
+            GameEvents.RaiseEquipmentChanged();
             if (IsSessionActive) SaveNow();
             return true;
         }
 
         public void EquipGear(string id)
         {
-            if (!string.IsNullOrEmpty(id) && !_craftedGear.Contains(id))
+            if (string.IsNullOrEmpty(id))
+            {
+                _data.equippedGearId = string.Empty;
+                MarkDirty();
+                GameEvents.RaiseToolEquipped(string.Empty);
                 return;
+            }
+            if (!_craftedGear.Contains(id)) return;
+            var def = GearCatalog.GetGear(id);
+            if (def == null) return;
 
-            _data.equippedGearId = id ?? string.Empty;
+            string slotKey = ResolveSlotKey(def);
+            if (def.Slot == GearSlot.Ring)
+            {
+                // If Ring1 already holds another ring and Ring2 is free, equip into Ring2!
+                string r1 = GetEquippedGearIdInSlot(SlotRing1);
+                string r2 = GetEquippedGearIdInSlot(SlotRing2);
+                if (!string.IsNullOrEmpty(r1) && r1 != id && string.IsNullOrEmpty(r2))
+                    slotKey = SlotRing2;
+                else if (r2 == id)
+                    slotKey = SlotRing2;
+                else
+                    slotKey = SlotRing1;
+            }
+
+            // Prevent equipping the exact same ring in both slots
+            if (def.Slot == GearSlot.Ring)
+            {
+                if (slotKey == SlotRing1 && GetEquippedGearIdInSlot(SlotRing2) == id) _equippedSlots.Remove(SlotRing2);
+                if (slotKey == SlotRing2 && GetEquippedGearIdInSlot(SlotRing1) == id) _equippedSlots.Remove(SlotRing1);
+            }
+
+            _equippedSlots[slotKey] = id;
+
+            // Update active in-hand visual for weapons/tools
+            if (def.Slot == GearSlot.Weapon || def.Slot == GearSlot.WoodTool || def.Slot == GearSlot.MiningTool)
+            {
+                _data.equippedGearId = id;
+                GameEvents.RaiseToolEquipped(id);
+            }
+
             MarkDirty();
-            GameEvents.RaiseToolEquipped(_data.equippedGearId);
+            GameEvents.RaiseEquipmentChanged();
+            GameEvents.RaiseCharacterUpgraded(id);
+        }
+
+        public void UnequipSlot(string slotKey)
+        {
+            if (!_equippedSlots.ContainsKey(slotKey)) return;
+            string removed = _equippedSlots[slotKey];
+            _equippedSlots.Remove(slotKey);
+            if (_data.equippedGearId == removed)
+            {
+                _data.equippedGearId = string.Empty;
+                GameEvents.RaiseToolEquipped(string.Empty);
+            }
+            MarkDirty();
+            GameEvents.RaiseEquipmentChanged();
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+        }
+
+        private void AutoEquipIntoEmptySlot(string gearId)
+        {
+            var def = GearCatalog.GetGear(gearId);
+            if (def == null) return;
+            string slotKey = ResolveSlotKey(def);
+            if (!_equippedSlots.ContainsKey(slotKey))
+                _equippedSlots[slotKey] = gearId;
+        }
+
+        public static string ResolveSlotKey(GearDef def) => def.Slot switch
+        {
+            GearSlot.Weapon => SlotWeapon,
+            GearSlot.WoodTool => SlotWoodTool,
+            GearSlot.MiningTool => SlotMiningTool,
+            GearSlot.Head => SlotHead,
+            GearSlot.Chest => SlotChest,
+            GearSlot.Legs => SlotLegs,
+            GearSlot.Backpack => SlotBackpack,
+            GearSlot.Ring => SlotRing1,
+            _ => SlotNecklace
+        };
+
+        // ===== DEV TOOLS TESTING HELPERS =====
+        public void DevSetLevel(int targetLevel)
+        {
+            targetLevel = Mathf.Clamp(targetLevel, 1, 200);
+            int prev = _data.level;
+            _data.level = targetLevel;
+            _data.xp = 0;
+            MarkDirty();
+            GameEvents.RaiseXpChanged(_data.xp, XpToNextLevel, _data.level);
+            if (targetLevel > prev) GameEvents.RaiseLevelUp(_data.level);
+            GameEvents.RaiseAbilityChanged(string.Empty);
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+        }
+
+        public void DevAddAbilityPoints(int bonus)
+        {
+            DevBonusAbilityPoints = Math.Max(0, DevBonusAbilityPoints + bonus);
+            GameEvents.RaiseAbilityChanged(string.Empty);
+        }
+
+        public void DevUnlockAllCampMax()
+        {
+            foreach (var up in UpgradeCatalog.CampUpgrades)
+                _campRanks[up.Id] = up.MaxRank;
+            MarkDirty();
+            GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampWorkTable);
+            GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampWeaponSmithy);
+            GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampArmorForge);
+            GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampJewelerBench);
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+        }
+
+        public void DevCraftAllGear()
+        {
+            foreach (var g in GearCatalog.AllGear)
+                _craftedGear.Add(g.Id);
+            MarkDirty();
+            GameEvents.RaiseEquipmentChanged();
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
         }
 
         public void BroadcastAll()
@@ -512,10 +816,8 @@ namespace Incremental.Core
 
         public void ResetProgress()
         {
-            if (IsSessionActive)
-                StartNewGameInSlot(ActiveSlot);
-            else
-                StartNewGameInSlot(1);
+            if (IsSessionActive) StartNewGameInSlot(ActiveSlot);
+            else StartNewGameInSlot(1);
         }
 
         public void SaveNow()
@@ -538,31 +840,51 @@ namespace Incremental.Core
                 _data.hasSavedPlayerPos = true;
             }
 
-            var dn = FindAnyObjectByType<DayNightController>();
-            if (dn != null)
-                _data.timeOfDay = dn.TimeOfDay;
+            if (DayNightController.Instance != null)
+                _data.timeOfDay = DayNightController.Instance.TimeOfDay;
 
             _data.characterUpgradeRanks.Clear();
             foreach (var kv in _charRanks)
                 _data.characterUpgradeRanks.Add(new StringIntPair { key = kv.Key, value = kv.Value });
 
+            _data.campUpgradeRanks.Clear();
             _data.unlockedCampUpgrades.Clear();
-            foreach (var id in _campUnlocked)
-                _data.unlockedCampUpgrades.Add(id);
+            foreach (var kv in _campRanks)
+            {
+                if (kv.Value <= 0) continue;
+                _data.campUpgradeRanks.Add(new StringIntPair { key = kv.Key, value = kv.Value });
+                _data.unlockedCampUpgrades.Add(kv.Key);
+            }
+
+            _data.abilityRanks.Clear();
+            foreach (var kv in _abilityRanks)
+                if (kv.Value > 0) _data.abilityRanks.Add(new StringIntPair { key = kv.Key, value = kv.Value });
 
             _data.craftedGearIds.Clear();
             foreach (var id in _craftedGear)
                 _data.craftedGearIds.Add(id);
 
+            _data.equippedSlots.Clear();
+            foreach (var kv in _equippedSlots)
+                _data.equippedSlots.Add(new StringStringPair { key = kv.Key, value = kv.Value });
+
             try
             {
-                string json = JsonUtility.ToJson(_data, true);
-                File.WriteAllText(GetSlotJsonPath(ActiveSlot), json);
-
+                File.WriteAllText(GetSlotJsonPath(ActiveSlot), JsonUtility.ToJson(_data, true));
                 if (_boarsDirty || !File.Exists(GetSlotBoarsPath(ActiveSlot)))
                 {
                     _boarRegistry.SaveToFile(GetSlotBoarsPath(ActiveSlot));
                     _boarsDirty = false;
+                }
+                if (_treesDirty || !File.Exists(GetSlotTreesPath(ActiveSlot)))
+                {
+                    _treeRegistry.SaveToFile(GetSlotTreesPath(ActiveSlot));
+                    _treesDirty = false;
+                }
+                if (_rocksDirty || !File.Exists(GetSlotRocksPath(ActiveSlot)))
+                {
+                    _rockRegistry.SaveToFile(GetSlotRocksPath(ActiveSlot));
+                    _rocksDirty = false;
                 }
             }
             catch (Exception ex)

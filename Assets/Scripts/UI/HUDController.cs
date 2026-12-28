@@ -10,9 +10,12 @@ using UnityEngine.UIElements;
 namespace Incremental.UI
 {
     /// <summary>
-    /// Drives the main UI Toolkit HUD via Unity 6000.7 PanelRenderer:
-    /// Stored Chest resources, unified IN HANDS carry pill, finite BOARS REMAINING tracker,
-    /// Stamina bar + campfire glow, animated XP bar, gear hotbar, [E] prompt, and floating popups.
+    /// Drives the Style #10 Ultra-Minimal Edge Rail HUD via Unity 6000.7 PanelRenderer:
+    /// - Floating resource icons & counters
+    /// - Zero-chrome scrolling Compass with live ★ Starter Camp beacon & distance
+    /// - Finite 65,340,285 Boars countdown
+    /// - Stamina bar, unspent Ability Points badge, paperdoll tool hotbar, and [H] Camp Recall chip
+    /// - Unified IN HANDS carry indicator, contextual [E] prompt, and full-width bottom XP rail.
     /// </summary>
     [RequireComponent(typeof(PanelRenderer))]
     public sealed class HUDController : MonoBehaviour
@@ -38,6 +41,13 @@ namespace Incremental.UI
         private Label _valBoars;
         private Label _valBoarsPct;
 
+        // Compass elements
+        private readonly (Label lbl, float deg)[] _compassMarks = new (Label, float)[8];
+        private Label _cmpCampPin;
+        private Label _cmpCampMeta;
+        private const float CompassWidthPx = 340f;
+        private const float CompassFovDeg = 160f;
+
         private VisualElement _interactPrompt;
         private Label _interactText;
 
@@ -46,6 +56,7 @@ namespace Incremental.UI
         private Label _staminaStatus;
 
         private Label _levelLabel;
+        private Label _apBadge;
         private Label _xpValue;
         private VisualElement _xpFill;
 
@@ -56,6 +67,9 @@ namespace Incremental.UI
         private Label _slotAxeName;
         private Label _slotPickaxeName;
         private Label _slotClubName;
+
+        private VisualElement _recallChip;
+        private Label _recallLabel;
 
         private VisualElement _carryPill;
         private Label _carryTitle;
@@ -100,11 +114,15 @@ namespace Incremental.UI
             GameEvents.OnInteractPromptChanged += HandleInteractPrompt;
             GameEvents.OnToolEquipped += HandleToolChanged;
             GameEvents.OnItemCrafted += HandleToolChanged;
+            GameEvents.OnEquipmentChanged += HandleEquipmentOrCampChanged;
+            GameEvents.OnCampUpgraded += HandleToolChanged;
+            GameEvents.OnAbilityChanged += HandleToolChanged;
             GameEvents.OnBoarPopulationChanged += HandleBoarPopulationChanged;
             GameEvents.OnMenuStateChanged += HandleMenuStateChanged;
             GameEvents.OnFloatingTextRequested += SpawnFloatingText;
             GameEvents.OnCarryChanged += HandleCarryChanged;
             GameEvents.OnProcessorChanged += HandleProcessorChanged;
+            GameEvents.OnSettingsChanged += SyncSettingsVisibility;
         }
 
         private void OnDisable()
@@ -120,11 +138,15 @@ namespace Incremental.UI
             GameEvents.OnInteractPromptChanged -= HandleInteractPrompt;
             GameEvents.OnToolEquipped -= HandleToolChanged;
             GameEvents.OnItemCrafted -= HandleToolChanged;
+            GameEvents.OnEquipmentChanged -= HandleEquipmentOrCampChanged;
+            GameEvents.OnCampUpgraded -= HandleToolChanged;
+            GameEvents.OnAbilityChanged -= HandleToolChanged;
             GameEvents.OnBoarPopulationChanged -= HandleBoarPopulationChanged;
             GameEvents.OnMenuStateChanged -= HandleMenuStateChanged;
             GameEvents.OnFloatingTextRequested -= SpawnFloatingText;
             GameEvents.OnCarryChanged -= HandleCarryChanged;
             GameEvents.OnProcessorChanged -= HandleProcessorChanged;
+            GameEvents.OnSettingsChanged -= SyncSettingsVisibility;
         }
 
         private void OnUIReload(PanelRenderer renderer, VisualElement rootElement, int version)
@@ -152,6 +174,17 @@ namespace Incremental.UI
             _valBoars = Root.Q<Label>("val-boars");
             _valBoarsPct = Root.Q<Label>("val-boars-pct");
 
+            _compassMarks[0] = (Root.Q<Label>("cmp-n"), 0f);
+            _compassMarks[1] = (Root.Q<Label>("cmp-ne"), 45f);
+            _compassMarks[2] = (Root.Q<Label>("cmp-e"), 90f);
+            _compassMarks[3] = (Root.Q<Label>("cmp-se"), 135f);
+            _compassMarks[4] = (Root.Q<Label>("cmp-s"), 180f);
+            _compassMarks[5] = (Root.Q<Label>("cmp-sw"), 225f);
+            _compassMarks[6] = (Root.Q<Label>("cmp-w"), 270f);
+            _compassMarks[7] = (Root.Q<Label>("cmp-nw"), 315f);
+            _cmpCampPin = Root.Q<Label>("cmp-camp-pin");
+            _cmpCampMeta = Root.Q<Label>("cmp-camp-meta");
+
             _interactPrompt = Root.Q<VisualElement>("interact-prompt");
             _interactText = Root.Q<Label>("interact-text");
 
@@ -160,6 +193,7 @@ namespace Incremental.UI
             _staminaStatus = Root.Q<Label>("stamina-status");
 
             _levelLabel = Root.Q<Label>("level-label");
+            _apBadge = Root.Q<Label>("ap-badge");
             _xpValue = Root.Q<Label>("xp-value");
             _xpFill = Root.Q<VisualElement>("xp-fill");
 
@@ -171,6 +205,9 @@ namespace Incremental.UI
             _slotPickaxeName = Root.Q<Label>("slot-pickaxe-name");
             _slotClubName = Root.Q<Label>("slot-club-name");
 
+            _recallChip = Root.Q<VisualElement>("recall-chip");
+            _recallLabel = Root.Q<Label>("recall-label");
+
             _carryPill = Root.Q<VisualElement>("carry-pill");
             _carryTitle = Root.Q<Label>("carry-title");
             _carryHint = Root.Q<Label>("carry-hint");
@@ -181,6 +218,14 @@ namespace Incremental.UI
             _activePopups.Clear();
             RefreshFromState();
             SyncMenuVisibility();
+            SyncSettingsVisibility();
+        }
+
+        private void SyncSettingsVisibility()
+        {
+            var cmp = Root?.Q<VisualElement>("compass-wrap");
+            if (cmp != null)
+                cmp.EnableInClassList("hidden", !GameSettings.ShowCompass);
         }
 
         private void Update()
@@ -196,7 +241,96 @@ namespace Incremental.UI
             if (_staminaFill != null)
                 _staminaFill.style.width = Length.Percent(_displayedStaminaRatio * 100f);
 
+            UpdateCompass();
+            UpdateRecallChip();
             UpdateFloatingPopups(dt);
+        }
+
+        private void UpdateCompass()
+        {
+            if (_cam == null) _cam = Camera.main;
+            float camYaw = _cam != null ? _cam.transform.eulerAngles.y : 0f;
+            float halfW = CompassWidthPx * 0.5f;
+            float halfFov = CompassFovDeg * 0.5f;
+
+            for (int i = 0; i < _compassMarks.Length; i++)
+            {
+                var lbl = _compassMarks[i].lbl;
+                if (lbl == null) continue;
+                float delta = Mathf.DeltaAngle(camYaw, _compassMarks[i].deg);
+                if (Mathf.Abs(delta) > halfFov + 10f)
+                {
+                    lbl.style.display = DisplayStyle.None;
+                }
+                else
+                {
+                    lbl.style.display = DisplayStyle.Flex;
+                    float px = halfW + (delta / halfFov) * halfW;
+                    lbl.style.left = px;
+                }
+            }
+
+            Vector3 pPos = WorldSpawner.PlayerTransform != null ? WorldSpawner.PlayerTransform.position : Vector3.zero;
+            Vector2 toCamp = new Vector2(-pPos.x, -pPos.z);
+            float dist = toCamp.magnitude;
+
+            if (_cmpCampPin != null)
+            {
+                if (dist < 10f)
+                {
+                    _cmpCampPin.style.display = DisplayStyle.None;
+                }
+                else
+                {
+                    _cmpCampPin.style.display = DisplayStyle.Flex;
+                    float campDeg = Mathf.Atan2(toCamp.x, toCamp.y) * Mathf.Rad2Deg;
+                    float delta = Mathf.DeltaAngle(camYaw, campDeg);
+                    float clamped = Mathf.Clamp(delta, -halfFov + 8f, halfFov - 8f);
+                    float px = halfW + (clamped / halfFov) * halfW;
+                    _cmpCampPin.style.left = px;
+                    _cmpCampPin.text = delta < -halfFov + 8f ? "◄★" : (delta > halfFov - 8f ? "★►" : "★");
+                }
+            }
+
+            if (_cmpCampMeta != null)
+            {
+                if (dist < 16f)
+                {
+                    _cmpCampMeta.text = "STARTER CAMP";
+                }
+                else
+                {
+                    float campDeg = Mathf.Atan2(toCamp.x, toCamp.y) * Mathf.Rad2Deg;
+                    string bearing = DegreesToCardinal(campDeg);
+                    string distStr = dist >= 1000f ? $"{dist / 1000f:0.00}km" : $"{Mathf.RoundToInt(dist)}m";
+                    _cmpCampMeta.text = $"★ CAMP {distStr} {bearing}";
+                }
+            }
+        }
+
+        private void UpdateRecallChip()
+        {
+            if (_recallChip == null || _recallLabel == null) return;
+            var state = GameState.Instance;
+            bool unlocked = StatCalculator.HasCampRecallUnlocked(state);
+            _recallChip.EnableInClassList("hidden", !unlocked);
+            if (!unlocked) return;
+
+            float cd = PlayerCombatGatherer.Instance != null ? PlayerCombatGatherer.Instance.RecallCooldownRemaining : 0f;
+            bool onCd = cd > 0.1f;
+            _recallChip.EnableInClassList("recall-cooldown", onCd);
+            _recallLabel.text = onCd ? $"{Mathf.CeilToInt(cd)}s" : "Recall";
+        }
+
+        public static string DegreesToCardinal(float deg)
+        {
+            float d = Mathf.Repeat(deg, 360f);
+            int idx = Mathf.RoundToInt(d / 45f) % 8;
+            return idx switch
+            {
+                0 => "N", 1 => "NE", 2 => "E", 3 => "SE",
+                4 => "S", 5 => "SW", 6 => "W", _ => "NW"
+            };
         }
 
         public void RefreshFromState()
@@ -210,6 +344,7 @@ namespace Incremental.UI
 
                 HandleXpChanged(state.Xp, state.XpToNextLevel, state.Level);
                 RefreshHotbar(state);
+                RefreshAbilityPointBadge(state);
             }
 
             if (WorldSpawner.Instance != null)
@@ -233,6 +368,14 @@ namespace Incremental.UI
             }
         }
 
+        private void RefreshAbilityPointBadge(GameState state)
+        {
+            if (_apBadge == null || state == null) return;
+            int ap = state.UnspentAbilityPoints;
+            _apBadge.EnableInClassList("hidden", ap <= 0);
+            if (ap > 0) _apBadge.text = $"+{ap} AP [U]";
+        }
+
         private void HandleCarryChanged(CarrySummary summary)
         {
             if (_carryPill != null)
@@ -247,18 +390,21 @@ namespace Incremental.UI
                 if (summary.Meat > 0) parts.Add($"{summary.Meat} Meat");
                 if (summary.Wood > 0) parts.Add($"{summary.Wood} Wood");
                 if (summary.Stone > 0) parts.Add($"{summary.Stone} Stone");
-                _carryTitle.text = $"HANDS {summary.Total}/{summary.MaxCapacity} ({string.Join(" · ", parts)})";
+                string container = GameState.Instance != null && GameState.Instance.HasEquippedBackpack ? "PACK" : "HANDS";
+                _carryTitle.text = $"{container} {summary.Total}/{summary.MaxCapacity} ({string.Join(" · ", parts)})";
             }
 
             if (_carryHint != null)
             {
+                bool bulk = StatCalculator.HasBulkDepositUnlocked(GameState.Instance);
                 int storable = summary.Meat + summary.Wood + summary.Stone;
+                string dumpVerb = bulk ? "Dump ALL" : "Toss";
                 if (storable > 0 && summary.Boars > 0)
-                    _carryHint.text = "· [E]/[Q] Toss";
+                    _carryHint.text = $"· [E]/[Q] {dumpVerb}";
                 else if (storable > 0)
-                    _carryHint.text = "· Toss in Chest [E]/[Q]";
+                    _carryHint.text = $"· {dumpVerb} in Chest [E]/[Q]";
                 else
-                    _carryHint.text = "· Toss in Processor [E]/[Q]";
+                    _carryHint.text = $"· {dumpVerb} in Processor [E]/[Q]";
             }
         }
 
@@ -319,12 +465,14 @@ namespace Incremental.UI
             if (_levelLabel != null) _levelLabel.text = $"LV {level}";
             if (_xpValue != null) _xpValue.text = $"{BigNum.Format(currentXp)} / {BigNum.Format(xpToNext)} XP";
             _targetXpRatio = xpToNext > 0.0 ? Mathf.Clamp01((float)(currentXp / xpToNext)) : 0f;
+            RefreshAbilityPointBadge(GameState.Instance);
         }
 
         private void HandleLevelUp(int newLevel)
         {
             if (Root == null) return;
             _displayedXpRatio = 0f;
+            RefreshAbilityPointBadge(GameState.Instance);
             if (_levelUpRoutine != null)
                 StopCoroutine(_levelUpRoutine);
             _levelUpRoutine = StartCoroutine(LevelUpMomentRoutine(newLevel));
@@ -365,10 +513,14 @@ namespace Incremental.UI
             _interactPrompt.EnableInClassList("hidden", !show);
         }
 
-        private void HandleToolChanged(string _)
+        private void HandleToolChanged(string _) => HandleEquipmentOrCampChanged();
+
+        private void HandleEquipmentOrCampChanged()
         {
-            if (GameState.Instance != null)
-                RefreshHotbar(GameState.Instance);
+            var state = GameState.Instance;
+            if (state == null) return;
+            RefreshHotbar(state);
+            RefreshAbilityPointBadge(state);
         }
 
         private void HandleMenuStateChanged(ActiveMenu menu)
@@ -383,37 +535,47 @@ namespace Incremental.UI
                 _hudRoot.EnableInClassList("hidden", _currentMenu == ActiveMenu.Title);
             if (_crosshair != null)
                 _crosshair.EnableInClassList("hidden", _currentMenu != ActiveMenu.None);
+            if (_levelupBanner != null && _currentMenu != ActiveMenu.None)
+                _levelupBanner.AddToClassList("hidden");
         }
 
         private void RefreshHotbar(GameState state)
         {
             string eq = state.EquippedGearId;
-            bool hasAxe = state.IsGearCrafted(GearCatalog.StoneAxe);
-            bool hasPick = state.IsGearCrafted(GearCatalog.StonePickaxe);
-            bool hasClub = state.IsGearCrafted(GearCatalog.BoarBoneClub);
+            string woodId = state.GetEquippedGearIdInSlot(GameState.SlotWoodTool);
+            string mineId = state.GetEquippedGearIdInSlot(GameState.SlotMiningTool);
+            string weapId = state.GetEquippedGearIdInSlot(GameState.SlotWeapon);
 
             if (_slotFists != null) _slotFists.EnableInClassList("slot-active", string.IsNullOrEmpty(eq));
 
             if (_slotAxe != null)
             {
-                _slotAxe.EnableInClassList("slot-locked", !hasAxe);
-                _slotAxe.EnableInClassList("slot-active", eq == GearCatalog.StoneAxe);
+                bool has = !string.IsNullOrEmpty(woodId);
+                _slotAxe.EnableInClassList("slot-locked", !has);
+                _slotAxe.EnableInClassList("slot-active", has && eq == woodId);
+                if (_slotAxeName != null && has)
+                    _slotAxeName.text = woodId == GearCatalog.StormwoodWaraxe ? "Waraxe"
+                        : (woodId == GearCatalog.IronwoodHatchet ? "Cleaver" : "Hatchet");
             }
-            if (_slotAxeName != null) _slotAxeName.text = hasAxe ? "Stone Axe" : "Locked";
 
             if (_slotPickaxe != null)
             {
-                _slotPickaxe.EnableInClassList("slot-locked", !hasPick);
-                _slotPickaxe.EnableInClassList("slot-active", eq == GearCatalog.StonePickaxe);
+                bool has = !string.IsNullOrEmpty(mineId);
+                _slotPickaxe.EnableInClassList("slot-locked", !has);
+                _slotPickaxe.EnableInClassList("slot-active", has && eq == mineId);
+                if (_slotPickaxeName != null && has)
+                    _slotPickaxeName.text = mineId == GearCatalog.SteelPickaxe ? "Stormpick" : "Pickaxe";
             }
-            if (_slotPickaxeName != null) _slotPickaxeName.text = hasPick ? "Pickaxe" : "Locked";
 
             if (_slotClub != null)
             {
-                _slotClub.EnableInClassList("slot-locked", !hasClub);
-                _slotClub.EnableInClassList("slot-active", eq == GearCatalog.BoarBoneClub);
+                bool has = !string.IsNullOrEmpty(weapId);
+                _slotClub.EnableInClassList("slot-locked", !has);
+                _slotClub.EnableInClassList("slot-active", has && eq == weapId);
+                if (_slotClubName != null && has)
+                    _slotClubName.text = weapId == GearCatalog.BladeOfBoars ? "Boar Blade"
+                        : (weapId == GearCatalog.StormguardMace ? "War Mace" : "Boar Club");
             }
-            if (_slotClubName != null) _slotClubName.text = hasClub ? "Bone Club" : "Locked";
         }
 
         private void PopPill(VisualElement pill)
@@ -425,7 +587,7 @@ namespace Incremental.UI
 
         private void SpawnFloatingText(FloatingTextRequest req)
         {
-            if (_floatingLayer == null) return;
+            if (_floatingLayer == null || !GameSettings.ShowFloatingNumbers) return;
 
             var lbl = new Label(req.Text);
             lbl.pickingMode = PickingMode.Ignore;

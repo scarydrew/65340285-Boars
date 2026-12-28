@@ -1,32 +1,28 @@
 :root {
-    --bg-panel: rgba(28, 22, 18, 0.92);
-    --bg-panel-solid: #1E1813;
-    --bg-card: #2A211A;
-    --bg-card-hover: #362B22;
-    --bg-backdrop: rgba(12, 10, 8, 0.64);
+    /* Classic Azeroth / Elwynn RPG UI Tokens (Beveled Stone, Antique Gold & Item Rarity) */
+    --bg-panel: rgba(20, 17, 14, 0.96);
+    --bg-card: rgba(34, 28, 22, 0.94);
+    --bg-card-hover: rgba(52, 42, 31, 0.98);
+    --bg-slot: rgba(15, 13, 11, 0.92);
+    --border-wood: #8B6B38;
+    --border-gold: #D4AF37;
+    --border-subtle: rgba(212, 175, 55, 0.28);
 
-    --border-wood: #6B5038;
-    --border-gold: #D9A73E;
-    --border-subtle: rgba(223, 211, 184, 0.22);
+    --text-primary: #F7EEDB;
+    --text-secondary: #C4B497;
+    --text-muted: #8E7F68;
 
-    --text-primary: #F7EFE0;
-    --text-secondary: #C8BBA6;
-    --text-muted: #8E816F;
+    --accent-gold: #FFD100;
+    --accent-ember: #FF9436;
+    --accent-green: #43B85A;
+    --accent-red: #C9382E;
+    --accent-crimson-btn: #7A1A16;
+    --accent-crimson-hover: #9E231D;
 
-    --accent-gold: #F5C542;
-    --accent-ember: #FF8738;
-    --accent-meat: #E06358;
-    --accent-wood: #C98B52;
-    --accent-stone: #B2BDC7;
-    --accent-stamina: #58C46A;
-    --accent-stamina-low: #E05347;
-
-    --btn-buy: #3D7A47;
-    --btn-buy-hover: #4C9458;
-    --btn-buy-active: #2F6038;
-    --btn-disabled: #3D352E;
-
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
+    /* Iconic Classic RPG Item Quality Colors */
+    --rarity-common: #F2F2F2;
+    --rarity-uncommon: #1EFF00;
+    --rarity-rare: #2FA4FF;
+    --rarity-epic: #C76CFF;
+    --rarity-legendary: #FF8C1A;
 }

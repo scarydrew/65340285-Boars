@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Incremental.World
 {
     /// <summary>
-    /// Harvestable Respawning Stylized Ghibli Tree (80 HP -> drops physical Wood Logs)
-    /// or Stylized Ghibli Rock (80 HP -> drops physical Stone Chunks).
-    /// Wood & Stone must be manually picked up with [E] and tossed into the Camp Storage Chest!
+    /// Harvestable, PERMANENTLY CLEARABLE Stylized Oak Tree (drops physical Wood Logs)
+    /// or Stylized Rock (drops physical Stone Chunks).
+    /// Trees and Rocks NEVER respawn — clearing them carves a permanent open frontier around camp!
     /// </summary>
     public sealed class ResourceNode : HitTargetBase
     {
@@ -14,7 +14,7 @@ namespace Incremental.World
         public GameObject woodDropPrefab;
         public GameObject stoneDropPrefab;
 
-        protected override bool AllowRespawn => true;
+        protected override bool AllowRespawn => false;
 
         protected override void Awake()
         {
@@ -27,7 +27,7 @@ namespace Incremental.World
         {
             kind = nodeKind;
             maxHp = 80.0;
-            respawnSeconds = nodeKind == TargetKind.Tree ? 16f : 18f;
+            respawnSeconds = 0f;
             popupHeight = nodeKind == TargetKind.Tree ? 3.2f : 1.6f;
             CurrentHp = maxHp;
         }
@@ -38,9 +38,14 @@ namespace Incremental.World
             stoneDropPrefab = stonePrefab;
         }
 
+        protected override void OnPermanentlyDefeated()
+        {
+            if (SpawnRecordId >= 0)
+                WorldSpawner.Instance?.NotifyNodeCleared(kind, SpawnRecordId);
+        }
+
         protected override void SpawnDrops(ResourceType dropType, double dropCount)
         {
-            // Cap physical ground pieces per harvest at 3 so high-yield late-game nodes drop chunky bundles!
             int pieces = dropCount < 3.0 ? (int)System.Math.Max(1.0, System.Math.Round(dropCount)) : 3;
             double baseVal = System.Math.Floor(dropCount / pieces);
             double rem = dropCount - baseVal * pieces;

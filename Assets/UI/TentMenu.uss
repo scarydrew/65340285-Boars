@@ -14,9 +14,9 @@
     max-width: 1120px;
     height: 82%;
     max-height: 760px;
-    background-color: var(--bg-panel-solid);
+    background-color: rgba(15, 12, 9, 0.94);
     border-width: 3px;
-    border-color: var(--border-wood);
+    border-color: #C89B3C;
     border-radius: var(--radius-lg);
     padding: 24px 28px;
     flex-direction: column;
