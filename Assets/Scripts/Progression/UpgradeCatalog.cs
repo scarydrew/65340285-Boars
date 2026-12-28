@@ -95,8 +95,10 @@ namespace Incremental.Progression
         public const string CampArmorForge      = "camp_armor_forge";
         public const string CampJewelerBench    = "camp_jeweler_bench";
         public const string CampWovenPack       = "camp_woven_pack";
+        public const string CampLootMagnet      = "camp_loot_magnet";
         public const string CampBulkDump        = "camp_bulk_dump";
         public const string CampHearthstone     = "camp_hearthstone";
+        public const string CampBoarTracker     = "camp_boar_tracker";
         public const string CampRoastingSpit    = "camp_roasting_spit";
         public const string CampBoarLure        = "camp_boar_lure";
         public const string CampHaulersHarness  = "camp_haulers_harness";
@@ -234,7 +236,7 @@ namespace Incremental.Progression
             {
                 Id = CampArmorForge,
                 DisplayName = "Armor Smithy & Forge",
-                Description = "Build a roaring Stormwind-style anvil forge in camp to craft Helms, Chestplates, and Legplates.",
+                Description = "Build a roaring royal-forged anvil smithy in camp to craft Helms, Chestplates, and Legplates.",
                 BenefitText = "Lv 1: Builds Armor Forge · Lv 2–3: Chainmail & Lioncrest Plate · +15% Armor stats per extra rank",
                 MaxRank = 5,
                 BaseCost = new ResourceCost(meat: 14, wood: 18, stone: 22),
@@ -265,6 +267,17 @@ namespace Incremental.Progression
             },
             new CampUpgradeDef
             {
+                Id = CampLootMagnet,
+                DisplayName = "Magnetic Satchel Charm",
+                Description = "BREAKTHROUGH: Enchant your pack with a passive Auto-Collect Magnet that vacuums fallen boars, wood, and stone while you run (processor meat stays piled for manual scoop!).",
+                BenefitText = "Lv 1: 6.5m Passive Auto-Collect Magnet · Each extra rank: +2.5m Magnet Radius (up to 24m!)",
+                MaxRank = 8,
+                BaseCost = new ResourceCost(meat: 32, wood: 30, stone: 35),
+                CostScale = 2.10,
+                PrerequisiteId = CampWovenPack
+            },
+            new CampUpgradeDef
+            {
                 Id = CampBulkDump,
                 DisplayName = "Bulk Chute & Drop Hopper",
                 Description = "BREAKTHROUGH: Enables instant DEPOSIT ALL — one [E] press dumps every carried Boar into the Processor or all Meat/Wood/Stone into the Chest!",
@@ -278,12 +291,23 @@ namespace Incremental.Progression
             {
                 Id = CampHearthstone,
                 DisplayName = "Wayfarer's Hearthstone",
-                Description = "Bind your soul to the Starter Campfire! Press [H] anywhere in the 23 km frontier to teleport straight back to camp.",
+                Description = "Bind your soul to the Starter Campfire! Hold/press [H] anywhere in the 2.84 km frontier (2.5s cast) to teleport straight back to camp.",
                 BenefitText = "Lv 1: Unlocks [H] Camp Recall (120s CD) · Each extra rank: -10s Cooldown (down to 30s) + Full Stamina",
                 MaxRank = 10,
                 BaseCost = new ResourceCost(meat: 22, wood: 26, stone: 28),
                 CostScale = 2.15,
                 PrerequisiteId = CampWorkTable
+            },
+            new CampUpgradeDef
+            {
+                Id = CampBoarTracker,
+                DisplayName = "Hunter's Boar-Sense Horn",
+                Description = "Never hunt blindly for stray boars! Press [G] anywhere in the Frontier to fire a golden spirit wisp gliding 15m in the exact direction of the nearest remaining boar.",
+                BenefitText = "Lv 1: Unlocks [G] Guiding Wisp (180s CD) · Each extra rank: -20s Cooldown (down to 20s at Lv 9!)",
+                MaxRank = 9,
+                BaseCost = new ResourceCost(meat: 50, wood: 40, stone: 45),
+                CostScale = 2.05,
+                PrerequisiteId = CampHearthstone
             },
             new CampUpgradeDef
             {
@@ -299,8 +323,8 @@ namespace Incremental.Progression
             new CampUpgradeDef
             {
                 Id = CampBoarLure,
-                DisplayName = "Golden Boar Totem",
-                Description = "Upgradable forest totem that blesses wild boars into rare Golden Boars worth 5x Meat & XP.",
+                DisplayName = "Golden Boar Shrine",
+                Description = "Build & upgrade a gleaming stone shrine topped with a Golden Boar statue that blesses wild boars into rare Golden Boars worth 5x Meat & XP.",
                 BenefitText = "Starts at 1% Golden Boar chance (Lv 1), improving +1% per rank (up to 25%!)",
                 MaxRank = 25,
                 BaseCost = new ResourceCost(meat: 28, wood: 24, stone: 24),

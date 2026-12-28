@@ -30,7 +30,9 @@ namespace Incremental.Player
         [SerializeField] private float turnSpeed = 14f;
         [SerializeField] private float jumpHeight = 1.95f;
         [SerializeField] private float gravity = -24f;
-        [SerializeField] private float worldBoundaryRadius = 11550f;
+        [SerializeField] private float worldBoundaryRadius = 1428f;
+        [SerializeField] private float campSpeedCapRadius = 17.5f;
+        [SerializeField] private float campMaxMoveSpeed = 7.2f;
 
         private CharacterController _cc;
         private Camera _mainCam;
@@ -106,6 +108,11 @@ namespace Incremental.Player
 
             float baseSpeed = StatCalculator.GetMoveSpeed(GameState.Instance) * Mathf.Max(0.5f, DevMoveSpeedMultiplier);
             float moveSpeed = sprint ? baseSpeed * sprintMultiplier : baseSpeed;
+
+            // Cap blazing late-game movement speed while inside Starter Camp so walking between stations feels crisp & controllable!
+            Vector3 curPos = transform.position;
+            if ((curPos.x * curPos.x + curPos.z * curPos.z) <= campSpeedCapRadius * campSpeedCapRadius)
+                moveSpeed = Mathf.Min(moveSpeed, campMaxMoveSpeed);
 
             Vector3 camForward = _mainCam != null ? _mainCam.transform.forward : Vector3.forward;
             Vector3 camRight = _mainCam != null ? _mainCam.transform.right : Vector3.right;

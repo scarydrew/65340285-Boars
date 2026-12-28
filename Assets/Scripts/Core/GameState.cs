@@ -26,6 +26,7 @@ namespace Incremental.Core
     [Serializable]
     public sealed class SaveData
     {
+        public int saveVersion = GameState.CurrentSaveVersion;
         public int slotIndex = 1;
         public string lastSavedUtc = "";
         public double playtimeSeconds;
@@ -35,6 +36,7 @@ namespace Incremental.Core
         public int level = 1;
         public double xp;
         public long boarsSlain;
+        public long physicalBoarsSlain;
         public long treesChopped;
         public long stonesSmashed;
         public string equippedGearId = "";
@@ -78,6 +80,7 @@ namespace Incremental.Core
     {
         public static GameState Instance { get; private set; }
         public const int MaxSaveSlots = 3;
+        public const int CurrentSaveVersion = 2; // v2 = 2.84 km Grand Frontier (71x71 chunks, 1M physical boars + Herd Evolution)
 
         public const string SlotWeapon     = "Weapon";
         public const string SlotWoodTool   = "WoodTool";
@@ -150,6 +153,10 @@ namespace Incremental.Core
 
         private static string GetSlotJsonPath(int slot) =>
             Path.Combine(Application.persistentDataPath, $"boars_save_slot_{slot}.json");
+        private static string GetSlotBackupJsonPath(int slot) =>
+            Path.Combine(Application.persistentDataPath, $"boars_save_slot_{slot}.json.bak");
+        private static string GetSlotTempJsonPath(int slot) =>
+            Path.Combine(Application.persistentDataPath, $"boars_save_slot_{slot}.json.tmp");
         private static string GetSlotBoarsPath(int slot) =>
             Path.Combine(Application.persistentDataPath, $"boars_save_slot_{slot}_boars.bin");
         private static string GetSlotTreesPath(int slot) =>
@@ -201,7 +208,8 @@ namespace Incremental.Core
         {
             slotIndex = Mathf.Clamp(slotIndex, 1, MaxSaveSlots);
             string path = GetSlotJsonPath(slotIndex);
-            if (!File.Exists(path))
+            string bakPath = GetSlotBackupJsonPath(slotIndex);
+            if (!File.Exists(path) && !File.Exists(bakPath))
             {
                 return new SaveSlotSummary
                 {
@@ -214,8 +222,7 @@ namespace Incremental.Core
 
             try
             {
-                string json = File.ReadAllText(path);
-                var data = JsonUtility.FromJson<SaveData>(json);
+                SaveData data = TryReadSaveData(path) ?? TryReadSaveData(bakPath);
                 if (data == null)
                     return new SaveSlotSummary { SlotIndex = slotIndex, HasSave = false, Level = 1, BoarsRemaining = WorldSpawner.ExactTargetBoars };
 
@@ -243,8 +250,23 @@ namespace Incremental.Core
         public bool HasAnySave()
         {
             for (int i = 1; i <= MaxSaveSlots; i++)
-                if (File.Exists(GetSlotJsonPath(i))) return true;
+                if (File.Exists(GetSlotJsonPath(i)) || File.Exists(GetSlotBackupJsonPath(i))) return true;
             return false;
+        }
+
+        private static SaveData TryReadSaveData(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
+            try
+            {
+                string json = File.ReadAllText(path);
+                if (string.IsNullOrWhiteSpace(json)) return null;
+                return JsonUtility.FromJson<SaveData>(json);
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         public void StartNewGameInSlot(int slotIndex)
@@ -289,7 +311,8 @@ namespace Incremental.Core
         {
             slotIndex = Mathf.Clamp(slotIndex, 1, MaxSaveSlots);
             string path = GetSlotJsonPath(slotIndex);
-            if (!File.Exists(path)) return false;
+            string bakPath = GetSlotBackupJsonPath(slotIndex);
+            if (!File.Exists(path) && !File.Exists(bakPath)) return false;
 
             ActiveSlot = slotIndex;
             _data.equippedGearId = string.Empty;
@@ -304,10 +327,19 @@ namespace Incremental.Core
             _rockRegistry.Clear();
             _exploredClearedChunks.Clear();
 
+            bool migratedFromLegacy = false;
             try
             {
-                string json = File.ReadAllText(path);
-                _data = JsonUtility.FromJson<SaveData>(json) ?? new SaveData { slotIndex = slotIndex };
+                SaveData loaded = TryReadSaveData(path);
+                if (loaded == null)
+                {
+                    loaded = TryReadSaveData(bakPath);
+                    if (loaded != null)
+                        Debug.LogWarning($"[GameState] Primary save for slot {slotIndex} was unreadable; recovered cleanly from .bak backup!");
+                }
+                if (loaded == null) return false;
+
+                _data = loaded;
                 _data.slotIndex = slotIndex;
                 if (_data.level < 1) _data.level = 1;
 
@@ -344,12 +376,35 @@ namespace Incremental.Core
                         AutoEquipIntoEmptySlot(gid);
                 }
 
-                _boarRegistry.LoadFromFile(GetSlotBoarsPath(slotIndex));
-                _treeRegistry.LoadFromFile(GetSlotTreesPath(slotIndex));
-                _rockRegistry.LoadFromFile(GetSlotRocksPath(slotIndex));
+                // Schema v1 (579x579 23km world) -> v2 (71x71 2.84km Grand Frontier):
+                // Preserve ALL character progression, resources, upgrades, skills & gear while resetting incompatible chunk indices!
+                if (_data.saveVersion < CurrentSaveVersion)
+                {
+                    migratedFromLegacy = true;
+                    _data.saveVersion = CurrentSaveVersion;
+                    _data.physicalBoarsSlain = 0L;
+                    _data.boarsSlain = 0L;
+                    if (Mathf.Abs(_data.playerX) > 1380f || Mathf.Abs(_data.playerZ) > 1380f)
+                    {
+                        _data.playerX = 0f;
+                        _data.playerY = 0.08f;
+                        _data.playerZ = -4.6f;
+                    }
+                    _boarsDirty = _treesDirty = _rocksDirty = true;
+                    Debug.Log($"[GameState] Migrated slot {slotIndex} from legacy save schema to v{CurrentSaveVersion} (2.84 km Grand Frontier).");
+                }
+                else
+                {
+                    _boarRegistry.LoadFromFile(GetSlotBoarsPath(slotIndex));
+                    _treeRegistry.LoadFromFile(GetSlotTreesPath(slotIndex));
+                    _rockRegistry.LoadFromFile(GetSlotRocksPath(slotIndex));
 
-                if (_boarRegistry.TotalDefeatedCount > _data.boarsSlain)
-                    _data.boarsSlain = _boarRegistry.TotalDefeatedCount;
+                    long phys = Math.Max(_data.physicalBoarsSlain, _boarRegistry.TotalDefeatedCount);
+                    _data.physicalBoarsSlain = phys;
+                    long expectedCredit = BoarEvolution.CalculateTotalCredit(phys);
+                    if (expectedCredit > _data.boarsSlain)
+                        _data.boarsSlain = expectedCredit;
+                }
             }
             catch (Exception ex)
             {
@@ -362,6 +417,7 @@ namespace Incremental.Core
                 : new Vector3(0f, 0.08f, -4.6f);
 
             ResetWorldRuntimeToSpawn(spawnPos, _data.timeOfDay > 0.01f ? _data.timeOfDay : 10.5f);
+            if (migratedFromLegacy) SaveNow();
             BroadcastAll();
             GameEvents.RaiseCampUpgraded(string.Empty);
             GameEvents.RaiseCharacterUpgraded(string.Empty);
@@ -379,7 +435,15 @@ namespace Incremental.Core
 
         private static void DeleteSlotFiles(int slotIndex)
         {
-            string[] paths = { GetSlotJsonPath(slotIndex), GetSlotBoarsPath(slotIndex), GetSlotTreesPath(slotIndex), GetSlotRocksPath(slotIndex) };
+            string[] paths =
+            {
+                GetSlotJsonPath(slotIndex),
+                GetSlotBackupJsonPath(slotIndex),
+                GetSlotTempJsonPath(slotIndex),
+                GetSlotBoarsPath(slotIndex),
+                GetSlotTreesPath(slotIndex),
+                GetSlotRocksPath(slotIndex)
+            };
             for (int i = 0; i < paths.Length; i++)
                 if (File.Exists(paths[i])) File.Delete(paths[i]);
         }
@@ -391,8 +455,15 @@ namespace Incremental.Core
             PlayerCombatGatherer.Instance?.ResetCooldowns();
             FindAnyObjectByType<CampMeatProcessor>()?.ClearAll();
 
-            foreach (var item in FindObjectsByType<PhysicalResourceItem>()) Destroy(item.gameObject);
-            foreach (var c in FindObjectsByType<BoarCarcass>()) Destroy(c.gameObject);
+            if (WorldDropManager.Instance != null)
+            {
+                WorldDropManager.Instance.ClearAllActiveDrops();
+            }
+            else
+            {
+                foreach (var item in FindObjectsByType<PhysicalResourceItem>()) Destroy(item.gameObject);
+                foreach (var c in FindObjectsByType<BoarCarcass>()) Destroy(c.gameObject);
+            }
 
             FindAnyObjectByType<ThirdPersonController>()?.TeleportTo(playerPos);
             DayNightController.Instance?.SetTimeOfDay(timeOfDay);
@@ -400,15 +471,24 @@ namespace Incremental.Core
         }
 
         // ===== PERMANENT CLEAR REGISTRIES (Boars, Trees, Rocks) =====
+        public bool IsBoarChunkFullyCleared(int chunkIdx) => _boarRegistry.IsChunkFullyCleared(chunkIdx);
         public bool IsBoarDefeated(int chunkIdx, int localSlot) => _boarRegistry.IsDefeated(chunkIdx, localSlot);
 
         public bool MarkBoarDefeated(int chunkIdx, int localSlot, int chunkBoarTotal)
         {
+            var prevTier = BoarEvolution.GetCurrentTier(_boarRegistry.TotalDefeatedCount);
             if (_boarRegistry.MarkDefeated(chunkIdx, localSlot, chunkBoarTotal))
             {
                 _exploredClearedChunks.Add(chunkIdx);
+                _data.physicalBoarsSlain = _boarRegistry.TotalDefeatedCount;
+                _data.boarsSlain = BoarEvolution.CalculateTotalCredit(_data.physicalBoarsSlain);
                 _boarsDirty = true;
                 MarkDirty();
+
+                var newTier = BoarEvolution.GetCurrentTier(_data.physicalBoarsSlain);
+                if (newTier.TierIndex > prevTier.TierIndex)
+                    GameEvents.RaiseHerdEvolved(newTier.TierIndex, newTier.DisplayName, newTier.CreditPerKill);
+
                 return true;
             }
             return false;
@@ -513,13 +593,14 @@ namespace Incremental.Core
                 _data.xp -= XpToNextLevel;
                 _data.level++;
                 leveled = true;
-                GameEvents.RaiseLevelUp(_data.level);
             }
 
             MarkDirty();
             GameEvents.RaiseXpChanged(_data.xp, XpToNextLevel, _data.level);
             if (leveled)
             {
+                // Fire ONE level-up event with the final level so multi-level XP bursts never stack 20 audio blasts!
+                GameEvents.RaiseLevelUp(_data.level);
                 GameEvents.RaiseAbilityChanged(string.Empty);
                 if (IsSessionActive) SaveNow();
             }
@@ -530,7 +611,6 @@ namespace Incremental.Core
             switch (kind)
             {
                 case TargetKind.Boar:
-                    _data.boarsSlain++;
                     GameEvents.RaiseBoarKilled(isGolden);
                     break;
                 case TargetKind.Tree:
@@ -792,6 +872,8 @@ namespace Incremental.Core
             GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampWeaponSmithy);
             GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampArmorForge);
             GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampJewelerBench);
+            GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampLootMagnet);
+            GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampBoarTracker);
             GameEvents.RaiseCharacterUpgraded(string.Empty);
         }
 
@@ -802,6 +884,99 @@ namespace Incremental.Core
             MarkDirty();
             GameEvents.RaiseEquipmentChanged();
             GameEvents.RaiseCharacterUpgraded(string.Empty);
+        }
+
+        public void DevMaxAllAbilities()
+        {
+            int needed = 0;
+            foreach (var ab in AbilityCatalog.AllAbilities)
+            {
+                _abilityRanks[ab.Id] = ab.MaxRank;
+                needed += ab.MaxRank;
+            }
+            int fromLevel = Math.Max(0, _data.level - 1);
+            if (fromLevel + DevBonusAbilityPoints < needed)
+                DevBonusAbilityPoints = needed - fromLevel;
+
+            MarkDirty();
+            GameEvents.RaiseAbilityChanged(string.Empty);
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+            if (IsSessionActive) SaveNow();
+        }
+
+        public void DevMaxAllCharacterUpgrades()
+        {
+            foreach (var up in UpgradeCatalog.CharacterUpgrades)
+                _charRanks[up.Id] = up.MaxRank;
+            MarkDirty();
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+            if (IsSessionActive) SaveNow();
+        }
+
+        public void DevResetLevelToOne()
+        {
+            _data.level = 1;
+            _data.xp = 0;
+            MarkDirty();
+            GameEvents.RaiseXpChanged(_data.xp, XpToNextLevel, _data.level);
+            GameEvents.RaiseAbilityChanged(string.Empty);
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+            if (IsSessionActive) SaveNow();
+        }
+
+        public void DevResetAbilitiesToZero()
+        {
+            _abilityRanks.Clear();
+            DevBonusAbilityPoints = 0;
+            MarkDirty();
+            GameEvents.RaiseAbilityChanged(string.Empty);
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+            if (IsSessionActive) SaveNow();
+        }
+
+        public void DevResetCharacterUpgradesToZero()
+        {
+            _charRanks.Clear();
+            MarkDirty();
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+            if (IsSessionActive) SaveNow();
+        }
+
+        public void DevResetCampUpgradesToZero()
+        {
+            _campRanks.Clear();
+            MarkDirty();
+            GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampWorkTable);
+            GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampWeaponSmithy);
+            GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampArmorForge);
+            GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampJewelerBench);
+            GameEvents.RaiseCampUpgraded(string.Empty);
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+            if (IsSessionActive) SaveNow();
+        }
+
+        public void DevResetGearToZero()
+        {
+            _craftedGear.Clear();
+            _equippedSlots.Clear();
+            _data.equippedGearId = string.Empty;
+            MarkDirty();
+            GameEvents.RaiseToolEquipped(string.Empty);
+            GameEvents.RaiseEquipmentChanged();
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+            if (IsSessionActive) SaveNow();
+        }
+
+        public void DevResetBoarsToZero()
+        {
+            _boarRegistry.Clear();
+            _data.physicalBoarsSlain = 0L;
+            _data.boarsSlain = 0L;
+            _boarsDirty = true;
+            WorldDropManager.Instance?.ClearAllActiveDrops();
+            MarkDirty();
+            WorldSpawner.Instance?.ReloadAllChunks();
+            if (IsSessionActive) SaveNow();
         }
 
         public void BroadcastAll()
@@ -827,6 +1002,7 @@ namespace Incremental.Core
             _dirty = false;
             _saveTimer = 0f;
 
+            _data.saveVersion = CurrentSaveVersion;
             _data.slotIndex = ActiveSlot;
             _data.lastSavedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
 
@@ -870,7 +1046,18 @@ namespace Incremental.Core
 
             try
             {
-                File.WriteAllText(GetSlotJsonPath(ActiveSlot), JsonUtility.ToJson(_data, true));
+                string jsonPath = GetSlotJsonPath(ActiveSlot);
+                string bakPath  = GetSlotBackupJsonPath(ActiveSlot);
+                string tmpPath  = GetSlotTempJsonPath(ActiveSlot);
+
+                // Atomic save with .bak protection: write .tmp -> rotate existing .json to .bak -> move .tmp to .json!
+                File.WriteAllText(tmpPath, JsonUtility.ToJson(_data, true));
+                if (File.Exists(jsonPath))
+                    File.Copy(jsonPath, bakPath, overwrite: true);
+                if (File.Exists(jsonPath))
+                    File.Delete(jsonPath);
+                File.Move(tmpPath, jsonPath);
+
                 if (_boarsDirty || !File.Exists(GetSlotBoarsPath(ActiveSlot)))
                 {
                     _boarRegistry.SaveToFile(GetSlotBoarsPath(ActiveSlot));

@@ -1,4 +1,5 @@
 using Incremental.Core;
+using Incremental.Progression;
 using UnityEngine;
 
 namespace Incremental.World
@@ -28,10 +29,33 @@ namespace Incremental.World
         private Vector3 _knockVelocity;
         private bool _isWalkingAnim;
         private bool _isNearPlayer = true;
+        private Vector3 _basePrefabScale = Vector3.one;
+        private bool _basePrefabScaleCaptured;
+        private BoarEvolutionTier _currentTier;
 
         protected override bool AllowRespawn => false;
 
         public void SetCarcassPrefab(GameObject prefab) => carcassPrefab = prefab;
+
+        public void ApplyEvolutionTier(BoarEvolutionTier tier)
+        {
+            _currentTier = tier;
+            if (!_basePrefabScaleCaptured)
+            {
+                _basePrefabScale = transform.localScale;
+                _basePrefabScaleCaptured = true;
+            }
+            transform.localScale = _basePrefabScale * tier.VisualScale;
+            maxHp = tier.BaseHp;
+            CurrentHp = maxHp;
+
+            if (IsGolden)
+                ApplyTintOverride(Palette.GoldenBoar);
+            else if (tier.HasTint)
+                ApplyTintOverride(tier.Tint);
+            else
+                ApplyTintOverride(null);
+        }
 
         protected override void Awake()
         {
@@ -48,6 +72,8 @@ namespace Incremental.World
 
         public override void ResetForPoolSpawn(Vector3 worldPos, Quaternion rot, bool isGolden, bool isAliveNow, long recordId = -1L)
         {
+            _basePrefabScale = transform.localScale;
+            _basePrefabScaleCaptured = true;
             base.ResetForPoolSpawn(worldPos, rot, isGolden, isAliveNow, recordId);
             _staggerTimer = 0f;
             _knockVelocity = Vector3.zero;
@@ -142,11 +168,15 @@ namespace Incremental.World
         protected override void SpawnDrops(ResourceType dropType, double dropCount)
         {
             Vector3 dropPos = WorldSpawner.SampleGroundPosition(transform.position) + Vector3.up * 0.45f;
+            if (WorldDropManager.Instance != null)
+            {
+                WorldDropManager.Instance.SpawnCarcass(carcassPrefab, IsGolden, dropPos, transform.rotation, Vector3.up * 2.2f, thrown: false);
+                return;
+            }
+
             GameObject carcassObj;
             if (carcassPrefab != null)
-            {
                 carcassObj = Instantiate(carcassPrefab, dropPos, transform.rotation);
-            }
             else
             {
                 carcassObj = GameObject.CreatePrimitive(PrimitiveType.Sphere);

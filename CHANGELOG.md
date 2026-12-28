@@ -7,6 +7,72 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.4.0] - 2026-12-28
+
+> **The Grand Frontier Overhaul** — Shrinks the open world into a tight, action-packed **2.84 km × 2.84 km Grand Frontier** with **1,000,000 finite physical boars** that evolve deterministically across 5 tiers to **65,000,000**, introduces the **Magnetic Satchel Charm** auto-collect, **Hunter's Boar-Sense Horn** golden spirit wisp tracker, solid **Stormguard Stone Border Wall**, mixed stylized forests & boulders, pooled high-FPS world drops, rolling save backups, and mandatory-update enforcement in the Desktop Launcher.
+
+| Upgraded Starter Camp & Golden Boar Shrine | Grand Frontier & 3-Way Stylized Forest |
+|---|---|
+| ![Upgraded Starter Camp](docs/screenshots/02_starter_camp_upgraded.png) | ![Grand Frontier Forest](docs/screenshots/03_grand_frontier_forest.png) |
+
+| `[G]` Golden Spirit Wisp Tracker | Stormguard Stone Border Wall |
+|---|---|
+| ![Golden Spirit Wisp](docs/screenshots/04_golden_wisp_tracker.png) | ![Stormguard Stone Border Wall](docs/screenshots/05_frontier_stone_wall.png) |
+
+### Added
+- **2.84 km × 2.84 km Grand Frontier & Deterministic 5-Tier Herd Evolution (`BoarEvolution.cs`, #3):**
+  - Resized the seamless chunk-streamed map from 23.16 km to **2.84 km × 2.84 km** (`71 × 71 = 5,041` chunks) packed with exactly **1,000,000 finite physical boars**.
+  - Boars automatically evolve across **5 deterministic tiers** as you clear the land (`1×` Wild Boar → `5×` Bristleback Boar → `20×` Ironhide Tusker → `50×` Elder Direboar → `100×` Ancient Frontier Behemoth), scaling visually and awarding exact cumulative credit to **65,000,000** (paving the way for the 340,285-boar Final Boss Horde!).
+  - Added a dedicated click-**OK** **Herd Evolution Milestone Modal** so tier-up announcements are never overwritten by simultaneous level-up banners.
+- **`[G]` Hunter's Boar-Sense Horn — Golden Spirit Wisp Tracker (`BoarTrackerController.cs`):**
+  - New 9-rank Camp Tent upgrade (`CampBoarTracker`) that launches a glowing native-URP **Golden Spirit Wisp** (`NS_FX_Projectile_Fire`) gliding **15 meters over 3 seconds** across the terrain toward the exact closest remaining wild boar anywhere on the map, accompanied by a brief Compass & Map beacon.
+  - Upgradable cooldown scaling from **180s (3:00)** at Rank 1 down by `-20s` per rank to **20s** at Rank 9, with a live countdown HUD chip matching `[H] Recall`.
+- **Magnetic Satchel Charm — Auto-Collect Magnet (`CampLootMagnet`, #5):**
+  - New 8-rank Camp Breakthrough upgrade (up to **24m** radius) that passively vacuums fallen boar carcasses, wood, and stone into your pack while sprinting.
+  - Deliberately skips Meat Processor output so freshly ground meat still piles up on the ground for a satisfying manual `[E]` Wide Scoop!
+- **Solid Stormguard Stone Border Wall:**
+  - Enclosed the entire `2.84 km` perimeter at `±1,434m` with a continuous, fully textured medieval stone battlement wall and corner/watch towers, leaving a clean `14m` open grass lane outside the farthest boars, trees, and rocks.
+- **2.5-Second Hearthstone Cast Bar (`[H]`):**
+  - Wayfarer's Hearthstone now channels over a **2.5-second** HUD cast bar (canceling if you move, swing, or open a menu) before teleporting you home.
+- **Save System Schema v2 & Atomic Rolling Backups (#29):**
+  - Save files now write atomically (`.tmp` → `.bak` → `.json`) with automatic `.bak` fallback recovery on corruption and seamless migration from `v1` saves.
+- **Expanded Developer Tools (`F1` / `` ` ``, #10):**
+  - Added one-click **Max All Skills** and **Max All Upgrades**, six granular **Reset-to-0** buttons (*Level, Skills, Upgrades, Camp, Gear, Boars*), live ground-drop telemetry, and updated `2.84 km` frontier teleports.
+- **Launcher Live Update Check & Play-Gate Enforcement (`Launcher/GameLauncher.exe`):**
+  - Automatically checks GitHub Releases on startup with an immediate update alert banner and gates clicking **PLAY** behind a live release check so friends stay seamlessly updated to the latest build.
+
+### Changed
+- **3-Way Mixed Stylized Forest & 4-Way Mixed Rocks:**
+  - Replaced the single legacy tree model with a randomized **33.3% 3-way stylized forest mix** (*Deep Forest Broadleaf*, *Handpainted Pine*, and *MeadowLands Oak*) and a **25% 4-way rock mix** (*Granite*, *Rock Cluster*, *Crag Cliff*, and *Mossy Boulder*).
+- **Starter Camp Visual Overhaul:**
+  - Replaced electric-lamp workbenches with authentic lamp-free medieval wooden workbenches (`Camp Work Table` & `Jeweler's Bench`).
+  - Upgraded the *Golden Boar Totem* into the **Golden Boar Shrine** featuring a sculpted stone altar topped with a gleaming gilded boar statue.
+  - Replaced placeholder crates and low-poly banner with medieval barrel-crates and a sculpted Stormguard war banner.
+  - Capped movement speed inside Starter Camp (`7.2 m/s`) so late-game maxed speed feels crisp and controllable around camp stations.
+- **HUD Progress Display (`X / 65,340,285 BOARS`):**
+  - Top-right counter now shows **slain / total** (`X / 65,340,285 BOARS`) alongside live Herd Evolution tier milestone progress (`Next Tier (T2): X / 5,000`) directly beneath it.
+- **Original Fantasy Naming Cleanup:**
+  - Replaced all remaining copyrighted zone/city references with original fantasy names (**Alderwood Frontier**, **Stormguard**) across the Title Screen, World Map, Inventory, Gear, Abilities, and Upgrades.
+- **Weapon, Tool & Armor Model Calibration:**
+  - Corrected hand grip positions, scales, and rotations for *Stone Hatchet*, *Ironwood Cleaver*, *Alderwood Emerald Waraxe*, *Rough Timber Pickaxe*, *Stormsteel Pickaxe*, *Spiked Boar-Club*, and *Blade of a Thousand Boars*.
+  - Swapped models between *Spiked Boar-Club* ↔ *Stormguard War Mace*, *Wayfarer's Linen Hood* ↔ *Footman's Iron Helm*, *Riveted Steel Greaves* ↔ *Champion's Warplates*, and rotated the three chestplate models so visual progression matches tier prestige.
+
+### Performance & Fixed
+- **High-FPS Pooled Drop Manager & Spatial Registry (`WorldDropManager.cs`, `InteractableRegistry.cs`, #2, #28):**
+  - Eliminated the severe FPS drop (~15 FPS after clearing ~1 km without looting) via object pooling, settled-kinematic drop physics, `78m` distance culling, drop caps (`140` carcasses / `140` resources), and zero-allocation interactable tracking.
+- **No-Clip Ground Drops & Carcasses (#31):**
+  - Isolated Player (Layer 8) and Ground Drops (Layer 9) physics collisions so you can sprint smoothly through piles of dead boars and dropped resources without snagging.
+- **Wide Scoop Multi-Pickup Fix (#4):**
+  - Fixed `[E]` Wide Scoop only collecting one dropped item at a time — a single `[E]` press now sweeps every carcass and resource stack within your scoop radius.
+- **Meat Processor Output Pile Fix & Clean Visuals:**
+  - Fixed the bug where the Meat Processor stalled at 1 meat drop until collected — it now spits out full piles of meat for satisfying batch collection, and removed the redundant floating 3D progress bar above the grinder.
+- **Multi-Level-Up Audio Blast Fix (#9):**
+  - Throttled simultaneous multi-level-up fanfares (`0.45s` cooldown + single event per XP grant) so mass kills never stack overlapping level-up sounds.
+- **Pickaxe Cube Fallback Fix:**
+  - Fixed pickaxes rendering as placeholder cubes by wiring the proper 3D timber and stormsteel pickaxe meshes and materials.
+
+---
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

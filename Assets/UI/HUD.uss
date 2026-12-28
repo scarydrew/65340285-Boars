@@ -175,6 +175,37 @@
     margin-top: 2px;
 }
 
+.cmp-boar-pin {
+    position: absolute;
+    top: 2px;
+    width: 24px;
+    margin-left: -12px;
+    -unity-text-align: middle-center;
+    font-size: 15px;
+    color: #FF6B4A;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgba(24, 6, 4, 0.95);
+    text-shadow: 0 1px 6px rgba(255, 92, 54, 0.95);
+    margin-top: 0;
+    padding: 0;
+}
+
+.cmp-boar-meta {
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #FF8E6E;
+    -unity-font-style: bold;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    margin-top: 1px;
+}
+
+.tracker-chip {
+    background-color: rgba(154, 52, 28, 0.48);
+    border-width: 1px;
+    border-color: rgba(255, 146, 108, 0.78);
+}
+
 .ap-badge {
     font-size: 11px;
     color: #1A1408;
@@ -298,6 +329,85 @@
     color: var(--text-primary);
 }
 
+/* Herd Evolution Milestone Modal (Click-OK Overlay) */
+.evo-modal-backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(8, 7, 10, 0.72);
+    align-items: center;
+    justify-content: center;
+}
+
+.evo-modal-card {
+    width: 560px;
+    background-color: rgba(24, 18, 13, 0.97);
+    border-width: 3px;
+    border-color: #F5C542;
+    border-radius: 14px;
+    padding: 28px 34px;
+    align-items: center;
+}
+
+.evo-modal-kicker {
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: #FF9436;
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.evo-modal-title {
+    font-size: 32px;
+    color: #FFE066;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-bottom: 14px;
+}
+
+.evo-modal-badge {
+    background-color: rgba(245, 197, 66, 0.16);
+    border-width: 1.5px;
+    border-color: rgba(255, 224, 102, 0.85);
+    border-radius: 8px;
+    padding: 8px 18px;
+    margin-bottom: 16px;
+}
+
+.evo-modal-mult {
+    font-size: 17px;
+    color: #FFF4C2;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.evo-modal-desc {
+    font-size: 14px;
+    color: rgba(245, 240, 228, 0.92);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-bottom: 22px;
+}
+
+.evo-modal-ok-btn {
+    min-width: 240px;
+    height: 44px;
+    background-color: #D48024;
+    border-width: 2px;
+    border-color: #FFE066;
+    border-radius: 9px;
+    color: #FFFFFF;
+    font-size: 15px;
+    -unity-font-style: bold;
+    padding: 0 24px;
+}
+
+.evo-modal-ok-btn:hover {
+    background-color: #E89632;
+}
+
 /* Minimal Center Dot */
 .crosshair {
     position: absolute;
@@ -311,6 +421,43 @@
     background-color: rgba(255, 250, 238, 0.72);
     border-width: 1px;
     border-color: rgba(14, 10, 8, 0.75);
+}
+
+/* Hearthstone 2.5s Channel Cast Bar */
+.recall-cast-bar {
+    position: absolute;
+    align-self: center;
+    bottom: 102px;
+    width: 310px;
+    background-color: rgba(16, 13, 10, 0.86);
+    border-width: 1.5px;
+    border-color: #63B3ED;
+    border-radius: 9px;
+    padding: 8px 14px;
+    align-items: center;
+}
+
+.recall-cast-text {
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #BEE3F8;
+    -unity-font-style: bold;
+    margin-bottom: 5px;
+}
+
+.recall-cast-track {
+    width: 100%;
+    height: 8px;
+    background-color: rgba(8, 12, 20, 0.85);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.recall-cast-fill {
+    height: 100%;
+    width: 0%;
+    background-color: #63B3ED;
+    border-radius: 4px;
 }
 
 /* Contextual [E] Prompt */

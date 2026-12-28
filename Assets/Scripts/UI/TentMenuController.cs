@@ -119,10 +119,12 @@ namespace Incremental.UI
             {
                 int carry = StatCalculator.GetMaxCarryCapacity(state);
                 float scoop = StatCalculator.GetScoopRadius(state);
+                float mag = StatCalculator.GetAutoMagnetRadius(state);
                 string scoopTxt = scoop > 0.1f ? $"{scoop:0.#}m" : "Off";
+                string magTxt = mag > 0.1f ? $"{mag:0.#}m" : "Off";
                 string bulkTxt = StatCalculator.HasBulkDepositUnlocked(state) ? "Unlocked" : "Locked";
                 string recallTxt = StatCalculator.HasCampRecallUnlocked(state) ? $"{StatCalculator.GetCampRecallCooldown(state):0}s CD" : "Locked";
-                _statsLine.text = $"Carry: {carry}  ·  Scoop: {scoopTxt}  ·  Bulk Dump: {bulkTxt}  ·  [H] Recall: {recallTxt}";
+                _statsLine.text = $"Carry: {carry}  ·  Scoop: {scoopTxt}  ·  Magnet: {magTxt}  ·  Bulk: {bulkTxt}  ·  [H] Recall: {recallTxt}";
             }
 
             _listContainer.Clear();

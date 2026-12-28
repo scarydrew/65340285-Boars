@@ -36,6 +36,22 @@
                     <ui:Button name="btn-unlock-camp" text="Max All Camp" class="dev-mini-btn" />
                     <ui:Button name="btn-craft-all" text="Craft All Gear" class="dev-mini-btn" />
                 </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-max-skills" text="Max All Skills" class="dev-mini-btn" />
+                    <ui:Button name="btn-max-char-upgrades" text="Max All Upgrades" class="dev-mini-btn" />
+                </ui:VisualElement>
+
+                <ui:Label text="INDIVIDUAL RESETS (BACK TO 0)" class="dev-mini-header" />
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-rst-level" text="Reset Level" class="dev-mini-btn" />
+                    <ui:Button name="btn-rst-skills" text="Reset Skills" class="dev-mini-btn" />
+                    <ui:Button name="btn-rst-upgrades" text="Reset Upgrades" class="dev-mini-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-rst-camp" text="Reset Camp" class="dev-mini-btn" />
+                    <ui:Button name="btn-rst-gear" text="Reset Gear" class="dev-mini-btn" />
+                    <ui:Button name="btn-rst-boars" text="Reset Boars" class="dev-mini-btn" />
+                </ui:VisualElement>
 
                 <ui:Label text="GRANT STORED RESOURCES" class="dev-mini-header" />
                 <ui:VisualElement class="dev-btn-row">
@@ -136,8 +152,8 @@
                 <ui:Label text="WORLD TELEPORT &amp; AUDIO" class="dev-section" />
                 <ui:VisualElement class="dev-btn-row">
                     <ui:Button name="btn-tp-camp" text="Camp (0,0)" class="dev-mini-btn" />
-                    <ui:Button name="btn-tp-deep" text="+650m" class="dev-mini-btn" />
-                    <ui:Button name="btn-tp-far" text="+5,000m" class="dev-mini-btn" />
+                    <ui:Button name="btn-tp-deep" text="+450m" class="dev-mini-btn" />
+                    <ui:Button name="btn-tp-far" text="+1,200m" class="dev-mini-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="dev-btn-row">
                     <ui:Button name="btn-clear-nearby" text="Clear 25m Boars" class="dev-mini-btn" />

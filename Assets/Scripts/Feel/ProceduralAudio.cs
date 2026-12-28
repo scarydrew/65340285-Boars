@@ -113,6 +113,7 @@ namespace Incremental.Feel
         private bool _inCampMenu;
         private float _lastHitSfxTime = -10f;
         private float _lastDepositSfxTime = -10f;
+        private float _lastLevelUpSfxTime = -10f;
 
         private const int SampleRate = 44100;
         private const float CampZoneRadius = 21f;
@@ -222,6 +223,7 @@ namespace Incremental.Feel
         {
             GameEvents.OnTargetHit += HandleTargetHit;
             GameEvents.OnLevelUp += HandleLevelUp;
+            GameEvents.OnHerdEvolved += HandleHerdEvolved;
             GameEvents.OnCampUpgraded += HandleBuild;
             GameEvents.OnCharacterUpgraded += HandleUpgrade;
             GameEvents.OnAbilityChanged += HandleAbilityChanged;
@@ -242,6 +244,7 @@ namespace Incremental.Feel
         {
             GameEvents.OnTargetHit -= HandleTargetHit;
             GameEvents.OnLevelUp -= HandleLevelUp;
+            GameEvents.OnHerdEvolved -= HandleHerdEvolved;
             GameEvents.OnCampUpgraded -= HandleBuild;
             GameEvents.OnCharacterUpgraded -= HandleUpgrade;
             GameEvents.OnAbilityChanged -= HandleAbilityChanged;
@@ -428,7 +431,17 @@ namespace Incremental.Feel
 
         private void HandleLevelUp(int _)
         {
+            // Throttle so multi-level bursts (e.g. +20 levels in 1 hit) never stack into an audio blast!
+            if (Time.unscaledTime - _lastLevelUpSfxTime < 0.45f) return;
+            _lastLevelUpSfxTime = Time.unscaledTime;
             PlayAccentClip(MasteredLevelUp != null ? MasteredLevelUp : _abilityChime, levelUpTrim, 1.0f);
+        }
+
+        private void HandleHerdEvolved(int tierIndex, string tierName, long creditPerKill)
+        {
+            if (Time.unscaledTime - _lastLevelUpSfxTime < 0.35f) return;
+            _lastLevelUpSfxTime = Time.unscaledTime;
+            PlayAccentClip(MasteredLevelUp != null ? MasteredLevelUp : _abilityChime, levelUpTrim, 0.92f);
         }
 
         private void HandleBuild(string id)

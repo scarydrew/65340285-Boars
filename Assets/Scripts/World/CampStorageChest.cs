@@ -22,7 +22,6 @@ namespace Incremental.World
         public Transform chestVisualRoot;
         public Transform lidBone;
 
-        private readonly Collider[] _catchBuffer = new Collider[32];
         private Vector3 _baseVisualScale = Vector3.one;
         private Quaternion _lidClosedRot = Quaternion.identity;
         private Coroutine _popRoutine;
@@ -48,6 +47,9 @@ namespace Incremental.World
         public Vector3 InteractPosition => transform.position;
         public bool IsInteractAvailable =>
             PlayerCarryInventory.Instance != null && PlayerCarryInventory.Instance.CarriedStorableCount > 0;
+
+        private void OnEnable() => InteractableRegistry.Register(this);
+        private void OnDisable() => InteractableRegistry.Unregister(this);
 
         private void Awake()
         {
@@ -106,13 +108,17 @@ namespace Incremental.World
 
         private void Update()
         {
-            int count = Physics.OverlapSphereNonAlloc(DepositCenter, catchRadius, _catchBuffer);
-            for (int i = 0; i < count; i++)
+            var list = WorldDropManager.ActiveResources;
+            if (list.Count == 0) return;
+
+            float rSq = catchRadius * catchRadius;
+            Vector3 center = DepositCenter;
+
+            for (int i = list.Count - 1; i >= 0; i--)
             {
-                var col = _catchBuffer[i];
-                if (col == null) continue;
-                var item = col.GetComponentInParent<PhysicalResourceItem>();
-                if (item != null && !item.IsConsumed && item.WasThrown)
+                var item = list[i];
+                if (item == null || item.IsConsumed || !item.WasThrown) continue;
+                if ((item.transform.position - center).sqrMagnitude <= rSq)
                 {
                     ResourceType rType = item.ResourceType;
                     double val = item.Value;
@@ -135,7 +141,7 @@ namespace Incremental.World
                     };
 
                     GameEvents.RaiseFloatingText(
-                        DepositCenter + Vector3.up * 1.15f,
+                        center + Vector3.up * 1.15f,
                         $"+{BigNum.Format(val)} {name} Stored!",
                         popupColor,
                         val >= 5.0);

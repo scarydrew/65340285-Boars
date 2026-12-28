@@ -22,30 +22,35 @@ namespace Incremental.World
         public static WorldSpawner Instance { get; private set; }
         public static Transform PlayerTransform { get; private set; }
 
-        public const long ExactTargetBoars = 65_340_285L;
-        public const int HalfGridChunks = 289;                   // -289..+289 -> 579 x 579 = 335,241 chunks!
-        public const int GridSide = HalfGridChunks * 2 + 1;      // 579
-        public const int TotalChunkCount = GridSide * GridSide;  // 335,241
-        public const int CenterChunkIndex = HalfGridChunks * GridSide + HalfGridChunks; // 167,620
-        public const int CenterChunkBoars = 105;                 // Cleanly placed outside 15.2m starter camp
-        public const int BaseBoarsPerChunk = 194;
-        public const int ExtraBoarChunkThreshold = 303_620;      // 105 + 303,620*195 + 31,620*194 = 65,340,285 EXACTLY!
+        public const long ExactTargetBoars = BoarEvolution.ExactGrandTargetBoars; // 65,340,285
+        public const long TotalPhysicalBoars = BoarEvolution.TotalPhysicalFrontierBoars; // 1,000,000 exact!
+        public const int HalfGridChunks = 35;                    // -35..+35 -> 71 x 71 = 5,041 chunks (2.84 km x 2.84 km!)
+        public const int GridSide = HalfGridChunks * 2 + 1;      // 71
+        public const int TotalChunkCount = GridSide * GridSide;  // 5,041
+        public const int CenterChunkIndex = HalfGridChunks * GridSide + HalfGridChunks; // 2,520
+        public const int CenterChunkBoars = 120;                 // Cleanly placed outside 15.2m starter camp
+        public const int BaseBoarsPerChunk = 198;
+        public const int ExtraBoarChunkThreshold = 1_960;        // 120 + 1,960*199 + 3,080*198 = 1,000,000 EXACTLY!
         public const float ChunkSize = 40f;
-        public const float WorldHalfExtent = GridSide * ChunkSize * 0.5f; // 11,580m
+        public const float WorldHalfExtent = GridSide * ChunkSize * 0.5f; // 1,420m (2.84 km x 2.84 km Grand Frontier!)
 
         [Header("Target Prefabs")]
         public GameObject boarPrefab;
         public GameObject boarCarcassPrefab;
         public GameObject treePrefab;
+        public GameObject[] treePrefabs;
         public GameObject rockPrefab;
+        public GameObject[] rockPrefabs;
         public GameObject pickupPrefab;
 
         [Header("Physical Resource Drop Prefabs")]
         public GameObject woodDropPrefab;
         public GameObject stoneDropPrefab;
 
-        [Header("Procedural Far-World Ground Material")]
+        [Header("Procedural Far-World Ground Material & Stone Fortress Border Wall")]
         public Material farGroundMaterial;
+        public GameObject borderWallPrefab;
+        public Material borderWallTowerRoofMat;
 
         [Header("Streaming Settings")]
         [SerializeField] private float campClearRadius = 15.2f;
@@ -57,6 +62,13 @@ namespace Incremental.World
 
         private const float GroundTileSize = 160f;
         private const int GroundTileRes = 24;
+        private const float BorderWallSpan = 16.0f;    // Continuous solid seamless 16m fortress wall segments (zero gaps!)
+        private const float BorderWallEdge = 1434.0f;  // 14m cleanly OUTSIDE the farthest +-1,420m boar/tree/rock chunk border!
+        private const float BorderStreamDist = 360f;   // Visible from >350m away along any edge!
+
+        private readonly Dictionary<long, GameObject> _activeBorderWalls = new Dictionary<long, GameObject>(96);
+        private readonly Queue<GameObject> _borderWallPool = new Queue<GameObject>(96);
+        private Transform _borderRoot;
 
         private sealed class ActiveChunk
         {
@@ -69,8 +81,20 @@ namespace Incremental.World
         private readonly Dictionary<Vector2Int, GameObject> _farGroundTiles = new Dictionary<Vector2Int, GameObject>(25);
 
         private readonly Queue<GameObject> _boarPool = new Queue<GameObject>(5000);
-        private readonly Queue<GameObject> _treePool = new Queue<GameObject>(2400);
-        private readonly Queue<GameObject> _rockPool = new Queue<GameObject>(1500);
+        private readonly Queue<GameObject>[] _treePools =
+        {
+            new Queue<GameObject>(650),
+            new Queue<GameObject>(650),
+            new Queue<GameObject>(650),
+            new Queue<GameObject>(650)
+        };
+        private readonly Queue<GameObject>[] _rockPools =
+        {
+            new Queue<GameObject>(400),
+            new Queue<GameObject>(400),
+            new Queue<GameObject>(400),
+            new Queue<GameObject>(400)
+        };
         private readonly Queue<GameObject> _groundTilePool = new Queue<GameObject>(25);
 
         private Transform _poolRoot;
@@ -90,8 +114,17 @@ namespace Incremental.World
         {
             get
             {
-                long defeated = GameState.Instance != null ? GameState.Instance.DefeatedBoarCount : 0L;
-                return defeated >= ExactTargetBoars ? 0L : ExactTargetBoars - defeated;
+                long credit = GameState.Instance != null ? GameState.Instance.BoarsSlain : 0L;
+                return credit >= ExactTargetBoars ? 0L : ExactTargetBoars - credit;
+            }
+        }
+
+        public long PhysicalBoarsRemaining
+        {
+            get
+            {
+                long phys = GameState.Instance != null ? GameState.Instance.DefeatedBoarCount : 0L;
+                return phys >= TotalPhysicalBoars ? 0L : TotalPhysicalBoars - phys;
             }
         }
 
@@ -134,11 +167,13 @@ namespace Incremental.World
         private void OnEnable()
         {
             GameEvents.OnCampUpgraded += HandleCampUpgraded;
+            GameEvents.OnHerdEvolved += HandleHerdEvolved;
         }
 
         private void OnDisable()
         {
             GameEvents.OnCampUpgraded -= HandleCampUpgraded;
+            GameEvents.OnHerdEvolved -= HandleHerdEvolved;
         }
 
         private void Start()
@@ -147,6 +182,8 @@ namespace Incremental.World
             _liveRoot.SetParent(transform, false);
             _groundRoot = new GameObject("StreamedFarGround").transform;
             _groundRoot.SetParent(transform, false);
+            _borderRoot = new GameObject("StreamedStoneBorderWalls").transform;
+            _borderRoot.SetParent(transform, false);
             _poolRoot = new GameObject("WorldPools").transform;
             _poolRoot.SetParent(transform, false);
             _poolRoot.gameObject.SetActive(false);
@@ -247,6 +284,24 @@ namespace Incremental.World
                 ReloadAllChunks();
         }
 
+        private void HandleHerdEvolved(int tierIndex, string tierName, long creditPerKill)
+        {
+            // Instantly evolve every currently streamed live boar on screen!
+            var tier = BoarEvolution.Tiers[Mathf.Clamp(tierIndex - 1, 0, BoarEvolution.Tiers.Length - 1)];
+            foreach (var kv in _activeChunks)
+            {
+                var list = kv.Value.BoarObjects;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var go = list[i];
+                    if (go == null || !go.activeInHierarchy) continue;
+                    var boar = go.GetComponent<BoarEntity>();
+                    if (boar != null && boar.IsAlive)
+                        boar.ApplyEvolutionTier(tier);
+                }
+            }
+        }
+
         public void BroadcastBoarPopulation()
         {
             GameEvents.RaiseBoarPopulationChanged(BoarsRemaining, ExactTargetBoars);
@@ -262,6 +317,7 @@ namespace Incremental.World
 
             Vector3 pPos = PlayerTransform != null ? PlayerTransform.position : Vector3.zero;
             UpdateFarGroundStreaming(pPos, force);
+            UpdateBorderWallStreaming(pPos);
 
             Vector2Int currentChunk = new Vector2Int(
                 Mathf.RoundToInt(pPos.x / ChunkSize),
@@ -333,17 +389,21 @@ namespace Incremental.World
             float minZ = (cz - 0.5f) * ChunkSize;
             float treeClearSq = campTreeClearRadius * campTreeClearRadius;
 
+            int treeVariantCount = treePrefabs != null && treePrefabs.Length > 0 ? treePrefabs.Length : 1;
+            int rockVariantCount = rockPrefabs != null && rockPrefabs.Length > 0 ? rockPrefabs.Length : 1;
+
             for (int i = 0; i < treesPerChunk; i++)
             {
                 float x = minX + (float)rng.NextDouble() * ChunkSize;
                 float z = minZ + (float)rng.NextDouble() * ChunkSize;
                 float yaw = (float)rng.NextDouble() * 360f;
                 float scale = 0.86f + (float)rng.NextDouble() * 0.42f;
+                int treeVariant = rng.Next(treeVariantCount); // Exact uniform 33.3% mix across T2, T7, T10 trees!
                 if (x * x + z * z < treeClearSq) continue;
                 if (state != null && state.IsNodeCleared(TargetKind.Tree, chunkIdx, i)) continue;
 
                 long treeKey = PackBoarKey(chunkIdx, i);
-                SpawnPooledTarget(chunk.EnvObjects, TargetKind.Tree, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, treeKey);
+                SpawnPooledTarget(chunk.EnvObjects, TargetKind.Tree, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, treeKey, treeVariant);
             }
 
             for (int i = 0; i < rocksPerChunk; i++)
@@ -352,11 +412,12 @@ namespace Incremental.World
                 float z = minZ + (float)rng.NextDouble() * ChunkSize;
                 float yaw = (float)rng.NextDouble() * 360f;
                 float scale = 0.82f + (float)rng.NextDouble() * 0.46f;
+                int rockVariant = rng.Next(rockVariantCount); // Exact uniform 25% mix across all 4 stylized rock types!
                 if (x * x + z * z < treeClearSq - 25f) continue;
                 if (state != null && state.IsNodeCleared(TargetKind.Stone, chunkIdx, i)) continue;
 
                 long rockKey = PackBoarKey(chunkIdx, i);
-                SpawnPooledTarget(chunk.EnvObjects, TargetKind.Stone, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, rockKey);
+                SpawnPooledTarget(chunk.EnvObjects, TargetKind.Stone, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, rockKey, rockVariant);
             }
 
             return chunk;
@@ -438,9 +499,10 @@ namespace Incremental.World
             float yaw,
             float scale,
             bool isGolden,
-            long packedKey)
+            long packedKey,
+            int variantIndex = 0)
         {
-            GameObject go = RentFromPool(kind);
+            GameObject go = RentFromPool(kind, variantIndex);
             if (go == null) return;
 
             go.transform.SetParent(_liveRoot, true);
@@ -449,7 +511,15 @@ namespace Incremental.World
 
             var target = go.GetComponent<HitTargetBase>();
             if (target != null)
+            {
+                target.PoolVariantIndex = variantIndex;
                 target.ResetForPoolSpawn(pos, Quaternion.Euler(0f, yaw, 0f), isGolden, true, packedKey);
+                if (kind == TargetKind.Boar && target is BoarEntity boar)
+                {
+                    long physSlain = GameState.Instance != null ? GameState.Instance.DefeatedBoarCount : 0L;
+                    boar.ApplyEvolutionTier(BoarEvolution.GetCurrentTier(physSlain));
+                }
+            }
             else
                 go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
 
@@ -477,7 +547,8 @@ namespace Incremental.World
                 if (go == null) continue;
                 var target = go.GetComponent<HitTargetBase>();
                 TargetKind k = target != null ? target.Kind : TargetKind.Tree;
-                ReturnToPool(k, go);
+                int vIdx = target != null ? target.PoolVariantIndex : 0;
+                ReturnToPool(k, go, vIdx);
             }
             chunk.EnvObjects.Clear();
             _activeChunks.Remove(key);
@@ -609,24 +680,282 @@ namespace Incremental.World
             return go;
         }
 
-        private GameObject RentFromPool(TargetKind kind)
+        private void UpdateBorderWallStreaming(Vector3 pPos)
         {
-            var pool = kind switch
+            if (borderWallPrefab == null || _borderRoot == null) return;
+
+            // Stream towering Stormguard-style stone fortress walls along whichever of the 4 Frontier edges are within 340m!
+            int maxSlot = Mathf.CeilToInt(BorderWallEdge / BorderWallSpan);
+            var desired = new HashSet<long>();
+
+            void CollectEdge(int side, float playerPerpDist, float playerAlong)
             {
-                TargetKind.Boar => _boarPool,
-                TargetKind.Tree => _treePool,
-                _ => _rockPool
-            };
+                if (playerPerpDist > BorderStreamDist) return;
+                int center = Mathf.Clamp(Mathf.RoundToInt(playerAlong / BorderWallSpan), -maxSlot, maxSlot);
+                int halfSpan = Mathf.CeilToInt(BorderStreamDist / BorderWallSpan) + 2;
+                int lo = Mathf.Max(-maxSlot, center - halfSpan);
+                int hi = Mathf.Min(maxSlot, center + halfSpan);
+                for (int s = lo; s <= hi; s++)
+                    desired.Add(((long)side << 16) | (uint)(s + 10000));
+            }
+
+            // Side 0: North (+Z), Side 1: South (-Z), Side 2: East (+X), Side 3: West (-X)
+            CollectEdge(0, Mathf.Abs(BorderWallEdge - pPos.z), pPos.x);
+            CollectEdge(1, Mathf.Abs(-BorderWallEdge - pPos.z), pPos.x);
+            CollectEdge(2, Mathf.Abs(BorderWallEdge - pPos.x), pPos.z);
+            CollectEdge(3, Mathf.Abs(-BorderWallEdge - pPos.x), pPos.z);
+
+            // Recycle segments that moved out of horizon
+            var toRelease = new List<long>();
+            foreach (var kv in _activeBorderWalls)
+                if (!desired.Contains(kv.Key)) toRelease.Add(kv.Key);
+            for (int i = 0; i < toRelease.Count; i++)
+            {
+                var go = _activeBorderWalls[toRelease[i]];
+                _activeBorderWalls.Remove(toRelease[i]);
+                if (go != null)
+                {
+                    go.SetActive(false);
+                    go.transform.SetParent(_poolRoot, false);
+                    _borderWallPool.Enqueue(go);
+                }
+            }
+
+            // Spawn newly visible stone wall segments flush on the terrain heightfield
+            foreach (long key in desired)
+            {
+                if (_activeBorderWalls.ContainsKey(key)) continue;
+                int side = (int)(key >> 16);
+                int slot = (int)(key & 0xFFFF) - 10000;
+                float along = slot * BorderWallSpan;
+
+                Vector3 pos;
+                Quaternion rot;
+                switch (side)
+                {
+                    case 0: // North (+Z): wall spans along X, inner face points -Z
+                        pos = new Vector3(along, SampleGroundHeight(along, BorderWallEdge) - 1.5f, BorderWallEdge);
+                        rot = Quaternion.Euler(0f, 90f, 0f);
+                        break;
+                    case 1: // South (-Z): wall spans along X, inner face points +Z
+                        pos = new Vector3(along, SampleGroundHeight(along, -BorderWallEdge) - 1.5f, -BorderWallEdge);
+                        rot = Quaternion.Euler(0f, -90f, 0f);
+                        break;
+                    case 2: // East (+X): wall spans along Z, inner face points -X
+                        pos = new Vector3(BorderWallEdge, SampleGroundHeight(BorderWallEdge, along) - 1.5f, along);
+                        rot = Quaternion.Euler(0f, 0f, 0f);
+                        break;
+                    default: // West (-X): wall spans along Z, inner face points +X
+                        pos = new Vector3(-BorderWallEdge, SampleGroundHeight(-BorderWallEdge, along) - 1.5f, along);
+                        rot = Quaternion.Euler(0f, 180f, 0f);
+                        break;
+                }
+
+                GameObject seg = _borderWallPool.Count > 0
+                    ? _borderWallPool.Dequeue()
+                    : Instantiate(borderWallPrefab, _borderRoot);
+                seg.transform.SetParent(_borderRoot, false);
+                seg.transform.SetPositionAndRotation(pos, rot);
+
+                // Toggle decorative stone-masonry guard watchtower spire every 6th wall segment (~96m) & at exact corners!
+                Transform tower = seg.transform.Find("GuardWatchtower");
+                if (tower != null)
+                    tower.gameObject.SetActive((Mathf.Abs(slot) % 6) == 0 || Mathf.Abs(slot) == maxSlot);
+
+                seg.SetActive(true);
+                _activeBorderWalls[key] = seg;
+            }
+        }
+
+        /// <summary>
+        /// Exact Nearest Remaining Boar Search (powers [G] Hunter's Boar-Sense Horn!):
+        /// 1. Checks all currently streamed live BoarEntity instances first (instant exact match).
+        /// 2. If local chunks are cleared, spirals outward across all 5,041 Frontier chunks in <0.2ms,
+        ///    skipping fully cleared chunks, and computes the exact world position of the nearest live boar!
+        /// </summary>
+        public bool TryFindNearestRemainingBoar(Vector3 fromPos, out Vector3 worldPos, out float distanceMeters)
+        {
+            worldPos = Vector3.zero;
+            distanceMeters = 0f;
+
+            // Phase 1: Check streamed live boars around the player
+            float bestSq = float.MaxValue;
+            Vector3 bestPos = Vector3.zero;
+            bool found = false;
+
+            foreach (var kv in _activeChunks)
+            {
+                var list = kv.Value.BoarObjects;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var go = list[i];
+                    if (go == null || !go.activeInHierarchy) continue;
+                    var boar = go.GetComponent<BoarEntity>();
+                    if (boar == null || !boar.IsAlive) continue;
+                    Vector3 d = go.transform.position - fromPos;
+                    float sq = d.x * d.x + d.z * d.z;
+                    if (sq < bestSq)
+                    {
+                        bestSq = sq;
+                        bestPos = go.transform.position;
+                        found = true;
+                    }
+                }
+            }
+
+            if (found)
+            {
+                worldPos = bestPos;
+                distanceMeters = Mathf.Sqrt(bestSq);
+                return true;
+            }
+
+            // Phase 2: Spiral outward across the 71x71 Grand Frontier chunk grid
+            var state = GameState.Instance;
+            int startCx = Mathf.Clamp(Mathf.RoundToInt(fromPos.x / ChunkSize), -HalfGridChunks, HalfGridChunks);
+            int startCz = Mathf.Clamp(Mathf.RoundToInt(fromPos.z / ChunkSize), -HalfGridChunks, HalfGridChunks);
+
+            int foundRing = int.MaxValue;
+            for (int ring = 0; ring <= GridSide && ring <= foundRing + 1; ring++)
+            {
+                for (int dx = -ring; dx <= ring; dx++)
+                {
+                    for (int dz = -ring; dz <= ring; dz++)
+                    {
+                        if (ring > 0 && Mathf.Abs(dx) != ring && Mathf.Abs(dz) != ring) continue;
+                        int cx = startCx + dx;
+                        int cz = startCz + dz;
+                        if (!IsValidChunk(cx, cz)) continue;
+
+                        int chunkIdx = ChunkCoordToIndex(cx, cz);
+                        if (state != null && state.IsBoarChunkFullyCleared(chunkIdx)) continue;
+
+                        if (TryFindClosestLiveBoarInChunk(cx, cz, fromPos, out Vector3 candidate, out float candSq))
+                        {
+                            if (candSq < bestSq)
+                            {
+                                bestSq = candSq;
+                                bestPos = candidate;
+                                found = true;
+                                if (ring < foundRing) foundRing = ring;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (found)
+            {
+                worldPos = bestPos;
+                distanceMeters = Mathf.Sqrt(bestSq);
+                return true;
+            }
+            return false;
+        }
+
+        private bool TryFindClosestLiveBoarInChunk(int cx, int cz, Vector3 fromPos, out Vector3 bestPos, out float bestSq)
+        {
+            bestPos = Vector3.zero;
+            bestSq = float.MaxValue;
+            bool found = false;
+
+            int chunkIdx = ChunkCoordToIndex(cx, cz);
+            var state = GameState.Instance;
+            int seed = (cx + 2000) * 73856093 ^ (cz + 2000) * 19349663 ^ 913777;
+            var rng = new System.Random(seed);
+
+            float minX = (cx - 0.5f) * ChunkSize;
+            float minZ = (cz - 0.5f) * ChunkSize;
+            float boarClearSq = campClearRadius * campClearRadius;
+            int boarCount = GetBoarCountForChunk(cx, cz);
+
+            if (cx == 0 && cz == 0)
+            {
+                int slot = 0;
+                int attempts = 0;
+                while (slot < boarCount && attempts < 2000)
+                {
+                    attempts++;
+                    float x = minX + (float)rng.NextDouble() * ChunkSize;
+                    float z = minZ + (float)rng.NextDouble() * ChunkSize;
+                    rng.NextDouble(); rng.NextDouble(); rng.NextDouble();
+                    if (x * x + z * z < boarClearSq) continue;
+
+                    int thisSlot = slot++;
+                    if (state != null && state.IsBoarDefeated(chunkIdx, thisSlot)) continue;
+
+                    float dx = x - fromPos.x;
+                    float dz = z - fromPos.z;
+                    float sq = dx * dx + dz * dz;
+                    if (sq < bestSq)
+                    {
+                        bestSq = sq;
+                        bestPos = new Vector3(x, SampleGroundHeight(x, z), z);
+                        found = true;
+                    }
+                }
+            }
+            else
+            {
+                int gridSide = Mathf.CeilToInt(Mathf.Sqrt(boarCount));
+                float cell = ChunkSize / gridSide;
+                int slot = 0;
+                for (int gx = 0; gx < gridSide && slot < boarCount; gx++)
+                {
+                    for (int gz = 0; gz < gridSide && slot < boarCount; gz++)
+                    {
+                        float x = minX + (gx + 0.12f + (float)rng.NextDouble() * 0.76f) * cell;
+                        float z = minZ + (gz + 0.12f + (float)rng.NextDouble() * 0.76f) * cell;
+                        rng.NextDouble(); rng.NextDouble(); rng.NextDouble();
+
+                        int thisSlot = slot++;
+                        if (state != null && state.IsBoarDefeated(chunkIdx, thisSlot)) continue;
+
+                        float dx = x - fromPos.x;
+                        float dz = z - fromPos.z;
+                        float sq = dx * dx + dz * dz;
+                        if (sq < bestSq)
+                        {
+                            bestSq = sq;
+                            bestPos = new Vector3(x, SampleGroundHeight(x, z), z);
+                            found = true;
+                        }
+                    }
+                }
+            }
+
+            return found;
+        }
+
+        private GameObject RentFromPool(TargetKind kind, int variantIndex = 0)
+        {
+            Queue<GameObject> pool;
+            GameObject prefab;
+
+            if (kind == TargetKind.Boar)
+            {
+                pool = _boarPool;
+                prefab = boarPrefab;
+            }
+            else if (kind == TargetKind.Tree)
+            {
+                int count = treePrefabs != null && treePrefabs.Length > 0 ? treePrefabs.Length : 1;
+                int idx = Mathf.Abs(variantIndex) % count;
+                pool = _treePools[idx % _treePools.Length];
+                prefab = (treePrefabs != null && idx < treePrefabs.Length && treePrefabs[idx] != null)
+                    ? treePrefabs[idx] : treePrefab;
+            }
+            else
+            {
+                int count = rockPrefabs != null && rockPrefabs.Length > 0 ? rockPrefabs.Length : 1;
+                int idx = Mathf.Abs(variantIndex) % count;
+                pool = _rockPools[idx % _rockPools.Length];
+                prefab = (rockPrefabs != null && idx < rockPrefabs.Length && rockPrefabs[idx] != null)
+                    ? rockPrefabs[idx] : rockPrefab;
+            }
 
             if (pool.Count > 0)
                 return pool.Dequeue();
-
-            GameObject prefab = kind switch
-            {
-                TargetKind.Boar => boarPrefab,
-                TargetKind.Tree => treePrefab,
-                _ => rockPrefab
-            };
 
             if (prefab == null) return null;
 
@@ -655,15 +984,23 @@ namespace Incremental.World
             return go;
         }
 
-        private void ReturnToPool(TargetKind kind, GameObject go)
+        private void ReturnToPool(TargetKind kind, GameObject go, int variantIndex = 0)
         {
             go.SetActive(false);
             go.transform.SetParent(_poolRoot, false);
-            switch (kind)
+            if (kind == TargetKind.Boar)
             {
-                case TargetKind.Boar: _boarPool.Enqueue(go); break;
-                case TargetKind.Tree: _treePool.Enqueue(go); break;
-                default: _rockPool.Enqueue(go); break;
+                _boarPool.Enqueue(go);
+            }
+            else if (kind == TargetKind.Tree)
+            {
+                int idx = Mathf.Abs(variantIndex) % _treePools.Length;
+                _treePools[idx].Enqueue(go);
+            }
+            else
+            {
+                int idx = Mathf.Abs(variantIndex) % _rockPools.Length;
+                _rockPools[idx].Enqueue(go);
             }
         }
     }

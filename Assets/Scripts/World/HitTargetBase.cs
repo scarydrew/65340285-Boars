@@ -30,6 +30,7 @@ namespace Incremental.World
         public bool IsAlive { get; protected set; } = true;
         public bool IsGolden { get; protected set; }
         public long SpawnRecordId { get; set; } = -1L;
+        public int PoolVariantIndex { get; set; }
 
         protected virtual bool AllowRespawn => true;
 

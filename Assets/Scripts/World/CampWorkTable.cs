@@ -28,11 +28,13 @@ namespace Incremental.World
 
         private void OnEnable()
         {
+            InteractableRegistry.Register(this);
             GameEvents.OnCampUpgraded += HandleCampUpgraded;
         }
 
         private void OnDisable()
         {
+            InteractableRegistry.Unregister(this);
             GameEvents.OnCampUpgraded -= HandleCampUpgraded;
         }
 

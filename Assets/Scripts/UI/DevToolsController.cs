@@ -1,6 +1,7 @@
 using Incremental.Core;
 using Incremental.Feel;
 using Incremental.Player;
+using Incremental.Progression;
 using Incremental.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -133,6 +134,16 @@ namespace Incremental.UI
             Root.Q<Button>("btn-ap-respec")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.RespecAllAbilities(); RefreshTelemetryAndClock(); });
             Root.Q<Button>("btn-unlock-camp")?.RegisterCallback<ClickEvent>(_ => GameState.Instance?.DevUnlockAllCampMax());
             Root.Q<Button>("btn-craft-all")?.RegisterCallback<ClickEvent>(_ => GameState.Instance?.DevCraftAllGear());
+            Root.Q<Button>("btn-max-skills")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevMaxAllAbilities(); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-max-char-upgrades")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevMaxAllCharacterUpgrades(); RefreshTelemetryAndClock(); });
+
+            // Granular Individual Resets (to 0 / Level 1)
+            Root.Q<Button>("btn-rst-level")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevResetLevelToOne(); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-rst-skills")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevResetAbilitiesToZero(); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-rst-upgrades")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevResetCharacterUpgradesToZero(); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-rst-camp")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevResetCampUpgradesToZero(); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-rst-gear")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevResetGearToZero(); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-rst-boars")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevResetBoarsToZero(); RefreshTelemetryAndClock(); });
 
             Root.Q<Button>("btn-grant-100")?.RegisterCallback<ClickEvent>(_ => GrantAllResources(100));
             Root.Q<Button>("btn-grant-10k")?.RegisterCallback<ClickEvent>(_ => GrantAllResources(10_000));
@@ -230,10 +241,10 @@ namespace Incremental.UI
             _sldShadow?.RegisterValueChangedCallback(e => { if (!_syncing && DayNightController.Instance != null) { DayNightController.Instance.ShadowStrength = e.newValue; if (_valShadow != null) _valShadow.text = $"{e.newValue:0.00}"; } });
             Root.Q<Button>("btn-dev-reset-light")?.RegisterCallback<ClickEvent>(_ => { DayNightController.Instance?.ResetLightingOverrides(); SyncFromWorld(); });
 
-            // World & Audio
+            // World & Audio (2.84 km Grand Frontier bounds: +-1,420m)
             Root.Q<Button>("btn-tp-camp")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, -4.6f)));
-            Root.Q<Button>("btn-tp-deep")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, 650f)));
-            Root.Q<Button>("btn-tp-far")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, 5000f)));
+            Root.Q<Button>("btn-tp-deep")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, 450f)));
+            Root.Q<Button>("btn-tp-far")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, 1200f)));
             Root.Q<Button>("btn-clear-nearby")?.RegisterCallback<ClickEvent>(_ => ClearNearbyBoars(25f));
             Root.Q<Button>("btn-cycle-music")?.RegisterCallback<ClickEvent>(_ => FindAnyObjectByType<ProceduralAudio>()?.CycleForestTrack());
         }
@@ -319,13 +330,18 @@ namespace Incremental.UI
             var sp = WorldSpawner.Instance;
             Vector2Int chunk = sp != null ? sp.CurrentPlayerChunk : Vector2Int.zero;
 
+            int drops = WorldDropManager.ActiveCarcasses.Count + WorldDropManager.ActiveResources.Count;
             if (_lblTelemetry != null)
-                _lblTelemetry.text = $"FPS: {fps:0}  ·  Pos: ({pPos.x:0}, {pPos.z:0})  ·  Chunk: ({chunk.x}, {chunk.y})";
-
-            if (_lblBoars != null && sp != null)
-                _lblBoars.text = $"Boars Left: {sp.BoarsRemaining:N0}  ·  Live: {sp.LiveActiveCount}";
+                _lblTelemetry.text = $"FPS: {fps:0}  ·  Pos: ({pPos.x:0}, {pPos.z:0})  ·  Drops: {drops}";
 
             var st = GameState.Instance;
+            if (_lblBoars != null && sp != null)
+            {
+                long physDone = st != null ? st.DefeatedBoarCount : 0L;
+                var tier = BoarEvolution.GetCurrentTier(physDone);
+                _lblBoars.text = $"Left: {sp.BoarsRemaining:N0} · T{tier.TierIndex} ({tier.CreditPerKill}x) · Phys: {physDone:N0}/1M";
+            }
+
             if (_lblChar != null && st != null)
                 _lblChar.text = $"Level {st.Level}  ·  Unspent AP: {st.UnspentAbilityPoints}  ·  Dmg: {BigNum.Format(StatCalculator.GetBaseDamage(st))}";
 

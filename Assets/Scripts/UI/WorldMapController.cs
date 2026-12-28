@@ -25,6 +25,7 @@ namespace Incremental.UI
         private VisualElement _mapTexElem;
         private VisualElement _markerCamp;
         private VisualElement _markerPlayer;
+        private VisualElement _markerTrackedBoar;
 
         private Button _btnZoomCamp;
         private Button _btnZoomForest;
@@ -86,6 +87,7 @@ namespace Incremental.UI
             _mapTexElem    = Root.Q<VisualElement>("map-texture");
             _markerCamp    = Root.Q<VisualElement>("marker-camp");
             _markerPlayer  = Root.Q<VisualElement>("marker-player");
+            _markerTrackedBoar = Root.Q<VisualElement>("marker-tracked-boar");
 
             _btnZoomCamp   = Root.Q<Button>("btn-zoom-camp");
             _btnZoomForest = Root.Q<Button>("btn-zoom-forest");
@@ -157,8 +159,8 @@ namespace Incremental.UI
 
         private float GetViewHalfExtentMeters() => _zoomMode switch
         {
-            0 => 500f,
-            1 => 2400f,
+            0 => 320f,
+            1 => 760f,
             _ => WorldSpawner.WorldHalfExtent
         };
 
@@ -271,6 +273,16 @@ namespace Incremental.UI
             if (_markerPlayer != null && pt != null)
                 _markerPlayer.style.rotate = new StyleRotate(new Rotate(new Angle(pt.eulerAngles.y, AngleUnit.Degree)));
 
+            // Show ♦ Tracked Nearest Boar marker when [G] Boar-Sense Horn is active!
+            var tracker = BoarTrackerController.Instance;
+            if (_markerTrackedBoar != null)
+            {
+                bool active = tracker != null && tracker.IsTracking;
+                _markerTrackedBoar.EnableInClassList("hidden", !active);
+                if (active)
+                    PositionWorldMarker(_markerTrackedBoar, tracker.TrackedWorldPos.x, tracker.TrackedWorldPos.z, center, half);
+            }
+
             RefreshSidebar();
         }
 
@@ -312,7 +324,8 @@ namespace Incremental.UI
             var state = GameState.Instance;
             if (state != null)
             {
-                if (_lblBoars != null) _lblBoars.text = $"Boars Slain: {state.BoarsSlain:N0} / {WorldSpawner.ExactTargetBoars:N0}";
+                var tier = Incremental.Progression.BoarEvolution.GetCurrentTier(state.DefeatedBoarCount);
+                if (_lblBoars != null) _lblBoars.text = $"Boars Slain: {state.BoarsSlain:N0} / {WorldSpawner.ExactTargetBoars:N0} (Tier {tier.TierIndex}: {tier.CreditPerKill}x)";
                 if (_lblTrees != null) _lblTrees.text = $"Trees Felled: {state.TreesChopped:N0}";
                 if (_lblRocks != null) _lblRocks.text = $"Rocks Smashed: {state.StonesSmashed:N0}";
             }

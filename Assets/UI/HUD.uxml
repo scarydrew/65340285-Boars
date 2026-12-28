@@ -39,8 +39,10 @@
                         <ui:Label name="cmp-w"  text="W"  class="cmp-cardinal cmp-major" picking-mode="Ignore" />
                         <ui:Label name="cmp-nw" text="NW" class="cmp-cardinal" picking-mode="Ignore" />
                         <ui:Label name="cmp-camp-pin" text="★" class="cmp-camp-pin" picking-mode="Ignore" />
+                        <ui:Label name="cmp-boar-pin" text="♦" class="cmp-boar-pin hidden" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:Label name="cmp-camp-meta" text="IN STARTER CAMP" class="cmp-camp-meta" picking-mode="Ignore" />
+                    <ui:Label name="cmp-boar-meta" text="" class="cmp-boar-meta hidden" picking-mode="Ignore" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="processor-pill" class="processor-strip hidden" picking-mode="Ignore">
@@ -51,13 +53,13 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- Top-Right Pure Floating Boar Countdown -->
+            <!-- Top-Right Pure Floating Boar Progress (Slain / Total + Milestone Progress) -->
             <ui:VisualElement class="boar-counter" picking-mode="Ignore">
                 <ui:VisualElement class="boar-line" picking-mode="Ignore">
-                    <ui:Label name="val-boars" text="65,340,285" class="boar-value" picking-mode="Ignore" />
+                    <ui:Label name="val-boars" text="0 / 65,340,285" class="boar-value" picking-mode="Ignore" />
                     <ui:Label text="BOARS" class="boar-unit" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:Label name="val-boars-pct" text="0.0000% cleared" class="boar-sub" picking-mode="Ignore" />
+                <ui:Label name="val-boars-pct" text="T1 Wild Boar (1x) · Milestone: 0 / 5,000" class="boar-sub" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -68,8 +70,29 @@
             <ui:Label text="+1 Ability Point · Press [U] to Spend!" class="levelup-sub" picking-mode="Ignore" />
         </ui:VisualElement>
 
+        <!-- Herd Evolution Milestone Modal (Requires Clicking OK — Never Cleared by Level-Ups!) -->
+        <ui:VisualElement name="evo-modal-backdrop" class="evo-modal-backdrop hidden">
+            <ui:VisualElement class="evo-modal-card">
+                <ui:Label name="evo-modal-kicker" text="FRONTIER MILESTONE · HERD EVOLVED!" class="evo-modal-kicker" />
+                <ui:Label name="evo-modal-title" text="TIER 2: BRISTLEBACK BOAR" class="evo-modal-title" />
+                <ui:VisualElement class="evo-modal-badge">
+                    <ui:Label name="evo-modal-mult" text="EVERY BOAR NOW COUNTS AS 5X BOARS!" class="evo-modal-mult" />
+                </ui:VisualElement>
+                <ui:Label name="evo-modal-desc" text="All remaining wild boars across the 2.84 km Frontier have mutated — growing larger, tougher, and awarding massively increased boar clear credit toward 65,340,285!" class="evo-modal-desc" />
+                <ui:Button name="btn-evo-ok" text="OK — CONTINUE HUNTING" class="evo-modal-ok-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Minimal Center Reticle Dot -->
         <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore" />
+
+        <!-- Hearthstone Cast Bar (2.5s channel) -->
+        <ui:VisualElement name="recall-cast-bar" class="recall-cast-bar hidden" picking-mode="Ignore">
+            <ui:Label name="recall-cast-text" text="CHANNELING CAMP RECALL · 2.5s" class="recall-cast-text" picking-mode="Ignore" />
+            <ui:VisualElement class="recall-cast-track" picking-mode="Ignore">
+                <ui:VisualElement name="recall-cast-fill" class="recall-cast-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
 
         <!-- Contextual [E] Interact Prompt -->
         <ui:VisualElement name="interact-prompt" class="interact-prompt hidden" picking-mode="Ignore">
@@ -109,6 +132,10 @@
                     <ui:VisualElement name="recall-chip" class="gear-chip recall-chip hidden" picking-mode="Ignore">
                         <ui:Label text="H" class="slot-key" picking-mode="Ignore" />
                         <ui:Label name="recall-label" text="Recall Ready" class="slot-name" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="tracker-chip" class="gear-chip tracker-chip hidden" picking-mode="Ignore">
+                        <ui:Label text="G" class="slot-key" picking-mode="Ignore" />
+                        <ui:Label name="tracker-label" text="Track Boar" class="slot-name" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

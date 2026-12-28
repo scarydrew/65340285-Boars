@@ -7,7 +7,7 @@
             <!-- Ornate Classic RPG Header -->
             <ui:VisualElement class="wow-header">
                 <ui:VisualElement class="wow-header-left">
-                    <ui:Label name="inv-hero-name" text="ELWYNN ADVENTURER" class="wow-title" />
+                    <ui:Label name="inv-hero-name" text="ALDERWOOD ADVENTURER" class="wow-title" />
                     <ui:Label name="inv-subtitle" text="Level 1 Peasant · Equip crafted armor, tools &amp; backpacks" class="wow-subtitle" />
                 </ui:VisualElement>
                 <ui:Button name="btn-close-inv" text="×" class="wow-close-btn" />

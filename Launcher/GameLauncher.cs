@@ -109,6 +109,8 @@ namespace ScarydrewLauncher
         // GitHub Release Update State
         private bool _isCheckingUpdate;
         private bool _isDownloadingUpdate;
+        private bool _updateRequiredForSelected;
+        private readonly HashSet<string> _notifiedStartupUpdates = new HashSet<string>();
         private string _latestTag;
         private string _latestReleaseUrl;
         private string _latestAssetUrl;
@@ -789,6 +791,7 @@ namespace ScarydrewLauncher
             // Reset & auto-check GitHub Releases when selecting a game configured with a GitHub repo
             if (!_isDownloadingUpdate)
             {
+                _updateRequiredForSelected = false;
                 _updateBanner.Visibility = Visibility.Collapsed;
                 _updateProgress.Visibility = Visibility.Collapsed;
                 _updateStatusText.Visibility = Visibility.Collapsed;
@@ -796,11 +799,82 @@ namespace ScarydrewLauncher
                 _btnCheckUpdate.Visibility = hasRepo ? Visibility.Visible : Visibility.Collapsed;
                 _heroUpdateBadge.Visibility = hasRepo ? Visibility.Visible : Visibility.Collapsed;
                 if (hasRepo)
-                    CheckForUpdatesAsync(userInitiated: false);
+                    CheckForUpdatesAsync(userInitiated: false, launchIfUpToDate: false);
             }
         }
 
-        private void CheckForUpdatesAsync(bool userInitiated)
+        private bool FetchLatestReleaseFromGitHub(
+            string repo,
+            out string remoteTag,
+            out string releaseUrl,
+            out string assetUrl,
+            out string assetName,
+            out long assetSize,
+            out string error)
+        {
+            remoteTag = null;
+            releaseUrl = null;
+            assetUrl = null;
+            assetName = null;
+            assetSize = 0;
+            error = null;
+
+            try
+            {
+                string apiUrl = "https://api.github.com/repos/" + repo + "/releases/latest";
+                var req = (HttpWebRequest)WebRequest.Create(apiUrl);
+                req.Method = "GET";
+                req.UserAgent = "ScarydrewGameLauncher/1.1";
+                req.Accept = "application/vnd.github+json";
+                req.Timeout = 6000;
+                req.ReadWriteTimeout = 6000;
+
+                string body;
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var stream = resp.GetResponseStream())
+                using (var reader = new StreamReader(stream))
+                {
+                    body = reader.ReadToEnd();
+                }
+
+                var obj = _json.Deserialize<Dictionary<string, object>>(body);
+                if (obj != null)
+                {
+                    if (obj.ContainsKey("tag_name") && obj["tag_name"] != null)
+                        remoteTag = obj["tag_name"].ToString().Trim();
+                    if (obj.ContainsKey("html_url") && obj["html_url"] != null)
+                        releaseUrl = obj["html_url"].ToString().Trim();
+
+                    if (obj.ContainsKey("assets") && obj["assets"] is System.Collections.ArrayList)
+                    {
+                        var assets = (System.Collections.ArrayList)obj["assets"];
+                        foreach (var item in assets)
+                        {
+                            var a = item as Dictionary<string, object>;
+                            if (a == null) continue;
+                            string name = a.ContainsKey("name") && a["name"] != null ? a["name"].ToString() : "";
+                            string dl = a.ContainsKey("browser_download_url") && a["browser_download_url"] != null ? a["browser_download_url"].ToString() : "";
+                            long sz = a.ContainsKey("size") && a["size"] != null ? Convert.ToInt64(a["size"]) : 0;
+                            if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(dl))
+                            {
+                                assetName = name;
+                                assetUrl = dl;
+                                assetSize = sz;
+                                break;
+                            }
+                        }
+                    }
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return false;
+            }
+        }
+
+        private void CheckForUpdatesAsync(bool userInitiated, bool launchIfUpToDate = false)
         {
             if (_selected == null || string.IsNullOrWhiteSpace(_selected.githubRepo) || _isCheckingUpdate || _isDownloadingUpdate)
                 return;
@@ -811,6 +885,11 @@ namespace ScarydrewLauncher
             _isCheckingUpdate = true;
             _btnCheckUpdate.IsEnabled = false;
             _btnCheckUpdate.Content = "Checking...";
+            if (launchIfUpToDate)
+            {
+                _btnPlay.IsEnabled = false;
+                _btnPlay.Content = "CHECKING UPDATE...";
+            }
             _heroUpdateBadge.Visibility = Visibility.Visible;
             _heroUpdateBadge.BorderBrush = AccentGold;
             _heroUpdateBadgeText.Foreground = AccentGold;
@@ -818,56 +897,9 @@ namespace ScarydrewLauncher
 
             ThreadPool.QueueUserWorkItem(_ =>
             {
-                string err = null;
-                string remoteTag = null;
-                string releaseUrl = null;
-                string assetUrl = null;
-                string assetName = null;
-                long assetSize = 0;
-
-                try
-                {
-                    using (var wc = new WebClient())
-                    {
-                        wc.Headers.Add("User-Agent", "ScarydrewGameLauncher/1.0");
-                        wc.Headers.Add("Accept", "application/vnd.github+json");
-                        string apiUrl = "https://api.github.com/repos/" + repo + "/releases/latest";
-                        string body = wc.DownloadString(apiUrl);
-
-                        var obj = _json.Deserialize<Dictionary<string, object>>(body);
-                        if (obj != null)
-                        {
-                            if (obj.ContainsKey("tag_name") && obj["tag_name"] != null)
-                                remoteTag = obj["tag_name"].ToString().Trim();
-                            if (obj.ContainsKey("html_url") && obj["html_url"] != null)
-                                releaseUrl = obj["html_url"].ToString().Trim();
-
-                            if (obj.ContainsKey("assets") && obj["assets"] is System.Collections.ArrayList)
-                            {
-                                var assets = (System.Collections.ArrayList)obj["assets"];
-                                foreach (var item in assets)
-                                {
-                                    var a = item as Dictionary<string, object>;
-                                    if (a == null) continue;
-                                    string name = a.ContainsKey("name") && a["name"] != null ? a["name"].ToString() : "";
-                                    string dl = a.ContainsKey("browser_download_url") && a["browser_download_url"] != null ? a["browser_download_url"].ToString() : "";
-                                    long sz = a.ContainsKey("size") && a["size"] != null ? Convert.ToInt64(a["size"]) : 0;
-                                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(dl))
-                                    {
-                                        assetName = name;
-                                        assetUrl = dl;
-                                        assetSize = sz;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    err = ex.Message;
-                }
+                string err, remoteTag, releaseUrl, assetUrl, assetName;
+                long assetSize;
+                FetchLatestReleaseFromGitHub(repo, out remoteTag, out releaseUrl, out assetUrl, out assetName, out assetSize, out err);
 
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
@@ -877,18 +909,39 @@ namespace ScarydrewLauncher
 
                     if (_selected != targetGame) return;
 
+                    string exeFull = ResolvePath(targetGame.executablePath);
+                    bool exeExists = !string.IsNullOrEmpty(exeFull) && File.Exists(exeFull);
+                    bool running = IsGameRunning(targetGame);
+
                     if (err != null)
                     {
                         _heroUpdateBadge.BorderBrush = BorderSubtle;
                         _heroUpdateBadgeText.Foreground = TextMuted;
                         _heroUpdateBadgeText.Text = "Offline / Check Failed";
-                        if (userInitiated)
+
+                        if (launchIfUpToDate)
+                        {
+                            _btnPlay.IsEnabled = exeExists && !running;
+                            _btnPlay.Content = running ? "RUNNING..." : (exeExists ? "PLAY" : "BUILD NOT FOUND");
+                            if (_updateRequiredForSelected)
+                            {
+                                PromptUpdateRequiredAndOptionallyInstall(targetGame, localVer);
+                            }
+                            else
+                            {
+                                LaunchSelectedGameProcess();
+                            }
+                        }
+                        else if (userInitiated)
+                        {
                             MessageBox.Show("Could not check GitHub for updates:\n" + err, "Update Check", MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
                         return;
                     }
 
                     if (!string.IsNullOrEmpty(remoteTag) && CompareSemVer(remoteTag, localVer) > 0)
                     {
+                        _updateRequiredForSelected = true;
                         _latestTag = remoteTag;
                         _latestReleaseUrl = releaseUrl;
                         _latestAssetUrl = assetUrl;
@@ -897,9 +950,9 @@ namespace ScarydrewLauncher
 
                         _heroUpdateBadge.BorderBrush = AccentGold;
                         _heroUpdateBadgeText.Foreground = AccentGold;
-                        _heroUpdateBadgeText.Text = "Update Available: " + remoteTag;
+                        _heroUpdateBadgeText.Text = "Update Required: " + remoteTag;
 
-                        _updateBannerTitle.Text = string.Format("NEW UPDATE AVAILABLE: {0}  (Installed: {1})", remoteTag, localVer);
+                        _updateBannerTitle.Text = string.Format("UPDATE AVAILABLE: {0}  (Installed: {1})", remoteTag, localVer);
                         string sizeTxt = assetSize > 0 ? string.Format("{0:0.0} MB Windows Installer", assetSize / (1024.0 * 1024.0)) : "Available on GitHub Releases";
                         _updateBannerSub.Text = !string.IsNullOrEmpty(assetUrl)
                             ? string.Format("{0}  ·  {1}  ·  Saves are kept safely intact!", assetName, sizeTxt)
@@ -907,13 +960,55 @@ namespace ScarydrewLauncher
                         _btnDownloadUpdate.IsEnabled = !string.IsNullOrEmpty(assetUrl);
                         _btnDownloadUpdate.Content = "DOWNLOAD & INSTALL";
                         _updateBanner.Visibility = Visibility.Visible;
+
+                        _btnPlay.IsEnabled = exeExists && !running;
+                        _btnPlay.Content = "UPDATE REQUIRED";
+                        _btnPlay.Background = Freeze(Color.FromRgb(26, 62, 42));
+
+                        if (launchIfUpToDate)
+                        {
+                            // Gate PLAY: do NOT launch the outdated build — tell the user an update is required!
+                            PromptUpdateRequiredAndOptionallyInstall(targetGame, localVer);
+                        }
+                        else
+                        {
+                            // Notify on startup (once per session per game+tag) or when user manually clicks Check Updates
+                            string notifyKey = (targetGame.id ?? targetGame.title ?? "") + "|" + remoteTag;
+                            if (userInitiated || _notifiedStartupUpdates.Add(notifyKey))
+                            {
+                                var ans = MessageBox.Show(
+                                    string.Format("A new update is available for {0}!\n\nInstalled Version: {1}\nLatest Version on GitHub: {2}\n\nWould you like to download and install the update now?",
+                                        targetGame.title, localVer, remoteTag),
+                                    "Update Available",
+                                    MessageBoxButton.YesNo,
+                                    MessageBoxImage.Information);
+                                if (ans == MessageBoxResult.Yes)
+                                {
+                                    if (!string.IsNullOrEmpty(_latestAssetUrl))
+                                        DownloadAndInstallLatestUpdate();
+                                    else if (!string.IsNullOrEmpty(_latestReleaseUrl))
+                                        Process.Start(new ProcessStartInfo { FileName = _latestReleaseUrl, UseShellExecute = true });
+                                }
+                            }
+                        }
                     }
                     else
                     {
+                        _updateRequiredForSelected = false;
+                        _updateBanner.Visibility = Visibility.Collapsed;
                         _heroUpdateBadge.BorderBrush = AccentGreen;
                         _heroUpdateBadgeText.Foreground = AccentGreen;
                         _heroUpdateBadgeText.Text = "Up to date (" + (remoteTag ?? localVer) + ")";
-                        if (userInitiated)
+
+                        _btnPlay.IsEnabled = exeExists && !running;
+                        _btnPlay.Content = running ? "RUNNING..." : (exeExists ? "PLAY" : "BUILD NOT FOUND");
+                        _btnPlay.Background = running ? BgCard : (exeExists ? AccentAmber : Freeze(Color.FromRgb(64, 34, 34)));
+
+                        if (launchIfUpToDate)
+                        {
+                            LaunchSelectedGameProcess();
+                        }
+                        else if (userInitiated)
                         {
                             MessageBox.Show(
                                 string.Format("{0} is already up to date! (Installed: {1}, Latest on GitHub: {2})",
@@ -923,6 +1018,24 @@ namespace ScarydrewLauncher
                     }
                 }));
             });
+        }
+
+        private void PromptUpdateRequiredAndOptionallyInstall(GameEntry game, string localVer)
+        {
+            var ans = MessageBox.Show(
+                string.Format("An update is required before playing {0}.\n\nInstalled Version: {1}\nLatest Version on GitHub: {2}\n\nClick YES to download and install the update now (your save files are kept safely intact).",
+                    game.title, localVer, _latestTag ?? "Latest"),
+                "Update Required",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (ans == MessageBoxResult.Yes)
+            {
+                if (!string.IsNullOrEmpty(_latestAssetUrl))
+                    DownloadAndInstallLatestUpdate();
+                else if (!string.IsNullOrEmpty(_latestReleaseUrl))
+                    Process.Start(new ProcessStartInfo { FileName = _latestReleaseUrl, UseShellExecute = true });
+            }
         }
 
         private void DownloadAndInstallLatestUpdate()
@@ -1048,6 +1161,27 @@ namespace ScarydrewLauncher
         }
 
         private void LaunchSelectedGame()
+        {
+            if (_selected == null || _isDownloadingUpdate) return;
+            string exeFull = ResolvePath(_selected.executablePath);
+            if (string.IsNullOrEmpty(exeFull) || !File.Exists(exeFull))
+            {
+                MessageBox.Show("Executable not found:\n" + exeFull, "Missing Build", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            // Always check GitHub for a required update BEFORE launching!
+            if (!string.IsNullOrWhiteSpace(_selected.githubRepo))
+            {
+                if (_isCheckingUpdate) return;
+                CheckForUpdatesAsync(userInitiated: false, launchIfUpToDate: true);
+                return;
+            }
+
+            LaunchSelectedGameProcess();
+        }
+
+        private void LaunchSelectedGameProcess()
         {
             if (_selected == null) return;
             string exeFull = ResolvePath(_selected.executablePath);

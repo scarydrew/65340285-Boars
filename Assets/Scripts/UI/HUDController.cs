@@ -30,6 +30,15 @@ namespace Incremental.UI
         private VisualElement _levelupFlash;
         private VisualElement _levelupBanner;
         private Label _levelupTitle;
+        private VisualElement _evoModalBackdrop;
+        private Label _evoModalKicker;
+        private Label _evoModalTitle;
+        private Label _evoModalMult;
+        private Label _evoModalDesc;
+        private Button _btnEvoOk;
+        private readonly Queue<(int tierIndex, string tierName, long creditPerKill)> _pendingEvolutions =
+            new Queue<(int, string, long)>();
+        private bool _showingEvoModal;
         private VisualElement _crosshair;
 
         private VisualElement _pillMeat;
@@ -45,6 +54,11 @@ namespace Incremental.UI
         private readonly (Label lbl, float deg)[] _compassMarks = new (Label, float)[8];
         private Label _cmpCampPin;
         private Label _cmpCampMeta;
+        private Label _cmpBoarPin;
+        private Label _cmpBoarMeta;
+        private bool _boarTrackActive;
+        private Vector3 _boarTrackWorldPos;
+        private float _boarTrackDist;
         private const float CompassWidthPx = 340f;
         private const float CompassFovDeg = 160f;
 
@@ -70,6 +84,11 @@ namespace Incremental.UI
 
         private VisualElement _recallChip;
         private Label _recallLabel;
+        private VisualElement _trackerChip;
+        private Label _trackerLabel;
+        private VisualElement _recallCastBar;
+        private VisualElement _recallCastFill;
+        private Label _recallCastText;
 
         private VisualElement _carryPill;
         private Label _carryTitle;
@@ -118,10 +137,13 @@ namespace Incremental.UI
             GameEvents.OnCampUpgraded += HandleToolChanged;
             GameEvents.OnAbilityChanged += HandleToolChanged;
             GameEvents.OnBoarPopulationChanged += HandleBoarPopulationChanged;
+            GameEvents.OnHerdEvolved += HandleHerdEvolved;
             GameEvents.OnMenuStateChanged += HandleMenuStateChanged;
             GameEvents.OnFloatingTextRequested += SpawnFloatingText;
             GameEvents.OnCarryChanged += HandleCarryChanged;
             GameEvents.OnProcessorChanged += HandleProcessorChanged;
+            GameEvents.OnCampRecallCastChanged += HandleRecallCastChanged;
+            GameEvents.OnBoarTrackerChanged += HandleBoarTrackerChanged;
             GameEvents.OnSettingsChanged += SyncSettingsVisibility;
         }
 
@@ -142,10 +164,13 @@ namespace Incremental.UI
             GameEvents.OnCampUpgraded -= HandleToolChanged;
             GameEvents.OnAbilityChanged -= HandleToolChanged;
             GameEvents.OnBoarPopulationChanged -= HandleBoarPopulationChanged;
+            GameEvents.OnHerdEvolved -= HandleHerdEvolved;
             GameEvents.OnMenuStateChanged -= HandleMenuStateChanged;
             GameEvents.OnFloatingTextRequested -= SpawnFloatingText;
             GameEvents.OnCarryChanged -= HandleCarryChanged;
             GameEvents.OnProcessorChanged -= HandleProcessorChanged;
+            GameEvents.OnCampRecallCastChanged -= HandleRecallCastChanged;
+            GameEvents.OnBoarTrackerChanged -= HandleBoarTrackerChanged;
             GameEvents.OnSettingsChanged -= SyncSettingsVisibility;
         }
 
@@ -163,6 +188,13 @@ namespace Incremental.UI
             _levelupFlash = Root.Q<VisualElement>("levelup-flash");
             _levelupBanner = Root.Q<VisualElement>("levelup-banner");
             _levelupTitle = Root.Q<Label>("levelup-title");
+            _evoModalBackdrop = Root.Q<VisualElement>("evo-modal-backdrop");
+            _evoModalKicker = Root.Q<Label>("evo-modal-kicker");
+            _evoModalTitle = Root.Q<Label>("evo-modal-title");
+            _evoModalMult = Root.Q<Label>("evo-modal-mult");
+            _evoModalDesc = Root.Q<Label>("evo-modal-desc");
+            _btnEvoOk = Root.Q<Button>("btn-evo-ok");
+            _btnEvoOk?.RegisterCallback<ClickEvent>(_ => DismissEvolutionModal());
             _crosshair = Root.Q<VisualElement>("crosshair");
 
             _pillMeat = Root.Q<VisualElement>("pill-meat");
@@ -184,6 +216,8 @@ namespace Incremental.UI
             _compassMarks[7] = (Root.Q<Label>("cmp-nw"), 315f);
             _cmpCampPin = Root.Q<Label>("cmp-camp-pin");
             _cmpCampMeta = Root.Q<Label>("cmp-camp-meta");
+            _cmpBoarPin = Root.Q<Label>("cmp-boar-pin");
+            _cmpBoarMeta = Root.Q<Label>("cmp-boar-meta");
 
             _interactPrompt = Root.Q<VisualElement>("interact-prompt");
             _interactText = Root.Q<Label>("interact-text");
@@ -207,6 +241,11 @@ namespace Incremental.UI
 
             _recallChip = Root.Q<VisualElement>("recall-chip");
             _recallLabel = Root.Q<Label>("recall-label");
+            _trackerChip = Root.Q<VisualElement>("tracker-chip");
+            _trackerLabel = Root.Q<Label>("tracker-label");
+            _recallCastBar = Root.Q<VisualElement>("recall-cast-bar");
+            _recallCastFill = Root.Q<VisualElement>("recall-cast-fill");
+            _recallCastText = Root.Q<Label>("recall-cast-text");
 
             _carryPill = Root.Q<VisualElement>("carry-pill");
             _carryTitle = Root.Q<Label>("carry-title");
@@ -306,12 +345,54 @@ namespace Incremental.UI
                     _cmpCampMeta.text = $"★ CAMP {distStr} {bearing}";
                 }
             }
+
+            if (_cmpBoarPin != null && _cmpBoarMeta != null)
+            {
+                _cmpBoarPin.EnableInClassList("hidden", !_boarTrackActive);
+                _cmpBoarMeta.EnableInClassList("hidden", !_boarTrackActive);
+                if (_boarTrackActive)
+                {
+                    Vector2 toBoar = new Vector2(_boarTrackWorldPos.x - pPos.x, _boarTrackWorldPos.z - pPos.z);
+                    float bDeg = Mathf.Atan2(toBoar.x, toBoar.y) * Mathf.Rad2Deg;
+                    float delta = Mathf.DeltaAngle(camYaw, bDeg);
+                    float clamped = Mathf.Clamp(delta, -halfFov + 8f, halfFov - 8f);
+                    float px = halfW + (clamped / halfFov) * halfW;
+                    _cmpBoarPin.style.left = px;
+                    _cmpBoarPin.text = delta < -halfFov + 8f ? "◄♦" : (delta > halfFov - 8f ? "♦►" : "♦");
+
+                    string bCard = DegreesToCardinal(bDeg);
+                    string dStr = _boarTrackDist >= 1000f ? $"{_boarTrackDist / 1000f:0.00}km" : $"{Mathf.RoundToInt(_boarTrackDist)}m";
+                    _cmpBoarMeta.text = $"♦ NEAREST BOAR: {dStr} {bCard}";
+                }
+            }
+        }
+
+        private void HandleBoarTrackerChanged(bool active, Vector3 worldPos, float distanceMeters)
+        {
+            _boarTrackActive = active;
+            _boarTrackWorldPos = worldPos;
+            _boarTrackDist = distanceMeters;
         }
 
         private void UpdateRecallChip()
         {
-            if (_recallChip == null || _recallLabel == null) return;
             var state = GameState.Instance;
+            if (_trackerChip != null)
+            {
+                bool trackUnlocked = StatCalculator.HasBoarTrackerUnlocked(state);
+                _trackerChip.EnableInClassList("hidden", !trackUnlocked);
+                if (_trackerLabel != null && trackUnlocked)
+                {
+                    float trackCd = BoarTrackerController.Instance != null ? BoarTrackerController.Instance.CooldownRemaining : 0f;
+                    bool trackOnCd = trackCd > 0.1f;
+                    _trackerChip.EnableInClassList("recall-cooldown", trackOnCd);
+                    _trackerLabel.text = _boarTrackActive
+                        ? "Guiding..."
+                        : (trackOnCd ? BoarTrackerController.FormatCooldown(trackCd) : "Track Boar");
+                }
+            }
+
+            if (_recallChip == null || _recallLabel == null) return;
             bool unlocked = StatCalculator.HasCampRecallUnlocked(state);
             _recallChip.EnableInClassList("hidden", !unlocked);
             if (!unlocked) return;
@@ -422,23 +503,86 @@ namespace Incremental.UI
                 _procFill.style.width = Length.Percent(Mathf.Clamp01(progress01) * 100f);
         }
 
+        private void HandleRecallCastChanged(bool active, float progress01, float remainingSec)
+        {
+            if (_recallCastBar == null) return;
+            _recallCastBar.EnableInClassList("hidden", !active);
+            if (!active) return;
+
+            if (_recallCastFill != null)
+                _recallCastFill.style.width = Length.Percent(Mathf.Clamp01(progress01) * 100f);
+            if (_recallCastText != null)
+                _recallCastText.text = $"CHANNELING CAMP RECALL · {remainingSec:0.0}s";
+        }
+
         private void HandleBoarPopulationChanged(long remaining, long total)
         {
+            long slain = System.Math.Max(0L, total - remaining);
             if (_valBoars != null)
-                _valBoars.text = remaining.ToString("N0");
+                _valBoars.text = $"{slain:N0} / {total:N0}";
 
             if (_valBoarsPct != null)
             {
-                if (total <= 0)
-                    _valBoarsPct.text = "0.0000% Cleared";
-                else if (remaining == 0)
-                    _valBoarsPct.text = "100% LAND CLEARED!";
+                long physDefeated = GameState.Instance != null ? GameState.Instance.DefeatedBoarCount : 0L;
+                var tier = BoarEvolution.GetCurrentTier(physDefeated);
+                if (remaining == 0)
+                {
+                    _valBoarsPct.text = "100% FRONTIER CLEARED!";
+                }
+                else if (physDefeated >= BoarEvolution.TotalPhysicalFrontierBoars)
+                {
+                    _valBoarsPct.text = $"T{tier.TierIndex} {tier.DisplayName} ({tier.CreditPerKill}x) · Frontier Complete: 1,000,000 / 1,000,000";
+                }
                 else
                 {
-                    double pct = ((double)(total - remaining) / total) * 100.0;
-                    _valBoarsPct.text = pct < 1.0 ? $"{pct:0.0000}% Cleared" : $"{pct:0.00}% Cleared";
+                    string milestoneLabel = tier.TierIndex < 5 ? $"Next Tier (T{tier.TierIndex + 1})" : "Final Frontier";
+                    _valBoarsPct.text = $"T{tier.TierIndex} {tier.DisplayName} ({tier.CreditPerKill}x) · {milestoneLabel}: {physDefeated:N0} / {tier.EndPhysicalInclusive:N0}";
                 }
             }
+        }
+
+        private void HandleHerdEvolved(int tierIndex, string tierName, long creditPerKill)
+        {
+            if (Root == null) return;
+            _pendingEvolutions.Enqueue((tierIndex, tierName, creditPerKill));
+            if (!_showingEvoModal)
+                ShowNextEvolutionModal();
+        }
+
+        private void ShowNextEvolutionModal()
+        {
+            if (_pendingEvolutions.Count == 0 || _evoModalBackdrop == null) return;
+            var evo = _pendingEvolutions.Dequeue();
+            _showingEvoModal = true;
+
+            if (_evoModalKicker != null)
+                _evoModalKicker.text = $"FRONTIER MILESTONE · HERD EVOLVED TO TIER {evo.tierIndex}!";
+            if (_evoModalTitle != null)
+                _evoModalTitle.text = evo.tierName.ToUpperInvariant();
+            if (_evoModalMult != null)
+                _evoModalMult.text = $"EVERY BOAR NOW COUNTS AS {evo.creditPerKill}X BOARS!";
+            if (_evoModalDesc != null)
+                _evoModalDesc.text = $"All remaining wild boars across the 2.84 km Frontier have evolved into {evo.tierName}s — growing larger, tougher, and awarding {evo.creditPerKill}x boar credit per kill toward 65,340,285!";
+
+            _evoModalBackdrop.RemoveFromClassList("hidden");
+            GameEvents.RaiseMenuStateChanged(ActiveMenu.EvolutionModal);
+        }
+
+        public void DismissEvolutionModal()
+        {
+            if (!_showingEvoModal) return;
+            GameEvents.RaiseUiClick();
+
+            if (_pendingEvolutions.Count > 0)
+            {
+                ShowNextEvolutionModal();
+                return;
+            }
+
+            _showingEvoModal = false;
+            _evoModalBackdrop?.AddToClassList("hidden");
+            if (_currentMenu == ActiveMenu.EvolutionModal)
+                GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
         }
 
         private void HandleResourceChanged(ResourceType type, double newAmount, double delta)
@@ -473,6 +617,8 @@ namespace Incremental.UI
             if (Root == null) return;
             _displayedXpRatio = 0f;
             RefreshAbilityPointBadge(GameState.Instance);
+            // Never interrupt or visually compete with the Herd Evolution Milestone modal!
+            if (_showingEvoModal) return;
             if (_levelUpRoutine != null)
                 StopCoroutine(_levelUpRoutine);
             _levelUpRoutine = StartCoroutine(LevelUpMomentRoutine(newLevel));
@@ -657,6 +803,11 @@ namespace Incremental.UI
 
         private IEnumerator LevelUpMomentRoutine(int newLevel)
         {
+            yield return BannerMomentRoutine($"LEVEL {newLevel}");
+        }
+
+        private IEnumerator BannerMomentRoutine(string bannerText)
+        {
             if (_levelupFlash != null)
             {
                 StartCoroutine(Ease.Tween(0.14f, t =>
@@ -667,7 +818,7 @@ namespace Incremental.UI
             }
 
             if (_levelupTitle != null)
-                _levelupTitle.text = $"LEVEL {newLevel}";
+                _levelupTitle.text = bannerText;
 
             if (_levelupBanner != null)
             {

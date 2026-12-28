@@ -70,7 +70,7 @@ namespace Incremental.Progression
             {
                 Id = VanBrutalStrikes, Tree = AbilityClassId.Vanguard, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Brutal Strikes",
-                Description = "Channel raw Stormwind footman grit into every melee blow.",
+                Description = "Channel raw Stormguard footman grit into every melee blow.",
                 EffectPerRank = "+15% Total Damage / rank"
             },
             new AbilityNodeDef

@@ -28,9 +28,10 @@ namespace Incremental.Core
         WeaponSmithy,
         ArmorForge,
         JewelerBench,
-        Character,  // [U] Everywhere 2-Tab: Player Upgrades + Class Ability Trees
-        Inventory,  // [I] Inventory, Live Stats & Paperdoll Equipment
-        WorldMap    // [M] World Map + Camp Recall
+        Character,      // [U] Everywhere 2-Tab: Player Upgrades + Class Ability Trees
+        Inventory,      // [I] Inventory, Live Stats & Paperdoll Equipment
+        WorldMap,       // [M] World Map + Camp Recall
+        EvolutionModal  // Herd Evolution Milestone modal (requires clicking OK!)
     }
 
     public struct HitEventData
@@ -76,6 +77,7 @@ namespace Incremental.Core
         public static event Action<HitEventData> OnTargetHit;
         public static event Action<bool> OnBoarKilled;
         public static event Action<long, long> OnBoarPopulationChanged;
+        public static event Action<int, string, long> OnHerdEvolved;
         public static event Action<ResourceType, double> OnResourceGathered;
         public static event Action<string> OnCharacterUpgraded;
         public static event Action<string> OnCampUpgraded;
@@ -97,6 +99,8 @@ namespace Incremental.Core
         public static event Action OnBackpackWarp;
         public static event Action OnManualToss;
         public static event Action OnCampRecallTriggered;
+        public static event Action<bool, float, float> OnCampRecallCastChanged;
+        public static event Action<bool, Vector3, float> OnBoarTrackerChanged;
         public static event Action OnSettingsChanged;
 
         public static void RaiseResourceChanged(ResourceType type, double newAmount, double delta) =>
@@ -122,6 +126,9 @@ namespace Incremental.Core
 
         public static void RaiseBoarPopulationChanged(long remaining, long total) =>
             OnBoarPopulationChanged?.Invoke(remaining, total);
+
+        public static void RaiseHerdEvolved(int tierIndex, string tierName, long creditPerKill) =>
+            OnHerdEvolved?.Invoke(tierIndex, tierName, creditPerKill);
 
         public static void RaiseResourceGathered(ResourceType type, double amount) =>
             OnResourceGathered?.Invoke(type, amount);
@@ -173,6 +180,10 @@ namespace Incremental.Core
         public static void RaiseBackpackWarp() => OnBackpackWarp?.Invoke();
         public static void RaiseManualToss() => OnManualToss?.Invoke();
         public static void RaiseCampRecallTriggered() => OnCampRecallTriggered?.Invoke();
+        public static void RaiseCampRecallCastChanged(bool active, float progress01, float remainingSec) =>
+            OnCampRecallCastChanged?.Invoke(active, progress01, remainingSec);
+        public static void RaiseBoarTrackerChanged(bool active, Vector3 worldPos, float distanceMeters) =>
+            OnBoarTrackerChanged?.Invoke(active, worldPos, distanceMeters);
         public static void RaiseSettingsChanged() => OnSettingsChanged?.Invoke();
     }
 }

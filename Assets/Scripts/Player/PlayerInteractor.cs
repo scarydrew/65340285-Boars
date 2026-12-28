@@ -40,6 +40,13 @@ namespace Incremental.Player
             var kb = Keyboard.current;
             var mouse = Mouse.current;
 
+            // Herd Evolution Milestone modal must be explicitly acknowledged via its OK button!
+            if (_activeMenu == ActiveMenu.EvolutionModal)
+            {
+                UpdatePrompt(string.Empty);
+                return;
+            }
+
             // Centralized [ESC] handling (single authority — never opens Pause when closing a modal!)
             if (kb != null && kb.escapeKey.wasPressedThisFrame && _activeMenu != ActiveMenu.Title)
             {
@@ -141,27 +148,38 @@ namespace Incremental.Player
             IInteractable best = null;
             float bestScore = float.MaxValue;
             float rangeSq = interactRange * interactRange;
-            var all = FindObjectsByType<MonoBehaviour>();
+            Vector3 pPos = transform.position;
 
-            for (int i = 0; i < all.Length; i++)
+            void Evaluate(IInteractable candidate, float bias)
             {
-                if (all[i] is IInteractable candidate && candidate.IsInteractAvailable)
+                if (candidate == null || !candidate.IsInteractAvailable) return;
+                Vector3 diff = candidate.InteractPosition - pPos;
+                diff.y = 0f;
+                float dSq = diff.sqrMagnitude;
+                if (dSq <= rangeSq)
                 {
-                    Vector3 diff = candidate.InteractPosition - transform.position;
-                    diff.y = 0f;
-                    float dSq = diff.sqrMagnitude;
-                    if (dSq <= rangeSq)
+                    float score = Mathf.Sqrt(dSq) + bias;
+                    if (score < bestScore)
                     {
-                        float bias = (candidate is BoarCarcass || candidate is PhysicalResourceItem) ? -0.45f : 0f;
-                        float score = Mathf.Sqrt(dSq) + bias;
-                        if (score < bestScore)
-                        {
-                            bestScore = score;
-                            best = candidate;
-                        }
+                        bestScore = score;
+                        best = candidate;
                     }
                 }
             }
+
+            // 1. O(1) scan of ~7 static camp interactables (ZERO FindObjectsByType<MonoBehaviour>() per frame!)
+            var statics = InteractableRegistry.StaticInteractables;
+            for (int i = 0; i < statics.Count; i++)
+                Evaluate(statics[i], 0f);
+
+            // 2. Direct scan of active pooled ground carcasses & resources
+            var carcasses = WorldDropManager.ActiveCarcasses;
+            for (int i = 0; i < carcasses.Count; i++)
+                Evaluate(carcasses[i], -0.45f);
+
+            var resources = WorldDropManager.ActiveResources;
+            for (int i = 0; i < resources.Count; i++)
+                Evaluate(resources[i], -0.45f);
 
             return best;
         }

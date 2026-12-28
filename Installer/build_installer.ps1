@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "0.3.0"
+    [string]$Version = "0.4.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -37,7 +37,7 @@ $cleanManifest = @{
             id             = "65340285-boars"
             title          = "65,340,285 Boars"
             subtitle       = "One Peasant. Bare Fists. Clear The Entire Land."
-            description    = "An incremental 3D action-RPG & camp-builder set across a seamless stylized frontier packed with 65,340,285 wild boars. Punch, haul, process, unlock breakthrough carrying upgrades, spec into 4 class talent trees, forge sculpted armor & legendary weapons, and clear the entire land."
+            description    = "An incremental 3D action-RPG & camp-builder set across a seamless 2.84 km stylized Grand Frontier packed with 1,000,000 finite wild boars that evolve across 5 tiers toward 65,340,285. Punch, haul, process, unlock breakthrough carrying & magnet upgrades, track stray boars with a Golden Spirit Wisp, spec into 4 class talent trees, forge sculpted armor & legendary weapons, and clear the entire realm."
             version        = "v$Version"
             engine         = "Unity 6 · Stylized 3D"
             executablePath = "..\Builds\65340285Boars\65340285Boars.exe"

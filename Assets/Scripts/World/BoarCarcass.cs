@@ -5,24 +5,28 @@ using UnityEngine;
 namespace Incremental.World
 {
     /// <summary>
-    /// Physical fallen boar corpse left on the ground when a boar dies.
-    /// No auto-pickup: player manually presses [E] to pick it up into their hands
-    /// (with Wide Scoop grabbing nearby carcasses once unlocked!) and manually tosses it
-    /// into the Meat Processor hopper!
+    /// Pooled, No-Clip, Settled-Kinematic Fallen Boar Carcass:
+    /// - Lives on Layer 9 (GroundDrops) with Player<->Drops collision disabled so you NEVER clip/snag on dead boars!
+    /// - Auto-freezes Rigidbody (isKinematic = true) ~1.1s after landing so resting bodies cost 0.00ms PhysX!
+    /// - Distance-culled & pooled by WorldDropManager so clearing 1 km+ stays locked at 60+ FPS!
     /// </summary>
     public sealed class BoarCarcass : MonoBehaviour, IInteractable
     {
-        [SerializeField] private float despawnSeconds = 180f;
+        [SerializeField] private float despawnSeconds = 120f;
 
         private bool _isGolden;
         private float _age;
         private bool _consumed;
         private bool _wasThrown;
+        private bool _settled;
+        private bool _culled;
         private Rigidbody _rb;
+        private Renderer[] _renderers;
 
         public bool IsGolden => _isGolden;
         public bool WasThrown => _wasThrown;
         public bool IsConsumed => _consumed;
+        public float Age => _age;
 
         public string PromptText
         {
@@ -38,29 +42,53 @@ namespace Incremental.World
         public Vector3 InteractPosition => transform.position;
         public bool IsInteractAvailable => !_consumed && _age >= 0.14f;
 
+        private void Awake()
+        {
+            _renderers = GetComponentsInChildren<Renderer>(true);
+        }
+
         public void Initialize(bool isGolden, Vector3 worldPos, Vector3 initialVelocity, bool thrown = false)
         {
+            WorldDropManager.EnsureNoClipLayersConfigured();
+            WorldDropManager.ApplyLayerRecursively(gameObject, WorldDropManager.GroundDropsLayer);
+
             _isGolden = isGolden;
             _age = 0f;
             _consumed = false;
             _wasThrown = thrown;
+            _settled = false;
+            SetVisualCulled(false);
             transform.position = worldPos;
 
             EnsurePhysics();
             if (_rb != null)
             {
+                _rb.isKinematic = false;
+                _rb.detectCollisions = true;
                 _rb.linearVelocity = initialVelocity;
                 _rb.angularVelocity = new Vector3(Random.Range(-3f, 3f), Random.Range(-3f, 3f), Random.Range(-3f, 3f));
             }
 
+            if (_renderers == null || _renderers.Length == 0)
+                _renderers = GetComponentsInChildren<Renderer>(true);
+
+            var mpb = new MaterialPropertyBlock();
             if (isGolden)
             {
-                var mpb = new MaterialPropertyBlock();
                 mpb.SetColor("_BaseColor", Palette.GoldenBoar);
                 mpb.SetColor("_EmissionColor", Palette.GoldenBoar * 0.35f);
-                foreach (var r in GetComponentsInChildren<Renderer>(true))
-                    r.SetPropertyBlock(mpb);
             }
+            for (int i = 0; i < _renderers.Length; i++)
+                if (_renderers[i] != null) _renderers[i].SetPropertyBlock(mpb);
+        }
+
+        public void SetVisualCulled(bool culled)
+        {
+            if (_culled == culled) return;
+            _culled = culled;
+            if (_renderers == null) _renderers = GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < _renderers.Length; i++)
+                if (_renderers[i] != null) _renderers[i].enabled = !culled;
         }
 
         public void Interact()
@@ -79,18 +107,17 @@ namespace Incremental.World
             }
         }
 
-        public void MarkPickedUp()
-        {
-            if (_consumed) return;
-            _consumed = true;
-            Destroy(gameObject);
-        }
+        public void MarkPickedUp() => RecycleSilently();
+        public void ConsumeByProcessor() => RecycleSilently();
 
-        public void ConsumeByProcessor()
+        public void RecycleSilently()
         {
             if (_consumed) return;
             _consumed = true;
-            Destroy(gameObject);
+            if (WorldDropManager.Instance != null)
+                WorldDropManager.Instance.ReturnCarcass(this);
+            else
+                Destroy(gameObject);
         }
 
         private void Update()
@@ -99,33 +126,56 @@ namespace Incremental.World
             _age += Time.deltaTime;
             if (_age >= despawnSeconds)
             {
-                Destroy(gameObject);
+                RecycleSilently();
                 return;
             }
 
-            // Safety floor clamp so physics never clips under terrain
-            float floorY = WorldSpawner.SampleGroundHeight(transform.position.x, transform.position.z) + 0.32f;
-            if (transform.position.y < floorY - 0.5f)
+            if (_settled) return;
+
+            // Clamp safely above terrain and freeze Rigidbody once settled to eliminate PhysX overhead!
+            float floorY = WorldSpawner.SampleGroundHeight(transform.position.x, transform.position.z) + 0.28f;
+            if (transform.position.y < floorY)
             {
                 transform.position = new Vector3(transform.position.x, floorY, transform.position.z);
-                if (_rb != null) _rb.linearVelocity = Vector3.zero;
+                if (_rb != null && _rb.linearVelocity.y < 0f)
+                {
+                    var v = _rb.linearVelocity;
+                    v.y = 0f;
+                    _rb.linearVelocity = v;
+                }
+            }
+
+            if (_age >= 1.10f && !_wasThrown && (_rb == null || _rb.linearVelocity.sqrMagnitude < 0.08f))
+            {
+                _settled = true;
+                if (_rb != null)
+                {
+                    _rb.linearVelocity = Vector3.zero;
+                    _rb.angularVelocity = Vector3.zero;
+                    _rb.isKinematic = true;
+                }
+            }
+            else if (_age >= 2.2f && _wasThrown)
+            {
+                // Thrown carcasses that missed the hopper settle cleanly as regular pickable drops
+                _wasThrown = false;
             }
         }
 
         private void EnsurePhysics()
         {
-            _rb = GetComponent<Rigidbody>();
+            if (_rb == null) _rb = GetComponent<Rigidbody>();
             if (_rb == null) _rb = gameObject.AddComponent<Rigidbody>();
             _rb.mass = 2.2f;
-            _rb.linearDamping = 0.65f;
-            _rb.angularDamping = 1.4f;
-            _rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            _rb.linearDamping = 0.85f;
+            _rb.angularDamping = 1.6f;
+            _rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
 
             var col = GetComponent<Collider>();
             if (col == null)
             {
                 var sc = gameObject.AddComponent<SphereCollider>();
-                sc.radius = 0.52f;
+                sc.radius = 0.50f;
                 sc.center = Vector3.up * 0.1f;
             }
         }

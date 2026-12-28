@@ -33,6 +33,8 @@ namespace Incremental.Core
             TotalDefeatedCount = 0;
         }
 
+        public bool IsChunkFullyCleared(int chunkIdx) => _fullyClearedChunks.Contains(chunkIdx);
+
         public bool IsDefeated(int chunkIdx, int localSlot)
         {
             if (chunkIdx < 0 || localSlot < 0 || localSlot >= MaxBoarsPerChunk)

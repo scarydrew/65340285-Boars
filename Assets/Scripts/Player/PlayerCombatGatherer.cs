@@ -30,6 +30,10 @@ namespace Incremental.Player
 
         private float _cooldownTimer;
         private float _recallCooldownRemaining;
+        private bool _isCastingRecall;
+        private float _recallCastElapsed;
+        private Vector3 _recallCastOrigin;
+        private const float RecallCastDuration = 2.5f;
         private int _swingCounter;
         private bool _menuOpen = true;
         private bool _devToolsOpen;
@@ -38,11 +42,13 @@ namespace Incremental.Player
         private readonly HashSet<HitTargetBase> _seen = new HashSet<HitTargetBase>();
 
         public float RecallCooldownRemaining => _recallCooldownRemaining;
+        public bool IsCastingRecall => _isCastingRecall;
 
         public void ResetCooldowns()
         {
             _cooldownTimer = 0f;
             _recallCooldownRemaining = 0f;
+            CancelRecallCast(silent: true);
             _swingCounter = 0;
         }
 
@@ -73,7 +79,34 @@ namespace Incremental.Player
             if (_recallCooldownRemaining > 0f)
                 _recallCooldownRemaining = Mathf.Max(0f, _recallCooldownRemaining - Time.deltaTime);
 
-            if (_menuOpen || _devToolsOpen) return;
+            if (_menuOpen || _devToolsOpen)
+            {
+                if (_isCastingRecall) CancelRecallCast(silent: true);
+                return;
+            }
+
+            if (_isCastingRecall)
+            {
+                Vector3 delta = transform.position - _recallCastOrigin;
+                delta.y = 0f;
+                if (delta.sqrMagnitude > 0.75f * 0.75f)
+                {
+                    CancelRecallCast(silent: false);
+                }
+                else
+                {
+                    _recallCastElapsed += Time.deltaTime;
+                    float p = Mathf.Clamp01(_recallCastElapsed / RecallCastDuration);
+                    float rem = Mathf.Max(0f, RecallCastDuration - _recallCastElapsed);
+                    GameEvents.RaiseCampRecallCastChanged(true, p, rem);
+
+                    if (_recallCastElapsed >= RecallCastDuration)
+                    {
+                        CompleteCampRecall();
+                        return;
+                    }
+                }
+            }
 
             HandleToolHotkeys();
 
@@ -96,12 +129,15 @@ namespace Incremental.Player
 
             if (swingPressed && _cooldownTimer <= 0f)
             {
+                if (_isCastingRecall) CancelRecallCast(silent: false);
                 TryPerformManualSwing();
             }
         }
 
         public bool TryTriggerCampRecall()
         {
+            if (_isCastingRecall) return false;
+
             var state = GameState.Instance;
             if (!StatCalculator.HasCampRecallUnlocked(state))
             {
@@ -117,15 +153,43 @@ namespace Incremental.Player
                 return false;
             }
 
+            _isCastingRecall = true;
+            _recallCastElapsed = 0f;
+            _recallCastOrigin = transform.position;
+            GameEvents.RaiseCampRecallCastChanged(true, 0f, RecallCastDuration);
+            GameEvents.RaiseFloatingText(transform.position + Vector3.up * 2.2f,
+                "Channeling Camp Recall (2.5s)...", Palette.XpGold, false);
+            return true;
+        }
+
+        private void CancelRecallCast(bool silent)
+        {
+            if (!_isCastingRecall) return;
+            _isCastingRecall = false;
+            _recallCastElapsed = 0f;
+            GameEvents.RaiseCampRecallCastChanged(false, 0f, 0f);
+            if (!silent)
+            {
+                GameEvents.RaiseFloatingText(transform.position + Vector3.up * 2.15f,
+                    "Recall Interrupted!", Palette.StaminaWarm, false);
+            }
+        }
+
+        private void CompleteCampRecall()
+        {
+            var state = GameState.Instance;
+            _isCastingRecall = false;
+            _recallCastElapsed = 0f;
+            GameEvents.RaiseCampRecallCastChanged(false, 0f, 0f);
+
             _recallCooldownRemaining = StatCalculator.GetCampRecallCooldown(state);
             controller?.TeleportTo(new Vector3(0f, 0.1f, -4.6f));
-            if (state.GetCampUpgradeRank(UpgradeCatalog.CampHearthstone) >= 2)
+            if (state != null && state.GetCampUpgradeRank(UpgradeCatalog.CampHearthstone) >= 2)
                 vitals?.RefillFull();
 
             GameEvents.RaiseCampRecallTriggered();
             GameEvents.RaiseFloatingText(transform.position + Vector3.up * 2.4f,
                 "RECALLED TO STARTER CAMP!", Palette.XpGold, true);
-            return true;
         }
 
         public bool TryPerformManualSwing()

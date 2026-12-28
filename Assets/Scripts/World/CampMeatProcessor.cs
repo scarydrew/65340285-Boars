@@ -30,7 +30,6 @@ namespace Incremental.World
         private float _processElapsed;
         private float _currentDuration = 3.8f;
         private Vector3 _grinderBaseLocalPos;
-        private readonly Collider[] _catchBuffer = new Collider[32];
 
         public Vector3 HopperCenter => hopperCenter != null ? hopperCenter.position : transform.position + Vector3.up * 1.4f;
         public int QueuedBoarCount => _boarQueue.Count + _activeBatch.Count;
@@ -73,6 +72,9 @@ namespace Incremental.World
                     carry.TryTossBoar(HopperCenter, StatCalculator.GetTossBurstCount(GameState.Instance));
             }
         }
+
+        private void OnEnable() => InteractableRegistry.Register(this);
+        private void OnDisable() => InteractableRegistry.Unregister(this);
 
         private void Awake()
         {
@@ -155,13 +157,14 @@ namespace Incremental.World
 
         private void CatchThrownBoars()
         {
-            int count = Physics.OverlapSphereNonAlloc(HopperCenter, hopperCatchRadius, _catchBuffer);
-            for (int i = 0; i < count; i++)
+            float rSq = hopperCatchRadius * hopperCatchRadius;
+            Vector3 center = HopperCenter;
+            var list = WorldDropManager.ActiveCarcasses;
+            for (int i = list.Count - 1; i >= 0; i--)
             {
-                var col = _catchBuffer[i];
-                if (col == null) continue;
-                var carcass = col.GetComponentInParent<BoarCarcass>();
-                if (carcass != null && !carcass.IsConsumed && carcass.WasThrown)
+                var carcass = list[i];
+                if (carcass == null || carcass.IsConsumed || !carcass.WasThrown) continue;
+                if ((carcass.transform.position - center).sqrMagnitude <= rSq)
                 {
                     bool golden = carcass.IsGolden;
                     carcass.ConsumeByProcessor();
@@ -196,15 +199,22 @@ namespace Incremental.World
                 double val = baseVal + (i == 0 ? rem : 0.0);
                 if (val <= 0) continue;
 
-                Vector3 jitter = new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(0f, 0.25f), Random.Range(-0.35f, 0.35f));
-                Vector3 vel = (spitDir + jitter * 0.6f).normalized * Random.Range(3.6f, 5.2f) + Vector3.up * Random.Range(2.8f, 4.0f);
+                Vector3 jitter = new Vector3(Random.Range(-0.55f, 0.55f), Random.Range(0.05f, 0.30f), Random.Range(-0.55f, 0.55f));
+                Vector3 vel = (spitDir + jitter * 0.72f).normalized * Random.Range(3.2f, 5.6f) + Vector3.up * Random.Range(2.6f, 4.2f);
 
-                GameObject obj = meatDropPrefab != null
-                    ? Instantiate(meatDropPrefab, chuteOrigin, Random.rotation)
-                    : CreateFallbackMeat(chuteOrigin);
-
-                var meat = obj.GetComponent<PhysicalResourceItem>() ?? obj.AddComponent<PhysicalResourceItem>();
-                meat.Initialize(ResourceType.Meat, val, chuteOrigin, vel, thrown: false);
+                if (WorldDropManager.Instance != null)
+                {
+                    // allowMerge: false so every processed batch physically adds to a huge, satisfying pile of meat on the ground!
+                    WorldDropManager.Instance.SpawnResource(meatDropPrefab, ResourceType.Meat, val, chuteOrigin, vel, thrown: false, allowMerge: false);
+                }
+                else
+                {
+                    GameObject obj = meatDropPrefab != null
+                        ? Instantiate(meatDropPrefab, chuteOrigin, Random.rotation)
+                        : CreateFallbackMeat(chuteOrigin);
+                    var meat = obj.GetComponent<PhysicalResourceItem>() ?? obj.AddComponent<PhysicalResourceItem>();
+                    meat.Initialize(ResourceType.Meat, val, chuteOrigin, vel, thrown: false);
+                }
                 OutputGroundSpitCount++;
             }
 

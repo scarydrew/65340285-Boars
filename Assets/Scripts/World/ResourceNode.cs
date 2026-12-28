@@ -63,12 +63,18 @@ namespace Incremental.World
                 Vector3 spawnPos = origin + dir * Random.Range(0.25f, 0.75f);
                 Vector3 vel = dir * Random.Range(1.8f, 3.4f) + Vector3.up * Random.Range(2.8f, 4.2f);
 
-                GameObject obj = prefab != null
-                    ? Instantiate(prefab, spawnPos, Random.rotation)
-                    : CreateFallbackDrop(spawnPos, dropType);
-
-                var item = obj.GetComponent<PhysicalResourceItem>() ?? obj.AddComponent<PhysicalResourceItem>();
-                item.Initialize(dropType, val, spawnPos, vel, thrown: false);
+                if (WorldDropManager.Instance != null)
+                {
+                    WorldDropManager.Instance.SpawnResource(prefab, dropType, val, spawnPos, vel, thrown: false);
+                }
+                else
+                {
+                    GameObject obj = prefab != null
+                        ? Instantiate(prefab, spawnPos, Random.rotation)
+                        : CreateFallbackDrop(spawnPos, dropType);
+                    var item = obj.GetComponent<PhysicalResourceItem>() ?? obj.AddComponent<PhysicalResourceItem>();
+                    item.Initialize(dropType, val, spawnPos, vel, thrown: false);
+                }
             }
         }
 

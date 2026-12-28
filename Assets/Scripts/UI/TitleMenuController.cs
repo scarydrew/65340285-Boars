@@ -389,7 +389,7 @@ namespace Incremental.UI
         private void HandleMenuChanged(ActiveMenu menu)
         {
             _activeMenu = menu;
-            Time.timeScale = (menu == ActiveMenu.Pause) ? 0f : 1f;
+            Time.timeScale = (menu == ActiveMenu.Pause || menu == ActiveMenu.EvolutionModal) ? 0f : 1f;
             SyncView();
         }
 

@@ -52,9 +52,11 @@ namespace Incremental.Player
         public Material stoneChunkMat;
         public Material boneMat;
 
-        private readonly List<CarriedEntry> _items = new List<CarriedEntry>(64);
+        private readonly List<CarriedEntry> _items = new List<CarriedEntry>(256);
         private readonly List<GameObject> _handVisuals = new List<GameObject>(16);
-        private readonly Collider[] _scoopBuffer = new Collider[96];
+        private float _magnetTickTimer;
+        private float _lastMagnetSfxTime = -10f;
+        private ActiveMenu _activeMenu = ActiveMenu.Title;
 
         public int TotalCarriedCount => _items.Count;
         public int MaxCarryCapacity => StatCalculator.GetMaxCarryCapacity(GameState.Instance);
@@ -86,6 +88,7 @@ namespace Incremental.Player
             GameEvents.OnCharacterUpgraded += HandleUpgrade;
             GameEvents.OnCampUpgraded += HandleUpgrade;
             GameEvents.OnEquipmentChanged += HandleEquipmentChanged;
+            GameEvents.OnMenuStateChanged += HandleMenuStateChanged;
         }
 
         private void OnDisable()
@@ -93,6 +96,87 @@ namespace Incremental.Player
             GameEvents.OnCharacterUpgraded -= HandleUpgrade;
             GameEvents.OnCampUpgraded -= HandleUpgrade;
             GameEvents.OnEquipmentChanged -= HandleEquipmentChanged;
+            GameEvents.OnMenuStateChanged -= HandleMenuStateChanged;
+        }
+
+        private void HandleMenuStateChanged(ActiveMenu menu) => _activeMenu = menu;
+
+        private void Update()
+        {
+            if (_activeMenu != ActiveMenu.None || !CanCarryMore) return;
+
+            float magnetRadius = StatCalculator.GetAutoMagnetRadius(GameState.Instance);
+            if (magnetRadius <= 0.1f) return;
+
+            _magnetTickTimer += Time.deltaTime;
+            if (_magnetTickTimer < 0.12f) return;
+            _magnetTickTimer = 0f;
+
+            RunAutoMagnetSweep(magnetRadius);
+        }
+
+        private void RunAutoMagnetSweep(float radius)
+        {
+            float radSq = radius * radius;
+            Vector3 pPos = transform.position;
+            bool useBackpack = GameState.Instance != null && GameState.Instance.HasEquippedBackpack;
+            int collected = 0;
+            int warpFx = 0;
+
+            var carcasses = WorldDropManager.ActiveCarcasses;
+            for (int i = carcasses.Count - 1; i >= 0 && CanCarryMore; i--)
+            {
+                var c = carcasses[i];
+                if (c == null || c.IsConsumed || c.WasThrown || c.Age < 0.28f) continue;
+                Vector3 d = c.transform.position - pPos;
+                if (d.x * d.x + d.z * d.z > radSq) continue;
+
+                bool g = c.IsGolden;
+                Vector3 pos = c.transform.position;
+                _items.Add(new CarriedEntry { Kind = g ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
+                if (useBackpack && warpFx < 5) { SpawnWarpVisualForBoar(pos, g); warpFx++; }
+                c.MarkPickedUp();
+                collected++;
+            }
+
+            var resources = WorldDropManager.ActiveResources;
+            for (int i = resources.Count - 1; i >= 0 && CanCarryMore; i--)
+            {
+                var r = resources[i];
+                if (r == null || r.IsConsumed || r.WasThrown || r.Age < 0.28f) continue;
+                // Keep meat spat out by the Meat Processor in a satisfying ground pile for manual [E] Wide Scoop!
+                if (r.ResourceType == ResourceType.Meat) continue;
+                Vector3 d = r.transform.position - pPos;
+                if (d.x * d.x + d.z * d.z > radSq) continue;
+
+                ResourceType rt = r.ResourceType;
+                double val = r.Value;
+                Vector3 pos = r.transform.position;
+                AddEntryForResource(rt, val);
+                if (useBackpack && warpFx < 5) { SpawnWarpVisualForResource(pos, rt); warpFx++; }
+                r.MarkPickedUp();
+                collected++;
+            }
+
+            if (collected <= 0) return;
+
+            if (Time.unscaledTime - _lastMagnetSfxTime >= 0.16f)
+            {
+                _lastMagnetSfxTime = Time.unscaledTime;
+                if (useBackpack) GameEvents.RaiseBackpackWarp();
+                else GameEvents.RaiseManualPickup();
+            }
+            RebuildHandVisuals();
+            BroadcastCarry();
+
+            if (collected >= 2)
+            {
+                GameEvents.RaiseFloatingText(
+                    transform.position + Vector3.up * 2.25f,
+                    $"MAGNET x{collected}!",
+                    Palette.XpGold,
+                    collected >= 8);
+            }
         }
 
         private void Start()
@@ -138,7 +222,8 @@ namespace Incremental.Player
 
         /// <summary>
         /// Picks up the primary fallen BoarCarcass and, if Wide Scoop is unlocked,
-        /// sweeps additional nearby BoarCarcasses up to MaxCarryCapacity!
+        /// sweeps ALL nearby fallen carcasses AND resource drops directly via WorldDropManager
+        /// (never clogged by live boar/tree colliders in OverlapSphere!) up to MaxCarryCapacity!
         /// </summary>
         public bool TryPickupBoarWithScoop(BoarCarcass primary)
         {
@@ -150,29 +235,11 @@ namespace Incremental.Player
             _items.Add(new CarriedEntry { Kind = primaryGolden ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
             if (useBackpack) SpawnWarpVisualForBoar(origin, primaryGolden);
             primary.MarkPickedUp();
-            int scooped = 1;
 
-            float scoopRadius = StatCalculator.GetScoopRadius(GameState.Instance);
-            if (scoopRadius > 0.1f && CanCarryMore)
-            {
-                int hits = Physics.OverlapSphereNonAlloc(origin, scoopRadius, _scoopBuffer);
-                for (int i = 0; i < hits && CanCarryMore; i++)
-                {
-                    var col = _scoopBuffer[i];
-                    if (col == null) continue;
-                    var other = col.GetComponentInParent<BoarCarcass>();
-                    if (other != null && !other.IsConsumed && other.IsInteractAvailable)
-                    {
-                        _items.Add(new CarriedEntry { Kind = other.IsGolden ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
-                        if (useBackpack && scooped < 10) SpawnWarpVisualForBoar(other.transform.position, other.IsGolden);
-                        other.MarkPickedUp();
-                        scooped++;
-                    }
-                }
-            }
+            int scooped = 1 + SweepAllDropsInRadius(origin, StatCalculator.GetScoopRadius(GameState.Instance), useBackpack);
 
             string msg = scooped > 1
-                ? (useBackpack ? $"WARPED x{scooped} Boars to Pack!" : $"SCOOPED x{scooped} Boars!")
+                ? (useBackpack ? $"WARPED x{scooped} Loot to Pack!" : $"SCOOPED x{scooped} Items!")
                 : (useBackpack ? "Warped Boar into Pack!" : (primaryGolden ? "Picked Up Golden Boar!" : "Picked Up Boar!"));
             OnPickedUpFeedback(msg, primaryGolden || scooped > 1 ? Palette.GoldenBoar : Palette.WoodBrown, scooped > 1 || primaryGolden, warpedToBag: useBackpack);
             return true;
@@ -186,29 +253,12 @@ namespace Incremental.Player
             Vector3 origin = primary.transform.position;
             ResourceType rType = primary.ResourceType;
             double firstVal = primary.Value;
+            string dispName = primary.DisplayName;
             AddEntryForResource(rType, firstVal);
             if (useBackpack) SpawnWarpVisualForResource(origin, rType);
             primary.MarkPickedUp();
-            int scooped = 1;
 
-            float scoopRadius = StatCalculator.GetScoopRadius(GameState.Instance);
-            if (scoopRadius > 0.1f && CanCarryMore)
-            {
-                int hits = Physics.OverlapSphereNonAlloc(origin, scoopRadius, _scoopBuffer);
-                for (int i = 0; i < hits && CanCarryMore; i++)
-                {
-                    var col = _scoopBuffer[i];
-                    if (col == null) continue;
-                    var other = col.GetComponentInParent<PhysicalResourceItem>();
-                    if (other != null && !other.IsConsumed && other.IsInteractAvailable)
-                    {
-                        AddEntryForResource(other.ResourceType, other.Value);
-                        if (useBackpack && scooped < 10) SpawnWarpVisualForResource(other.transform.position, other.ResourceType);
-                        other.MarkPickedUp();
-                        scooped++;
-                    }
-                }
-            }
+            int scooped = 1 + SweepAllDropsInRadius(origin, StatCalculator.GetScoopRadius(GameState.Instance), useBackpack);
 
             Color colTint = rType switch
             {
@@ -217,10 +267,53 @@ namespace Incremental.Player
                 _ => Palette.StoneGray
             };
             string msg = scooped > 1
-                ? (useBackpack ? $"WARPED x{scooped} Items to Pack!" : $"SCOOPED x{scooped} Items!")
-                : (useBackpack ? $"Warped {primary.DisplayName} to Pack!" : (firstVal > 1.0 ? $"Picked Up {BigNum.Format(firstVal)} {primary.DisplayName}!" : $"Picked Up {primary.DisplayName}!"));
+                ? (useBackpack ? $"WARPED x{scooped} Loot to Pack!" : $"SCOOPED x{scooped} Items!")
+                : (useBackpack ? $"Warped {dispName} to Pack!" : (firstVal > 1.0 ? $"Picked Up {BigNum.Format(firstVal)} {dispName}!" : $"Picked Up {dispName}!"));
             OnPickedUpFeedback(msg, scooped > 1 ? Palette.XpGold : colTint, scooped > 1, warpedToBag: useBackpack);
             return true;
+        }
+
+        private int SweepAllDropsInRadius(Vector3 origin, float scoopRadius, bool useBackpack)
+        {
+            if (scoopRadius <= 0.1f || !CanCarryMore) return 0;
+            float radSq = scoopRadius * scoopRadius;
+            int scooped = 0;
+            int warpFx = 0;
+
+            var carcasses = WorldDropManager.ActiveCarcasses;
+            for (int i = carcasses.Count - 1; i >= 0 && CanCarryMore; i--)
+            {
+                var other = carcasses[i];
+                if (other == null || other.IsConsumed || (other.WasThrown && other.Age < 0.45f)) continue;
+                Vector3 d = other.transform.position - origin;
+                if (d.x * d.x + d.z * d.z > radSq) continue;
+
+                bool g = other.IsGolden;
+                Vector3 pos = other.transform.position;
+                _items.Add(new CarriedEntry { Kind = g ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
+                if (useBackpack && warpFx < 6) { SpawnWarpVisualForBoar(pos, g); warpFx++; }
+                other.MarkPickedUp();
+                scooped++;
+            }
+
+            var resources = WorldDropManager.ActiveResources;
+            for (int i = resources.Count - 1; i >= 0 && CanCarryMore; i--)
+            {
+                var other = resources[i];
+                if (other == null || other.IsConsumed || (other.WasThrown && other.Age < 0.45f)) continue;
+                Vector3 d = other.transform.position - origin;
+                if (d.x * d.x + d.z * d.z > radSq) continue;
+
+                ResourceType rt = other.ResourceType;
+                double val = other.Value;
+                Vector3 pos = other.transform.position;
+                AddEntryForResource(rt, val);
+                if (useBackpack && warpFx < 6) { SpawnWarpVisualForResource(pos, rt); warpFx++; }
+                other.MarkPickedUp();
+                scooped++;
+            }
+
+            return scooped;
         }
 
         public bool TryTossBoar(Vector3? aimTarget = null, int maxBurst = 1)
@@ -386,6 +479,12 @@ namespace Incremental.Player
             Vector3 launchOrigin = GetLaunchOrigin(burstIdx);
             Vector3 velocity = ComputeTossVelocity(launchOrigin, aimTarget, forwardSpeed: 7.4f, upSpeed: 4.5f, burstIdx);
 
+            if (WorldDropManager.Instance != null)
+            {
+                WorldDropManager.Instance.SpawnCarcass(boarCarcassPrefab, isGolden, launchOrigin, transform.rotation, velocity, thrown: true);
+                return;
+            }
+
             GameObject go = boarCarcassPrefab != null
                 ? Instantiate(boarCarcassPrefab, launchOrigin, transform.rotation)
                 : CreateFallbackTossBody(launchOrigin);
@@ -405,6 +504,12 @@ namespace Incremental.Player
                 ResourceType.Wood => woodDropPrefab,
                 _ => stoneDropPrefab
             };
+
+            if (WorldDropManager.Instance != null)
+            {
+                WorldDropManager.Instance.SpawnResource(prefab, type, value, launchOrigin, velocity, thrown: true);
+                return;
+            }
 
             GameObject go = prefab != null
                 ? Instantiate(prefab, launchOrigin, transform.rotation)

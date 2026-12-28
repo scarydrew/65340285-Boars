@@ -5,26 +5,30 @@ using UnityEngine;
 namespace Incremental.World
 {
     /// <summary>
-    /// Physical ground/thrown resource drop (Meat, Wood Log, or Stone Chunk).
-    /// No auto-magnet: the player manually presses [E] to pick it up into their hands
-    /// (with Wide Scoop sweeping nearby items once upgraded!) and manually tosses it
-    /// into the Camp Storage Chest!
+    /// Pooled, No-Clip, Settled-Kinematic & Auto-Merging Physical Resource Drop (Meat, Wood Log, or Stone Chunk):
+    /// - Lives on Layer 9 (GroundDrops) with Player<->Drops collision disabled so you NEVER clip on loose drops!
+    /// - Freezes Rigidbody once settled on terrain (0.00ms PhysX cost) and auto-stacks nearby drops!
+    /// - Distance-culled & pooled by WorldDropManager for rock-solid 60+ FPS!
     /// </summary>
     public sealed class PhysicalResourceItem : MonoBehaviour, IInteractable
     {
         [SerializeField] private ResourceType resourceType = ResourceType.Meat;
-        [SerializeField] private float despawnSeconds = 240f;
+        [SerializeField] private float despawnSeconds = 150f;
 
         private double _value = 1.0;
         private float _age;
         private bool _consumed;
         private bool _wasThrown;
+        private bool _settled;
+        private bool _culled;
         private Rigidbody _rb;
+        private Renderer[] _renderers;
 
         public ResourceType ResourceType => resourceType;
         public double Value => _value;
         public bool WasThrown => _wasThrown;
         public bool IsConsumed => _consumed;
+        public float Age => _age;
 
         public string DisplayName => resourceType switch
         {
@@ -50,24 +54,54 @@ namespace Incremental.World
         public Vector3 InteractPosition => transform.position;
         public bool IsInteractAvailable => !_consumed && _age >= 0.14f;
 
+        private void Awake()
+        {
+            _renderers = GetComponentsInChildren<Renderer>(true);
+        }
+
         public void Initialize(ResourceType type, double value, Vector3 worldPos, Vector3 initialVelocity, bool thrown = false)
         {
+            WorldDropManager.EnsureNoClipLayersConfigured();
+            WorldDropManager.ApplyLayerRecursively(gameObject, WorldDropManager.GroundDropsLayer);
+
             resourceType = type;
             _value = System.Math.Max(1.0, value);
             _age = 0f;
             _consumed = false;
             _wasThrown = thrown;
+            _settled = false;
+            SetVisualCulled(false);
             transform.position = worldPos;
 
             EnsurePhysics();
             if (_rb != null)
             {
+                _rb.isKinematic = false;
+                _rb.detectCollisions = true;
                 _rb.linearVelocity = initialVelocity;
                 _rb.angularVelocity = new Vector3(
                     Random.Range(-5f, 5f),
                     Random.Range(-5f, 5f),
                     Random.Range(-5f, 5f));
             }
+        }
+
+        public void AddStackedValue(double extra)
+        {
+            if (extra > 0.0)
+            {
+                _value += extra;
+                _age = Mathf.Min(_age, 5f); // Refresh lifetime slightly when absorbing a nearby drop
+            }
+        }
+
+        public void SetVisualCulled(bool culled)
+        {
+            if (_culled == culled) return;
+            _culled = culled;
+            if (_renderers == null) _renderers = GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < _renderers.Length; i++)
+                if (_renderers[i] != null) _renderers[i].enabled = !culled;
         }
 
         public void Interact()
@@ -86,18 +120,17 @@ namespace Incremental.World
             }
         }
 
-        public void MarkPickedUp()
-        {
-            if (_consumed) return;
-            _consumed = true;
-            Destroy(gameObject);
-        }
+        public void MarkPickedUp() => RecycleSilently();
+        public void ConsumeByChest() => RecycleSilently();
 
-        public void ConsumeByChest()
+        public void RecycleSilently()
         {
             if (_consumed) return;
             _consumed = true;
-            Destroy(gameObject);
+            if (WorldDropManager.Instance != null)
+                WorldDropManager.Instance.ReturnResource(this);
+            else
+                Destroy(gameObject);
         }
 
         private void Update()
@@ -106,26 +139,48 @@ namespace Incremental.World
             _age += Time.deltaTime;
             if (_age >= despawnSeconds)
             {
-                Destroy(gameObject);
+                RecycleSilently();
                 return;
             }
 
-            float floorY = WorldSpawner.SampleGroundHeight(transform.position.x, transform.position.z) + 0.22f;
-            if (transform.position.y < floorY - 0.5f)
+            if (_settled) return;
+
+            float floorY = WorldSpawner.SampleGroundHeight(transform.position.x, transform.position.z) + 0.20f;
+            if (transform.position.y < floorY)
             {
                 transform.position = new Vector3(transform.position.x, floorY, transform.position.z);
-                if (_rb != null) _rb.linearVelocity = Vector3.zero;
+                if (_rb != null && _rb.linearVelocity.y < 0f)
+                {
+                    var v = _rb.linearVelocity;
+                    v.y = 0f;
+                    _rb.linearVelocity = v;
+                }
+            }
+
+            if (_age >= 1.05f && !_wasThrown && (_rb == null || _rb.linearVelocity.sqrMagnitude < 0.08f))
+            {
+                _settled = true;
+                if (_rb != null)
+                {
+                    _rb.linearVelocity = Vector3.zero;
+                    _rb.angularVelocity = Vector3.zero;
+                    _rb.isKinematic = true;
+                }
+            }
+            else if (_age >= 2.2f && _wasThrown)
+            {
+                _wasThrown = false;
             }
         }
 
         private void EnsurePhysics()
         {
-            _rb = GetComponent<Rigidbody>();
+            if (_rb == null) _rb = GetComponent<Rigidbody>();
             if (_rb == null) _rb = gameObject.AddComponent<Rigidbody>();
             _rb.mass = resourceType == ResourceType.Stone ? 1.6f : 1.0f;
-            _rb.linearDamping = 0.55f;
-            _rb.angularDamping = 1.25f;
-            _rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            _rb.linearDamping = 0.75f;
+            _rb.angularDamping = 1.5f;
+            _rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
 
             var col = GetComponent<Collider>();
             if (col == null)

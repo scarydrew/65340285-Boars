@@ -157,7 +157,7 @@ namespace Incremental.Progression
                 Id = StoneAxe, DisplayName = "Stone Hatchet", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.WorkTable, RequiredStationRank = 1,
                 Slot = GearSlot.WoodTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Tree,
-                Description = "A hand-lashed woodsman's axe that fells Elwynn oaks fast.",
+                Description = "A hand-lashed woodsman's axe that fells Alderwood oaks fast.",
                 BonusSummary = "+12 Tree Dmg · +3 Base Dmg · x1.8 Wood Yield",
                 GeneralDamageBonus = 3, SpecialtyDamageBonus = 12, SpecialtyYieldMultiplier = 1.8,
                 CraftCost = new ResourceCost(0, 5, 5)
@@ -174,7 +174,7 @@ namespace Incremental.Progression
             },
             new GearDef
             {
-                Id = StormwoodWaraxe, DisplayName = "Elwynn Emerald Waraxe", Rarity = GearRarity.Rare,
+                Id = StormwoodWaraxe, DisplayName = "Alderwood Emerald Waraxe", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.WorkTable, RequiredStationRank = 3,
                 Slot = GearSlot.WoodTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Tree,
                 Description = "Twin-bladed masterwork felling axe engraved with forest runes.",
@@ -323,7 +323,7 @@ namespace Incremental.Progression
             {
                 Id = CopperBoarRing, DisplayName = "Copper Boar-Tooth Ring", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.JewelerBench, RequiredStationRank = 1, Slot = GearSlot.Ring,
-                Description = "A carved tusk band prized by rookie Elwynn hunters.",
+                Description = "A carved tusk band prized by rookie Alderwood hunters.",
                 BonusSummary = "+6% Crit · +15% Resource Yield",
                 CritChanceBonus = 0.06f, AllYieldMultiplier = 1.15,
                 CraftCost = new ResourceCost(35, 20, 35)

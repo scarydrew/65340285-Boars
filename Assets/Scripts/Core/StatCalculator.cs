@@ -259,6 +259,17 @@ namespace Incremental.Core
         public static bool HasCampRecallUnlocked(GameState state) =>
             state != null && state.GetCampUpgradeRank(UpgradeCatalog.CampHearthstone) > 0;
 
+        public static bool HasBoarTrackerUnlocked(GameState state) =>
+            state != null && state.GetCampUpgradeRank(UpgradeCatalog.CampBoarTracker) > 0;
+
+        public static float GetBoarTrackerCooldown(GameState state)
+        {
+            if (DevZeroRecallCooldown) return 1.0f;
+            if (state == null) return 180f;
+            int rank = state.GetCampUpgradeRank(UpgradeCatalog.CampBoarTracker);
+            return Mathf.Max(20f, 180f - Mathf.Max(0, rank - 1) * 20f);
+        }
+
         public static float GetCampRecallCooldown(GameState state)
         {
             if (DevZeroRecallCooldown) return 0.5f;
@@ -334,9 +345,17 @@ namespace Incremental.Core
             return r;
         }
 
+        public static float GetAutoMagnetRadius(GameState state)
+        {
+            if (state == null) return 0f;
+            int rank = state.GetCampUpgradeRank(UpgradeCatalog.CampLootMagnet);
+            if (rank <= 0) return 0f;
+            return 6.5f + (rank - 1) * 2.5f;
+        }
+
         public static float GetPickupMagnetRadius(GameState state)
         {
-            return 3.5f + GetScoopRadius(state);
+            return 3.5f + Mathf.Max(GetScoopRadius(state), GetAutoMagnetRadius(state));
         }
 
         public static int GetTossBurstCount(GameState state)

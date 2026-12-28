@@ -1,6 +1,7 @@
 using Incremental.Core;
 using Incremental.Player;
 using Incremental.Progression;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,6 +13,7 @@ namespace Incremental.UI
     /// - Surrounds the character with 10 classic WoW rarity-bordered equipment slots (Left/Right/Bottom).
     /// - Drag on the character preview or click ◄ / ► to spin the hero 360 degrees.
     /// </summary>
+    [NoAutoStaticsCleanup]
     [RequireComponent(typeof(PanelRenderer))]
     public sealed class InventoryMenuController : MonoBehaviour
     {
@@ -181,7 +183,7 @@ namespace Incremental.UI
             if (state == null || Root == null) return;
 
             if (_heroName != null)
-                _heroName.text = state.Level >= 20 ? "CHAMPION OF ELWYNN" : (state.Level >= 8 ? "STORMWIND FOOTMAN" : "ELWYNN PEASANT");
+                _heroName.text = state.Level >= 20 ? "CHAMPION OF ALDERWOOD" : (state.Level >= 8 ? "STORMGUARD FOOTMAN" : "ALDERWOOD PEASANT");
 
             if (_subtitle != null)
                 _subtitle.text = $"Level {state.Level} · {state.UnspentAbilityPoints} Unspent AP · Drag Hero to Rotate";

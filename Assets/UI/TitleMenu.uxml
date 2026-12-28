@@ -6,7 +6,7 @@
         <!-- Main Title Screen View -->
         <ui:VisualElement name="view-main" class="title-main-container">
             <ui:VisualElement class="title-hero-card">
-                <ui:Label text="ELWYNN FRONTIER INCREMENTAL RPG" class="title-kicker" />
+                <ui:Label text="ALDERWOOD FRONTIER INCREMENTAL RPG" class="title-kicker" />
                 <ui:Label text="65,340,285 BOARS" class="title-logo" />
                 <ui:Label text="One Peasant. Bare Fists. Craft Gear. Clear The Realm." class="title-tagline" />
 
