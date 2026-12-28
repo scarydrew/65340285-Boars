@@ -88,6 +88,8 @@ namespace ScarydrewLauncher
         private TextBlock _heroDesc;
         private TextBlock _heroVersion;
         private TextBlock _heroEngine;
+        private Border _heroUpdateBadge;
+        private TextBlock _heroUpdateBadgeText;
         private TextBlock _heroStats;
         private TextBlock _heroPathInfo;
         private Button _btnPlay;
@@ -277,8 +279,21 @@ namespace ScarydrewLauncher
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(5),
                 Padding = new Thickness(9, 3, 9, 3),
+                Margin = new Thickness(0, 0, 8, 0),
                 Child = _heroEngine
             });
+            _heroUpdateBadgeText = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = AccentGreen, Text = "Checking GitHub..." };
+            _heroUpdateBadge = new Border
+            {
+                Background = Freeze(Color.FromArgb(200, 20, 38, 28)),
+                BorderBrush = AccentGreen,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(9, 3, 9, 3),
+                Visibility = Visibility.Collapsed,
+                Child = _heroUpdateBadgeText
+            };
+            badgeRow.Children.Add(_heroUpdateBadge);
             heroTextStack.Children.Add(badgeRow);
 
             _heroTitle = new TextBlock
@@ -306,47 +321,48 @@ namespace ScarydrewLauncher
             // Lower Action & Info Panel
             var lowerStack = new StackPanel { Margin = new Thickness(34, 12, 34, 24) };
 
-            // Play + Utility Button Bar
-            var actionRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 18) };
-            _btnPlay = CreateStyledButton("PLAY", AccentAmber, AccentGold, Colors.White, 50);
-            _btnPlay.Width = 200;
-            _btnPlay.FontSize = 18;
-            _btnPlay.Margin = new Thickness(0, 0, 12, 0);
+            // Play + Update + Utility Button Bar (WrapPanel prevents any button from ever clipping off-screen!)
+            var actionRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 14) };
+            _btnPlay = CreateStyledButton("PLAY", AccentAmber, AccentGold, Colors.White, 46);
+            _btnPlay.Width = 175;
+            _btnPlay.FontSize = 17;
+            _btnPlay.Margin = new Thickness(0, 0, 10, 8);
             _btnPlay.Click += (s, e) => LaunchSelectedGame();
             actionRow.Children.Add(_btnPlay);
 
-            var btnEdit = CreateStyledButton("Edit", BgCard, BorderSubtle, TextPrimary, 42);
-            btnEdit.Padding = new Thickness(16, 0, 16, 0);
-            btnEdit.Margin = new Thickness(0, 0, 8, 0);
-            btnEdit.Click += (s, e) => { if (_selected != null) OpenAddOrEditDialog(_selected); };
-            actionRow.Children.Add(btnEdit);
-
-            var btnGameDir = CreateStyledButton("Game Folder", BgCard, BorderSubtle, TextPrimary, 42);
-            btnGameDir.Padding = new Thickness(14, 0, 14, 0);
-            btnGameDir.Margin = new Thickness(0, 0, 8, 0);
-            btnGameDir.Click += (s, e) => OpenFolderForSelected(FolderKind.Game);
-            actionRow.Children.Add(btnGameDir);
-
-            var btnProjDir = CreateStyledButton("Project", BgCard, BorderSubtle, TextPrimary, 42);
-            btnProjDir.Padding = new Thickness(14, 0, 14, 0);
-            btnProjDir.Margin = new Thickness(0, 0, 8, 0);
-            btnProjDir.Click += (s, e) => OpenFolderForSelected(FolderKind.Project);
-            actionRow.Children.Add(btnProjDir);
-
-            var btnSavesDir = CreateStyledButton("Saves", BgCard, BorderSubtle, TextPrimary, 42);
-            btnSavesDir.Padding = new Thickness(14, 0, 14, 0);
-            btnSavesDir.Margin = new Thickness(0, 0, 8, 0);
-            btnSavesDir.Click += (s, e) => OpenFolderForSelected(FolderKind.Saves);
-            actionRow.Children.Add(btnSavesDir);
-
-            _btnCheckUpdate = CreateStyledButton("Check Updates", BgCard, AccentGold, AccentGold, 42);
+            _btnCheckUpdate = CreateStyledButton("Check Updates", Freeze(Color.FromRgb(26, 44, 34)), AccentGreen, AccentGreen, 46);
             _btnCheckUpdate.Padding = new Thickness(14, 0, 14, 0);
-            _btnCheckUpdate.Margin = new Thickness(0, 0, 8, 0);
+            _btnCheckUpdate.Margin = new Thickness(0, 0, 10, 8);
             _btnCheckUpdate.Click += (s, e) => CheckForUpdatesAsync(userInitiated: true);
             actionRow.Children.Add(_btnCheckUpdate);
 
-            var btnRemove = CreateStyledButton("Remove", Freeze(Color.FromRgb(56, 24, 24)), AccentRed, TextPrimary, 42);
-            btnRemove.Padding = new Thickness(14, 0, 14, 0);
+            var btnEdit = CreateStyledButton("Edit", BgCard, BorderSubtle, TextPrimary, 40);
+            btnEdit.Padding = new Thickness(12, 0, 12, 0);
+            btnEdit.Margin = new Thickness(0, 0, 8, 8);
+            btnEdit.Click += (s, e) => { if (_selected != null) OpenAddOrEditDialog(_selected); };
+            actionRow.Children.Add(btnEdit);
+
+            var btnGameDir = CreateStyledButton("Game Folder", BgCard, BorderSubtle, TextPrimary, 40);
+            btnGameDir.Padding = new Thickness(12, 0, 12, 0);
+            btnGameDir.Margin = new Thickness(0, 0, 8, 8);
+            btnGameDir.Click += (s, e) => OpenFolderForSelected(FolderKind.Game);
+            actionRow.Children.Add(btnGameDir);
+
+            var btnProjDir = CreateStyledButton("Project", BgCard, BorderSubtle, TextPrimary, 40);
+            btnProjDir.Padding = new Thickness(12, 0, 12, 0);
+            btnProjDir.Margin = new Thickness(0, 0, 8, 8);
+            btnProjDir.Click += (s, e) => OpenFolderForSelected(FolderKind.Project);
+            actionRow.Children.Add(btnProjDir);
+
+            var btnSavesDir = CreateStyledButton("Saves", BgCard, BorderSubtle, TextPrimary, 40);
+            btnSavesDir.Padding = new Thickness(12, 0, 12, 0);
+            btnSavesDir.Margin = new Thickness(0, 0, 8, 8);
+            btnSavesDir.Click += (s, e) => OpenFolderForSelected(FolderKind.Saves);
+            actionRow.Children.Add(btnSavesDir);
+
+            var btnRemove = CreateStyledButton("Remove", Freeze(Color.FromRgb(56, 24, 24)), AccentRed, TextPrimary, 40);
+            btnRemove.Padding = new Thickness(12, 0, 12, 0);
+            btnRemove.Margin = new Thickness(0, 0, 0, 8);
             btnRemove.Click += (s, e) => RemoveSelectedGame();
             actionRow.Children.Add(btnRemove);
 
@@ -763,6 +779,13 @@ namespace ScarydrewLauncher
 
             RefreshSidebar();
 
+            // Auto-migrate legacy 65340285-boars manifest entries that predate githubRepo
+            if (string.IsNullOrWhiteSpace(game.githubRepo) && game.id == "65340285-boars")
+            {
+                game.githubRepo = "scarydrew/65340285-Boars";
+                SaveLibrary();
+            }
+
             // Reset & auto-check GitHub Releases when selecting a game configured with a GitHub repo
             if (!_isDownloadingUpdate)
             {
@@ -771,6 +794,7 @@ namespace ScarydrewLauncher
                 _updateStatusText.Visibility = Visibility.Collapsed;
                 bool hasRepo = !string.IsNullOrWhiteSpace(game.githubRepo);
                 _btnCheckUpdate.Visibility = hasRepo ? Visibility.Visible : Visibility.Collapsed;
+                _heroUpdateBadge.Visibility = hasRepo ? Visibility.Visible : Visibility.Collapsed;
                 if (hasRepo)
                     CheckForUpdatesAsync(userInitiated: false);
             }
@@ -787,6 +811,10 @@ namespace ScarydrewLauncher
             _isCheckingUpdate = true;
             _btnCheckUpdate.IsEnabled = false;
             _btnCheckUpdate.Content = "Checking...";
+            _heroUpdateBadge.Visibility = Visibility.Visible;
+            _heroUpdateBadge.BorderBrush = AccentGold;
+            _heroUpdateBadgeText.Foreground = AccentGold;
+            _heroUpdateBadgeText.Text = "Checking GitHub...";
 
             ThreadPool.QueueUserWorkItem(_ =>
             {
@@ -851,6 +879,9 @@ namespace ScarydrewLauncher
 
                     if (err != null)
                     {
+                        _heroUpdateBadge.BorderBrush = BorderSubtle;
+                        _heroUpdateBadgeText.Foreground = TextMuted;
+                        _heroUpdateBadgeText.Text = "Offline / Check Failed";
                         if (userInitiated)
                             MessageBox.Show("Could not check GitHub for updates:\n" + err, "Update Check", MessageBoxButton.OK, MessageBoxImage.Information);
                         return;
@@ -864,6 +895,10 @@ namespace ScarydrewLauncher
                         _latestAssetName = assetName;
                         _latestAssetSize = assetSize;
 
+                        _heroUpdateBadge.BorderBrush = AccentGold;
+                        _heroUpdateBadgeText.Foreground = AccentGold;
+                        _heroUpdateBadgeText.Text = "Update Available: " + remoteTag;
+
                         _updateBannerTitle.Text = string.Format("NEW UPDATE AVAILABLE: {0}  (Installed: {1})", remoteTag, localVer);
                         string sizeTxt = assetSize > 0 ? string.Format("{0:0.0} MB Windows Installer", assetSize / (1024.0 * 1024.0)) : "Available on GitHub Releases";
                         _updateBannerSub.Text = !string.IsNullOrEmpty(assetUrl)
@@ -873,12 +908,18 @@ namespace ScarydrewLauncher
                         _btnDownloadUpdate.Content = "DOWNLOAD & INSTALL";
                         _updateBanner.Visibility = Visibility.Visible;
                     }
-                    else if (userInitiated)
+                    else
                     {
-                        MessageBox.Show(
-                            string.Format("{0} is already up to date! (Installed: {1}, Latest on GitHub: {2})",
-                                targetGame.title, localVer, remoteTag ?? localVer),
-                            "Up to Date", MessageBoxButton.OK, MessageBoxImage.Information);
+                        _heroUpdateBadge.BorderBrush = AccentGreen;
+                        _heroUpdateBadgeText.Foreground = AccentGreen;
+                        _heroUpdateBadgeText.Text = "Up to date (" + (remoteTag ?? localVer) + ")";
+                        if (userInitiated)
+                        {
+                            MessageBox.Show(
+                                string.Format("{0} is already up to date! (Installed: {1}, Latest on GitHub: {2})",
+                                    targetGame.title, localVer, remoteTag ?? localVer),
+                                "Up to Date", MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
                     }
                 }));
             });
