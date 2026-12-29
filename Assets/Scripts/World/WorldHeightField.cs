@@ -16,7 +16,8 @@ namespace Incremental.World
         public static float SampleNormalized(float wx, float wz)
         {
             float distFromCamp = Mathf.Sqrt(wx * wx + wz * wz);
-            float campBlend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((distFromCamp - 20f) / 38f));
+            // Expanded 33m dead-flat Starter Settlement plateau (Glimvale Inn + Stone Lodge + Market Courtyard)
+            float campBlend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((distFromCamp - 33f) / 42f));
             float h1 = Mathf.PerlinNoise((wx + 20000f) * 0.0085f, (wz + 20000f) * 0.0085f);
             float h2 = Mathf.PerlinNoise((wx + 50000f) * 0.022f, (wz + 50000f) * 0.022f) * 0.35f;
             float hill = Mathf.Clamp01((h1 * 0.65f + h2) * 0.72f);

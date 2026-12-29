@@ -5,14 +5,13 @@ using UnityEngine;
 namespace Incremental.Player
 {
     /// <summary>
-    /// Stylized Humanoid Character Animation Controller for our Modular RPG Hero (GanzSe + RPGHero Clips):
-    /// - Continuous looping Idle / Walk / Run / Sprint / Jump via verified isLooping=True Humanoid clips
-    ///   (zero gliding after a few steps!).
-    /// - Distinct Weapon & Tool Swinging: when holding any Axe, Pickaxe, Club, Mace, or Sword, plays the
-    ///   real Humanoid weapon slash/cleave animations (WeaponSwing1 / WeaponSwing2) scaled to attack speed!
-    /// - Crisp Bare-Handed Boxing Jab-Cross: when fighting unarmed, overlays an alternating left/right
-    ///   shoulder-driven straight punch with raised guard hand, torso coil/snap, and elbow extension!
-    /// - Smooth upper-body carry, pickup, and toss overlays when hauling items in hands.
+    /// Stylized Humanoid Character Animation Controller for Stylized Warrior 02 (and free fallback hero):
+    /// - Continuous looping Idle / Walk / Run / Sprint / Jump via verified isLooping=True Humanoid clips.
+    /// - Distinct 3-hit native Weapon & Tool Swinging (WeaponSwing1 / WeaponSwing2 / WeaponSwing3) when armed.
+    /// - Skeleton-agnostic Unity Humanoid Hand IK (via HeroHandIKRelay.OnAnimatorIK) for:
+    ///   * Carrying resources physically in both hands snugly against the chest (zero floating, zero crossed arms!).
+    ///   * Crisp alternating Left Jab / Right Cross bare-handed boxing punches with raised guard hand & torso snap.
+    ///   * Smooth stoop-pickup and heave-toss upper-body motions.
     /// </summary>
     public sealed class PlayerProceduralAnim : MonoBehaviour
     {
@@ -32,6 +31,9 @@ namespace Incremental.Player
         public Transform rightLeg;
         public Transform rightHandSocket;
 
+        [Header("Carry Anchor Reference")]
+        public Transform handsCarryAnchor;
+
         [Header("Modular Equipment Visuals")]
         public HeroEquipmentVisuals equipmentVisuals;
 
@@ -39,12 +41,6 @@ namespace Incremental.Player
         [SerializeField] private float stepFreq = 2.6f;
 
         private Vector3 _bodyBaseLocalPos;
-        private Quaternion _spineRest = Quaternion.identity;
-        private Quaternion _chestRest = Quaternion.identity;
-        private Quaternion _lArmRest = Quaternion.identity;
-        private Quaternion _lForearmRest = Quaternion.identity;
-        private Quaternion _rArmRest = Quaternion.identity;
-        private Quaternion _rForearmRest = Quaternion.identity;
         private bool _restCaptured;
 
         private float _gaitPhase;
@@ -58,9 +54,9 @@ namespace Incremental.Player
         private float _punchDuration = 0.28f;
         private bool _punchRightHand = true;
 
-        // Real Humanoid weapon-swing clip state
+        // Real Humanoid weapon-swing clip state (cycles 3-hit combo when WeaponSwing3 exists!)
         private float _weaponAnimTimer;
-        private bool _alternateWeaponSwing;
+        private int _weaponSwingComboIndex;
 
         private float _pickupTimer;
         private const float PickupDuration = 0.34f;
@@ -69,6 +65,14 @@ namespace Incremental.Player
         private const float TossDuration = 0.32f;
 
         private float _squashTimer;
+
+        // Cached per-frame IK blend values computed once in Update/LateUpdate and consumed in OnAnimatorIK
+        private float _ikCarryWeight;
+        private float _ikPickupWeight;
+        private float _ikTossWeight;
+        private float _ikTossHeave;
+        private float _ikPunchWeight;
+        private float _ikPunchExtend;
 
         private void Awake()
         {
@@ -88,10 +92,19 @@ namespace Incremental.Player
         private void Start()
         {
             CaptureRestPoses();
+            if (handsCarryAnchor == null)
+            {
+                var carryInv = GetComponent<PlayerCarryInventory>();
+                if (carryInv != null) handsCarryAnchor = carryInv.handsCarryAnchor;
+            }
+
             if (characterAnimator != null)
             {
                 characterAnimator.applyRootMotion = false;
                 characterAnimator.speed = 1f;
+                var relay = characterAnimator.GetComponent<HeroHandIKRelay>();
+                if (relay == null) relay = characterAnimator.gameObject.AddComponent<HeroHandIKRelay>();
+                relay.owner = this;
                 CrossFadeLocomotion("Idle", 0.05f);
             }
 
@@ -106,12 +119,6 @@ namespace Incremental.Player
             if (_restCaptured) return;
             _restCaptured = true;
             if (bodyRoot != null) _bodyBaseLocalPos = bodyRoot.localPosition;
-            if (spine != null) _spineRest = spine.localRotation;
-            if (chest != null) _chestRest = chest.localRotation;
-            if (leftArm != null) _lArmRest = leftArm.localRotation;
-            if (leftForearm != null) _lForearmRest = leftForearm.localRotation;
-            if (rightArm != null) _rArmRest = rightArm.localRotation;
-            if (rightForearm != null) _rForearmRest = rightForearm.localRotation;
         }
 
         public void SetCarryingState(bool carrying) => _isCarrying = carrying;
@@ -127,14 +134,15 @@ namespace Incremental.Player
             if (holdingWeapon && characterAnimator != null && characterAnimator.isActiveAndEnabled &&
                 characterAnimator.runtimeAnimatorController != null)
             {
-                // Play real Humanoid weapon swing animation (alternating cleave 1 & heavy slash 2!)
                 _punchTimer = 0f;
-                _alternateWeaponSwing = !_alternateWeaponSwing;
-                string stateName = _alternateWeaponSwing ? "WeaponSwing1" : "WeaponSwing2";
+                int swingCount = characterAnimator.HasState(0, Animator.StringToHash("WeaponSwing3")) ? 3 : 2;
+                _weaponSwingComboIndex = (_weaponSwingComboIndex + 1) % swingCount;
+                string stateName = _weaponSwingComboIndex == 0 ? "WeaponSwing1"
+                                 : (_weaponSwingComboIndex == 1 ? "WeaponSwing2" : "WeaponSwing3");
                 int hash = Animator.StringToHash(stateName);
                 if (characterAnimator.HasState(0, hash))
                 {
-                    float baseClipLen = _alternateWeaponSwing ? 0.67f : 0.95f;
+                    float baseClipLen = _weaponSwingComboIndex == 2 ? 0.87f : 0.83f;
                     float targetDur = Mathf.Clamp(cooldown * 0.92f, 0.22f, 0.58f);
                     characterAnimator.speed = Mathf.Clamp(baseClipLen / targetDur, 1.0f, 3.2f);
                     characterAnimator.CrossFade(hash, 0.05f, 0, 0f);
@@ -146,7 +154,7 @@ namespace Incremental.Player
 
             // Unarmed boxing jab-cross punch (alternating left/right!)
             _weaponAnimTimer = 0f;
-            _punchDuration = Mathf.Clamp(cooldown * 0.88f, 0.18f, 0.34f);
+            _punchDuration = Mathf.Clamp(cooldown * 0.88f, 0.20f, 0.36f);
             _punchTimer = _punchDuration;
             _punchRightHand = !_punchRightHand;
         }
@@ -179,7 +187,7 @@ namespace Incremental.Player
                 else
                 {
                     if (characterAnimator != null) characterAnimator.speed = 1f;
-                    _currentAnimState = string.Empty; // Force clean cross-fade back to locomotion!
+                    _currentAnimState = string.Empty;
                 }
             }
 
@@ -200,7 +208,10 @@ namespace Incremental.Player
                     CrossFadeLocomotion("Idle", 0.15f);
             }
 
-            // Land squash/stretch feedback
+            // Precompute clean IK weights for OnAnimatorIK
+            ComputeOverlayWeights();
+
+            // Subtle whole-body punch torso twist + pickup crouch + land squash
             if (bodyRoot != null)
             {
                 if (_squashTimer > 0f)
@@ -213,187 +224,187 @@ namespace Incremental.Player
                 {
                     bodyRoot.localScale = Vector3.Lerp(bodyRoot.localScale, Vector3.one, dt * 16f);
                 }
+
+                if (_weaponAnimTimer > 0f)
+                {
+                    bodyRoot.localPosition = _bodyBaseLocalPos;
+                    bodyRoot.localRotation = Quaternion.identity;
+                }
+                else
+                {
+                    float torsoYaw = 0f;
+                    if (_ikPunchWeight > 0.01f)
+                    {
+                        // Right punch coils right (+14 deg) then snaps left (-22 deg) into the blow!
+                        float sign = _punchRightHand ? -1f : 1f;
+                        torsoYaw = sign * _ikPunchExtend * 22f * _ikPunchWeight;
+                    }
+                    float crouchY = -0.12f * _ikPickupWeight;
+                    float pitchFwd = 14f * _ikPickupWeight + Mathf.Max(0f, _ikPunchExtend) * 6f * _ikPunchWeight;
+                    bodyRoot.localPosition = _bodyBaseLocalPos + new Vector3(0f, crouchY, 0f);
+                    bodyRoot.localRotation = Quaternion.Euler(pitchFwd, torsoYaw, 0f);
+                }
             }
         }
 
-        private void LateUpdate()
+        private void ComputeOverlayWeights()
         {
-            if (bodyRoot == null) return;
-            if (!_restCaptured) CaptureRestPoses();
+            _ikCarryWeight = _weaponAnimTimer > 0f ? 0f : _carryBlend;
 
-            // Do not override bones during real Humanoid weapon swing animation!
-            if (_weaponAnimTimer > 0f)
-            {
-                bodyRoot.localPosition = _bodyBaseLocalPos;
-                bodyRoot.localRotation = Quaternion.identity;
-                return;
-            }
-
-            float pickupWeight = 0f;
-            if (_pickupTimer > 0f)
+            _ikPickupWeight = 0f;
+            if (_pickupTimer > 0f && _weaponAnimTimer <= 0f)
             {
                 float p = 1f - (_pickupTimer / PickupDuration);
-                pickupWeight = Mathf.Sin(p * Mathf.PI);
+                _ikPickupWeight = Mathf.Sin(p * Mathf.PI);
             }
 
-            float tossWeight = 0f;
-            float tossHeave = 0f;
-            if (_tossTimer > 0f)
+            _ikTossWeight = 0f;
+            _ikTossHeave = 0f;
+            if (_tossTimer > 0f && _weaponAnimTimer <= 0f)
             {
                 float p = 1f - (_tossTimer / TossDuration);
-                tossHeave = p < 0.25f
+                _ikTossHeave = p < 0.25f
                     ? Mathf.Lerp(0f, -0.45f, p / 0.25f)
                     : Mathf.Lerp(-0.45f, 1.0f, Ease.OutCubic((p - 0.25f) / 0.45f)) * (1f - Mathf.Clamp01((p - 0.65f) / 0.35f));
-                tossWeight = Mathf.Clamp01(Mathf.Abs(tossHeave) * 1.35f);
+                _ikTossWeight = Mathf.Clamp01(Mathf.Abs(_ikTossHeave) * 1.35f);
             }
 
-            // Crisp Boxing Jab-Cross Curve (Chamber -> Explosive Extension -> Snap Retract)
-            float punchWeight = 0f;
-            float punchExtend = 0f;   // -0.45 chamber -> +1.0 full straight punch -> 0.0 retract
-            float punchElbowDeg = 60f;
-            if (_punchTimer > 0f)
+            _ikPunchWeight = 0f;
+            _ikPunchExtend = 0f;
+            if (_punchTimer > 0f && _weaponAnimTimer <= 0f)
             {
                 float p = 1f - (_punchTimer / Mathf.Max(0.01f, _punchDuration));
-                if (p < 0.20f)
+                if (p < 0.18f)
                 {
-                    float k = p / 0.20f;
-                    punchExtend = Mathf.Lerp(0f, -0.42f, Ease.OutCubic(k));
-                    punchElbowDeg = Mathf.Lerp(45f, 102f, k);
-                    punchWeight = Mathf.Lerp(0f, 0.85f, k);
+                    float k = p / 0.18f;
+                    _ikPunchExtend = Mathf.Lerp(0f, -0.45f, Ease.OutCubic(k));
+                    _ikPunchWeight = Mathf.Lerp(0f, 0.90f, k);
                 }
-                else if (p < 0.50f)
+                else if (p < 0.48f)
                 {
-                    float k = (p - 0.20f) / 0.30f;
-                    float e = Ease.OutCubic(k);
-                    punchExtend = Mathf.Lerp(-0.42f, 1.0f, e);
-                    punchElbowDeg = Mathf.Lerp(102f, 8f, e); // Straight crisp extension!
-                    punchWeight = 1.0f;
+                    float k = (p - 0.18f) / 0.30f;
+                    _ikPunchExtend = Mathf.Lerp(-0.45f, 1.0f, Ease.OutCubic(k));
+                    _ikPunchWeight = 1.0f;
                 }
                 else
                 {
-                    float k = (p - 0.50f) / 0.50f;
+                    float k = (p - 0.48f) / 0.52f;
                     float e = Ease.OutCubic(k);
-                    punchExtend = Mathf.Lerp(1.0f, 0f, e);
-                    punchElbowDeg = Mathf.Lerp(8f, 68f, e);
-                    punchWeight = 1f - e;
+                    _ikPunchExtend = Mathf.Lerp(1.0f, 0f, e);
+                    _ikPunchWeight = 1f - e;
                 }
             }
+        }
 
-            float upperWeight = Mathf.Max(_carryBlend, Mathf.Max(pickupWeight, Mathf.Max(tossWeight, punchWeight)));
-            if (upperWeight <= 0.001f)
+        /// <summary>
+        /// Skeleton-agnostic Unity Humanoid Hand IK driven cleanly in world space!
+        /// Works identically on Stylized Warrior 02 and the free fallback hero with ZERO crossed arms!
+        /// </summary>
+        public void ApplyHumanoidHandIK(Animator anim)
+        {
+            if (anim == null || bodyRoot == null) return;
+
+            // Never override native weapon swing animations!
+            if (_weaponAnimTimer > 0f)
             {
-                bodyRoot.localPosition = _bodyBaseLocalPos;
-                bodyRoot.localRotation = Quaternion.identity;
+                ClearHandIK(anim);
                 return;
             }
 
-            float spinePitchExtra = 0f;
-            float torsoYawExtra = 0f;
-            float lArmPitch = 0f, rArmPitch = 0f;
-            float lArmYaw = 0f, rArmYaw = 0f;
-            float lArmRoll = 62f, rArmRoll = -62f;
-            float lElbowBend = 18f, rElbowBend = 18f;
-
-            float lArmWeight = Mathf.Max(_carryBlend, Mathf.Max(pickupWeight, tossWeight));
-            float rArmWeight = lArmWeight;
-
-            if (_carryBlend > 0.001f)
+            // Priority 1: Crisp Single-Arm Alternating Punch!
+            // ONLY the striking arm drives forward via IK; the off-arm stays relaxed at his side (weight 0)
+            // while the torso twists into the punch — completely eliminating any double-arm lunge!
+            if (_ikPunchWeight > 0.01f)
             {
-                float carryBob = Mathf.Sin(_gaitPhase * 2f) * 3.0f * _gaitBlend;
-                lArmPitch = -58f + carryBob;
-                rArmPitch = -58f + carryBob;
-                lArmYaw = 22f * _carryBlend;
-                rArmYaw = -22f * _carryBlend;
-                lArmRoll = Mathf.Lerp(64f, 48f, _carryBlend);
-                rArmRoll = -lArmRoll;
-                lElbowBend = 64f;
-                rElbowBend = 64f;
-                spinePitchExtra += -4f * _carryBlend;
+                Transform frame = transform;
+                float ext = Mathf.Clamp01((_ikPunchExtend + 0.45f) / 1.45f); // 0 = pulled back by rib, 1 = full straight punch
+
+                Vector3 strikeLocal = Vector3.Lerp(
+                    new Vector3(_punchRightHand ? 0.28f : -0.28f, 1.16f, -0.06f),
+                    new Vector3(_punchRightHand ? 0.08f : -0.08f, 1.38f, 0.98f),
+                    ext);
+                Vector3 strikeElbowLocal = Vector3.Lerp(
+                    new Vector3(_punchRightHand ? 0.46f : -0.46f, 1.00f, -0.28f),
+                    new Vector3(_punchRightHand ? 0.26f : -0.26f, 1.24f, 0.34f),
+                    ext);
+
+                AvatarIKGoal strikeGoal = _punchRightHand ? AvatarIKGoal.RightHand : AvatarIKGoal.LeftHand;
+                AvatarIKHint strikeHint = _punchRightHand ? AvatarIKHint.RightElbow : AvatarIKHint.LeftElbow;
+                AvatarIKGoal offGoal    = _punchRightHand ? AvatarIKGoal.LeftHand : AvatarIKGoal.RightHand;
+                AvatarIKHint offHint    = _punchRightHand ? AvatarIKHint.LeftElbow : AvatarIKHint.RightElbow;
+
+                anim.SetIKPositionWeight(strikeGoal, _ikPunchWeight);
+                anim.SetIKPosition(strikeGoal, frame.TransformPoint(strikeLocal));
+                anim.SetIKHintPositionWeight(strikeHint, _ikPunchWeight);
+                anim.SetIKHintPosition(strikeHint, frame.TransformPoint(strikeElbowLocal));
+                anim.SetIKRotationWeight(strikeGoal, 0f);
+
+                // Leave the non-punching arm completely natural (zero forward IK!)
+                anim.SetIKPositionWeight(offGoal, 0f);
+                anim.SetIKHintPositionWeight(offHint, 0f);
+                anim.SetIKRotationWeight(offGoal, 0f);
+                return;
             }
 
-            if (pickupWeight > 0.001f)
+            // Priority 2: Carry, Pickup, and Toss in BOTH HANDS!
+            float carryOverlay = Mathf.Max(_ikCarryWeight, Mathf.Max(_ikPickupWeight, _ikTossWeight));
+            if (carryOverlay > 0.01f)
             {
-                spinePitchExtra += 38f * pickupWeight;
-                lArmPitch = Mathf.Lerp(lArmPitch, -92f, pickupWeight);
-                rArmPitch = Mathf.Lerp(rArmPitch, -92f, pickupWeight);
-                lElbowBend = Mathf.Lerp(lElbowBend, 22f, pickupWeight);
-                rElbowBend = Mathf.Lerp(rElbowBend, 22f, pickupWeight);
-            }
+                Transform frame = bodyRoot;
+                float walkBob = Mathf.Sin(_gaitPhase * 2f) * 0.025f * _gaitBlend;
 
-            if (tossWeight > 0.001f)
-            {
-                spinePitchExtra += 18f * tossHeave;
-                lArmPitch = Mathf.Lerp(lArmPitch, -118f, tossWeight);
-                rArmPitch = Mathf.Lerp(rArmPitch, -118f, tossWeight);
-                lElbowBend = Mathf.Lerp(lElbowBend, 12f, tossWeight);
-                rElbowBend = Mathf.Lerp(rElbowBend, 12f, tossWeight);
-            }
+                // Cradle carried log/stone/meat/boar snugly right against handsCarryAnchor!
+                Vector3 anchorWorld = handsCarryAnchor != null
+                    ? handsCarryAnchor.position + Vector3.up * walkBob
+                    : frame.TransformPoint(new Vector3(0f, 1.04f + walkBob, 0.42f));
 
-            // Boxing jab-cross: striking arm drives straight forward, off-hand snaps into cheek guard!
-            if (punchWeight > 0.001f)
-            {
-                float strikePitch = Mathf.Lerp(-24f, -92f, Mathf.Clamp01((punchExtend + 0.42f) / 1.42f));
-                float guardPitch = -64f;
-                float guardElbow = 108f;
+                Vector3 lPos = anchorWorld - frame.right * 0.22f - frame.up * 0.05f;
+                Vector3 rPos = anchorWorld + frame.right * 0.22f - frame.up * 0.05f;
+                Vector3 lElbow = frame.TransformPoint(new Vector3(-0.44f, 0.96f, 0.04f));
+                Vector3 rElbow = frame.TransformPoint(new Vector3( 0.44f, 0.96f, 0.04f));
 
-                spinePitchExtra += Mathf.Max(0f, punchExtend) * 14f;
-                if (_punchRightHand)
+                if (_ikPickupWeight > 0.01f)
                 {
-                    torsoYawExtra = -36f * punchExtend;
-                    rArmPitch = strikePitch;
-                    rArmYaw = -12f * Mathf.Max(0f, punchExtend);
-                    rArmRoll = Mathf.Lerp(-68f, -18f, Mathf.Clamp01(punchExtend));
-                    rElbowBend = punchElbowDeg;
-                    rArmWeight = Mathf.Max(rArmWeight, punchWeight);
-
-                    lArmPitch = guardPitch;
-                    lArmYaw = 26f;
-                    lArmRoll = 42f;
-                    lElbowBend = guardElbow;
-                    lArmWeight = Mathf.Max(lArmWeight, punchWeight * 0.85f);
+                    Vector3 lPick = frame.TransformPoint(new Vector3(-0.18f, 0.46f, 0.48f));
+                    Vector3 rPick = frame.TransformPoint(new Vector3( 0.18f, 0.46f, 0.48f));
+                    lPos = Vector3.Lerp(lPos, lPick, _ikPickupWeight);
+                    rPos = Vector3.Lerp(rPos, rPick, _ikPickupWeight);
                 }
-                else
+
+                if (_ikTossWeight > 0.01f)
                 {
-                    torsoYawExtra = 36f * punchExtend;
-                    lArmPitch = strikePitch;
-                    lArmYaw = 12f * Mathf.Max(0f, punchExtend);
-                    lArmRoll = Mathf.Lerp(68f, 18f, Mathf.Clamp01(punchExtend));
-                    lElbowBend = punchElbowDeg;
-                    lArmWeight = Mathf.Max(lArmWeight, punchWeight);
-
-                    rArmPitch = guardPitch;
-                    rArmYaw = -26f;
-                    rArmRoll = -42f;
-                    rElbowBend = guardElbow;
-                    rArmWeight = Mathf.Max(rArmWeight, punchWeight * 0.85f);
+                    float h = _ikTossHeave;
+                    Vector3 lToss = frame.TransformPoint(new Vector3(-0.22f, 1.06f + h * 0.36f, 0.44f + h * 0.34f));
+                    Vector3 rToss = frame.TransformPoint(new Vector3( 0.22f, 1.06f + h * 0.36f, 0.44f + h * 0.34f));
+                    lPos = Vector3.Lerp(lPos, lToss, _ikTossWeight);
+                    rPos = Vector3.Lerp(rPos, rToss, _ikTossWeight);
                 }
+
+                anim.SetIKPositionWeight(AvatarIKGoal.LeftHand, carryOverlay);
+                anim.SetIKPosition(AvatarIKGoal.LeftHand, lPos);
+                anim.SetIKHintPositionWeight(AvatarIKHint.LeftElbow, carryOverlay);
+                anim.SetIKHintPosition(AvatarIKHint.LeftElbow, lElbow);
+                anim.SetIKRotationWeight(AvatarIKGoal.LeftHand, 0f);
+
+                anim.SetIKPositionWeight(AvatarIKGoal.RightHand, carryOverlay);
+                anim.SetIKPosition(AvatarIKGoal.RightHand, rPos);
+                anim.SetIKHintPositionWeight(AvatarIKHint.RightElbow, carryOverlay);
+                anim.SetIKHintPosition(AvatarIKHint.RightElbow, rElbow);
+                anim.SetIKRotationWeight(AvatarIKGoal.RightHand, 0f);
+                return;
             }
 
-            Vector3 charRight = bodyRoot.right;
-            Vector3 charUp = bodyRoot.up;
-            Vector3 charFwd = bodyRoot.forward;
+            ClearHandIK(anim);
+        }
 
-            bodyRoot.localPosition = _bodyBaseLocalPos + new Vector3(0f, -0.10f * pickupWeight, 0f);
-            bodyRoot.localRotation = Quaternion.Euler(0f, torsoYawExtra * 0.40f, 0f);
-
-            if (Mathf.Abs(spinePitchExtra) > 0.1f || Mathf.Abs(torsoYawExtra) > 0.1f)
-            {
-                float spineBlend = Mathf.Max(pickupWeight, Mathf.Max(tossWeight, punchWeight * 0.85f));
-                ApplyBoneDelta(spine, _spineRest, charRight, spinePitchExtra * 0.50f, charUp, torsoYawExtra * 0.45f, charFwd, 0f, spineBlend);
-                ApplyBoneDelta(chest, _chestRest, charRight, spinePitchExtra * 0.50f, charUp, torsoYawExtra * 0.55f, charFwd, 0f, spineBlend);
-            }
-
-            if (lArmWeight > 0.001f)
-            {
-                ApplyBoneDelta(leftArm, _lArmRest, charRight, lArmPitch, charUp, lArmYaw, charFwd, lArmRoll, lArmWeight);
-                ApplyBoneDelta(leftForearm, _lForearmRest, charRight, -lElbowBend, charUp, lArmYaw * 0.4f, charFwd, 0f, lArmWeight);
-            }
-
-            if (rArmWeight > 0.001f)
-            {
-                ApplyBoneDelta(rightArm, _rArmRest, charRight, rArmPitch, charUp, rArmYaw, charFwd, rArmRoll, rArmWeight);
-                ApplyBoneDelta(rightForearm, _rForearmRest, charRight, -rElbowBend, charUp, rArmYaw * 0.4f, charFwd, 0f, rArmWeight);
-            }
+        private static void ClearHandIK(Animator anim)
+        {
+            anim.SetIKPositionWeight(AvatarIKGoal.LeftHand, 0f);
+            anim.SetIKRotationWeight(AvatarIKGoal.LeftHand, 0f);
+            anim.SetIKHintPositionWeight(AvatarIKHint.LeftElbow, 0f);
+            anim.SetIKPositionWeight(AvatarIKGoal.RightHand, 0f);
+            anim.SetIKRotationWeight(AvatarIKGoal.RightHand, 0f);
+            anim.SetIKHintPositionWeight(AvatarIKHint.RightElbow, 0f);
         }
 
         private void CrossFadeLocomotion(string stateName, float fadeDuration)
@@ -403,25 +414,6 @@ namespace Incremental.Player
             if (!characterAnimator.HasState(0, hash)) return;
             _currentAnimState = stateName;
             characterAnimator.CrossFade(hash, fadeDuration);
-        }
-
-        private static void ApplyBoneDelta(
-            Transform bone, Quaternion restLocalRot,
-            Vector3 worldPitchAxis, float pitchDeg,
-            Vector3 worldYawAxis, float yawDeg,
-            Vector3 worldRollAxis, float rollDeg,
-            float weight)
-        {
-            if (bone == null || bone.parent == null || weight <= 0.001f) return;
-            Quaternion parentWorld = bone.parent.rotation;
-            Quaternion restWorld = parentWorld * restLocalRot;
-            Quaternion deltaWorld = Quaternion.AngleAxis(yawDeg, worldYawAxis)
-                                  * Quaternion.AngleAxis(pitchDeg, worldPitchAxis)
-                                  * Quaternion.AngleAxis(rollDeg, worldRollAxis);
-            Quaternion targetLocal = Quaternion.Inverse(parentWorld) * deltaWorld * restWorld;
-            bone.localRotation = weight >= 0.999f
-                ? targetLocal
-                : Quaternion.Slerp(bone.localRotation, targetLocal, weight);
         }
     }
 }

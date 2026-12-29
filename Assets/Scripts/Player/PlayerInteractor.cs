@@ -150,6 +150,30 @@ namespace Incremental.Player
             float rangeSq = interactRange * interactRange;
             Vector3 pPos = transform.position;
 
+            var carry = PlayerCarryInventory.Instance;
+            bool carryingBoars = carry != null && carry.CarriedBoarCount > 0;
+            bool carryingStorables = carry != null && carry.CarriedStorableCount > 0;
+            bool handsFull = carry != null && !carry.CanCarryMore;
+
+            // Check if a Meat Processor is in range while carrying boars:
+            // depositing boars ALWAYS takes strict priority over picking up spat-out meat!
+            if (carryingBoars)
+            {
+                float procRange = interactRange + 0.8f;
+                float procRangeSq = procRange * procRange;
+                var staticsCheck = InteractableRegistry.StaticInteractables;
+                for (int i = 0; i < staticsCheck.Count; i++)
+                {
+                    if (staticsCheck[i] is CampMeatProcessor proc && proc.IsInteractAvailable)
+                    {
+                        Vector3 diff = proc.InteractPosition - pPos;
+                        diff.y = 0f;
+                        if (diff.sqrMagnitude <= procRangeSq)
+                            return proc;
+                    }
+                }
+            }
+
             void Evaluate(IInteractable candidate, float bias)
             {
                 if (candidate == null || !candidate.IsInteractAvailable) return;
@@ -170,16 +194,24 @@ namespace Incremental.Player
             // 1. O(1) scan of ~7 static camp interactables (ZERO FindObjectsByType<MonoBehaviour>() per frame!)
             var statics = InteractableRegistry.StaticInteractables;
             for (int i = 0; i < statics.Count; i++)
-                Evaluate(statics[i], 0f);
+            {
+                float staticBias = 0f;
+                if (statics[i] is CampStorageChest && carryingStorables)
+                    staticBias = handsFull ? -50f : -2.2f;
+                Evaluate(statics[i], staticBias);
+            }
 
             // 2. Direct scan of active pooled ground carcasses & resources
+            // If hands are already full, push ground drops behind any usable static station.
+            float dropBias = handsFull ? 40f : -0.45f;
+
             var carcasses = WorldDropManager.ActiveCarcasses;
             for (int i = 0; i < carcasses.Count; i++)
-                Evaluate(carcasses[i], -0.45f);
+                Evaluate(carcasses[i], dropBias);
 
             var resources = WorldDropManager.ActiveResources;
             for (int i = 0; i < resources.Count; i++)
-                Evaluate(resources[i], -0.45f);
+                Evaluate(resources[i], dropBias);
 
             return best;
         }

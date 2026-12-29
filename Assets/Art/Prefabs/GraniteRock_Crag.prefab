@@ -145,11 +145,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7873857694917074588, guid: ac2360ebffb03c9468da8598836763b1, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: -0.00000004371139
       objectReference: {fileID: 0}
     - target: {fileID: 7873857694917074588, guid: ac2360ebffb03c9468da8598836763b1, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7873857694917074588, guid: ac2360ebffb03c9468da8598836763b1, type: 3}
       propertyPath: m_LocalRotation.y

@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.0] - 2026-12-28
+
+> **The Living Frontier Settlement, Hero & Lush Meadow Overhaul** — Transforms Starter Camp into a 32m **Living Frontier Inn & Settlement** with 6 fully crafted workstations (including an overhauled **Master Jeweler's Atelier**, **Open-Air Meat Grinder**, and **Campfire Spit-Roasted Boar with Apple**), upgrades the player to a **4K Stylized Humanoid Warrior** with 3-hit combos and skeleton-agnostic **Humanoid Hand IK** carrying & single-arm punching, adds **132m GPU-instanced opaque wind-swaying grass**, sunlit ferns, wildflowers, mushrooms, soaring birds, and smart Meat Grinder interaction priority!
+
+| Living Frontier Inn & Settlement | Master Jeweler's Atelier |
+|---|---|
+| ![Living Frontier Settlement](docs/screenshots/07_frontier_inn_settlement.png) | ![Master Jeweler's Atelier](docs/screenshots/08_jeweler_and_grinder.png) |
+
+| Stylized Warrior Hero & Mixed Forest | Twilight Campfire Spit-Roasted Boar |
+|---|---|
+| ![Stylized Warrior Hero](docs/screenshots/09_stylized_hero_meadow.png) | ![Twilight Campfire Spit Roast](docs/screenshots/10_twilight_spit_roast.png) |
+
+### Added
+- **Expanded 32m Living Frontier Settlement (`SettlementBuilder.cs`, `SceneBuilder.cs`):**
+  - Replaced the basic starter tent with a two-story half-timbered **Frontier Inn** featuring a raycast-flush mounted boar trophy bust, glowing wall sconces, tavern sign, front porch stairs, and forward-facing mailbox.
+  - Expanded the flat settlement plateau to `33m` (`WorldHeightField.cs`), camp speed cap to `31m` (`ThirdPersonController.cs`), and resource exclusion zones while preserving the exact **1,000,000 finite physical boars** across the `2.84 km` Grand Frontier.
+  - Dressed the courtyard with strictly outdoor medieval landmarks: Wishing Well, Bounty Board, South Stone Archway, SE Lookout Watchtower (seated cleanly inside the fence arc), Supply Wagon, Horse Watering Trough, Merchant Handcart, Outdoor Inn Patio Table, Bonfire Benches, Training Dummies, freestanding Streetlamps, partial perimeter fence arcs with 4 open N/S/E/W roads, and natural outer-settlement garden flora.
+  - Added crisp RPG **Floating World-Space Station Signposts (`WorldStationIndicator.cs`)** over Frontier Inn, Meat Grinder, Storage Chest, Work Table, Weapon Smithy, Armor Forge, and Jeweler's Bench that dynamically shift from muted `Build Site` to bright gold once built, smoothly fade out at `26m–38m`, and hide during menus.
+- **Overhauled Master Jeweler's Atelier (`SceneBuilder.cs`):**
+  - Rebuilt the Jeweler's Bench into an open-air artisan workshop matching the Armor Forge and Weapon Smithy: royal-blue velvet display mat with gold inlay trim, 5 glowing faceted crystal clusters, stacked gold coins, gilded goblet, gem-polishing elixirs, blueprint & ring-diagram scrolls, chasing hammer, glowing desk lantern, rising arcane gem shimmer particles, freestanding wrought-iron tripod **gold-smelting brazier** with live flames, iron smelting crucible, locked strongbox, overflowing raw crystal crate, artisan stool, overhead lantern post, and forward-facing guild banners.
+- **Campfire Spit-Roasted Boar with Apple (`SceneBuilder.cs`, `CampfireSanctuary.cs`):**
+  - Upgraded the campfire Roasting Spit upgrade from a placeholder sphere to a real golden-brown **roasted Wild Boar** skewered lengthwise on a dark forged-iron rotisserie rod with forked wooden posts and a hand crank, slowly turning over the roaring campfire with a bright red medieval **apple** wedged inside its tusked mouth.
+  - Positioned the campfire point light directly inside the flames (`y = 0.68m`) below the spit (`y = 1.52m`) so warm fiery light illuminates the boar's underside.
+- **AAA 132m Opaque Wind-Swaying Grass & Rich World Flora (`StylizedGrassInstanced.shader`, `AmbientFoliageRenderer.cs`):**
+  - Built a custom 100% opaque URP GPU-instanced grass shader (`StylizedGrassInstanced.shader`) with zero alpha-cutout overdraw, full Early-Z rejection, Terrain Normal Transfer `(0, 1, 0)`, dual-wave wind sway, and GPU smooth vertex distance fade.
+  - Implemented an incremental `16m × 16m` pooled ring cache (`AmbientFoliageRenderer.cs`) with per-cell camera frustum culling and 2-tier opaque grass LOD (`0–58m` dense 14-blade tuft + `38–132m` 5-blade far tuft) delivering silky-smooth high FPS.
+  - Interspersed choppable gnarled trees, mossy dead trunks, sunlit ferns, elephant-ear bushes, pampas reeds, wildflowers, clovers, mushrooms, and lotus accents across the wilderness and settlement fringes.
+- **Soaring Ambient Bird Flocks (`AmbientBirdFlockManager.cs`):**
+  - Added animated flocks of stylized birds periodically gliding and banking overhead across the Alderwood sky.
+- **4K Stylized Humanoid Warrior Hero & Skeleton-Agnostic Hand IK (`HeroHandIKRelay.cs`, `PlayerProceduralAnim.cs`, `HeroEquipmentVisuals.cs`):**
+  - Upgraded the hero rig to a 4K URP Stylized Humanoid Warrior with 21 native animation clips, 3-hit weapon swing combos (`WeaponSwing1/2/3`), progressive modular armor, 3 head helms, backpack mount, calibrated hand socket, and Character Preview Studio integration (with automatic fallback to the free GanzSe modular hero on public source clones).
+  - Replaced legacy Euler bone offsets with world-space **Unity Humanoid Hand IK (`HeroHandIKRelay.cs`, `OnAnimatorIK`)** so both hands physically cradle carried logs, stones, meat, and boar carcasses snugly in the palms (zero floating, zero crossed arms), and bare-handed combat performs a clean alternating **single-arm punch** with natural torso snap.
+
+### Changed & Fixed
+- **Open-Air Meat Grinder, Longer Spit Arc & Smart Interaction Priority (`CampMeatProcessor.cs`, `PlayerInteractor.cs`, `SceneBuilder.cs`):**
+  - Removed the tent obscuring the Meat Grinder and rebuilt it as an open-air medieval butcher's mill with a spinning wooden crank wheel, cutting board, cleaver, roast meat, stew pot, and brine barrel.
+  - Increased and angled (`+22°`) the Meat Grinder's output discharge velocity so spat-out meat lands cleanly **~5.2–7.0m** out in an unobstructed courtyard collection pile well away from where you stand to load boars.
+  - Added strict interaction priority in `PlayerInteractor.cs` so pressing `[E]` within range of the Meat Grinder while carrying boars **always** deposits boars into the grinder instead of trying to pick up meat on the ground (and prioritizes the Storage Chest when carrying resources with full hands).
+- **Grounded Wide-Side-Down Boulders & Anti-Rock Boar Clipping (`SceneBuilder.cs`, `BoarEntity.cs`):**
+  - Audited all 8 rock prefabs mathematically for bottom-vs-top cross-sectional area, flipping `GraniteRock_Crag` (`180°` X) and restoring `GraniteRock_Wildwood04` (`0°` X) so every boulder rests wide-side-down in the earth.
+  - Added boar obstacle avoidance around boulders so wild boars no longer clip inside rocks.
+- **Sunlit Foliage & URP Furnace Shader Fixes (`SettlementBuilder.cs`):**
+  - Replaced dark third-party foliage canopy shaders and non-URP forge/brazier shaders with sunlit URP/Lit materials and prime-ratio multi-scale terrain tiling (`TL_Grass` + `TL_Moss`) to eliminate distant ground striping.
+- **Public Repository Hygiene (`.gitignore`):**
+  - Excluded commercial/owned third-party asset directories (`Assets/PaidAssets/`, `Assets/HIVEMIND/`) from source control while keeping automatic free-asset fallbacks intact so public clones build cleanly out of the box.
+
+---
+
 ## [0.4.0] - 2026-12-28
 
 > **The Grand Frontier Overhaul** — Shrinks the open world into a tight, action-packed **2.84 km × 2.84 km Grand Frontier** with **1,000,000 finite physical boars** that evolve deterministically across 5 tiers to **65,000,000**, introduces the **Magnetic Satchel Charm** auto-collect, **Hunter's Boar-Sense Horn** golden spirit wisp tracker, solid **Stormguard Stone Border Wall**, mixed stylized forests & boulders, pooled high-FPS world drops, rolling save backups, and mandatory-update enforcement in the Desktop Launcher.

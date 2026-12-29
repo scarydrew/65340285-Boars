@@ -193,14 +193,21 @@ namespace Incremental.World
                 : transform.position + transform.right * 1.4f + Vector3.up * 1.15f;
 
             Vector3 spitDir = outputChutePoint != null ? outputChutePoint.forward : transform.right;
+            spitDir.y = 0f;
+            if (spitDir.sqrMagnitude < 0.001f) spitDir = transform.forward;
+            spitDir.Normalize();
+            Vector3 spitRight = Vector3.Cross(Vector3.up, spitDir).normalized;
 
             for (int i = 0; i < chunks; i++)
             {
                 double val = baseVal + (i == 0 ? rem : 0.0);
                 if (val <= 0) continue;
 
-                Vector3 jitter = new Vector3(Random.Range(-0.55f, 0.55f), Random.Range(0.05f, 0.30f), Random.Range(-0.55f, 0.55f));
-                Vector3 vel = (spitDir + jitter * 0.72f).normalized * Random.Range(3.2f, 5.6f) + Vector3.up * Random.Range(2.6f, 4.2f);
+                // Arc meat noticeably farther out into a clean collection pile well clear of the loading zone!
+                float lateral = Random.Range(-0.95f, 0.95f);
+                float forwardSpeed = Random.Range(5.1f, 6.7f);
+                float upwardSpeed = Random.Range(3.2f, 4.2f);
+                Vector3 vel = spitDir * forwardSpeed + spitRight * lateral + Vector3.up * upwardSpeed;
 
                 if (WorldDropManager.Instance != null)
                 {

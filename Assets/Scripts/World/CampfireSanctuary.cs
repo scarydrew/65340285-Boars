@@ -17,6 +17,7 @@ namespace Incremental.World
         public Transform flameVisual;
         public Transform auraRing;
         public GameObject roastingSpitVisual;
+        public Transform roastingSpitRotisserie;
         public ParticleSystem emberParticles;
 
         private PlayerVitals _vitals;
@@ -66,6 +67,11 @@ namespace Incremental.World
                 float pulse = 1f + Mathf.Sin(Time.time * 8.5f) * 0.12f;
                 flameVisual.localScale = new Vector3(0.42f * pulse, 0.65f * (1f + Mathf.Cos(Time.time * 11f) * 0.15f), 0.42f * pulse);
                 flameVisual.Rotate(0f, 45f * Time.deltaTime, 0f, Space.World);
+            }
+
+            if (roastingSpitRotisserie != null && roastingSpitVisual != null && roastingSpitVisual.activeSelf)
+            {
+                roastingSpitRotisserie.Rotate(34f * Time.deltaTime, 0f, 0f, Space.Self);
             }
 
             if (_vitals == null)

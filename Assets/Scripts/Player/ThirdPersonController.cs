@@ -31,8 +31,8 @@ namespace Incremental.Player
         [SerializeField] private float jumpHeight = 1.95f;
         [SerializeField] private float gravity = -24f;
         [SerializeField] private float worldBoundaryRadius = 1428f;
-        [SerializeField] private float campSpeedCapRadius = 17.5f;
-        [SerializeField] private float campMaxMoveSpeed = 7.2f;
+        [SerializeField] private float campSpeedCapRadius = 31.0f;
+        [SerializeField] private float campMaxMoveSpeed = 8.4f;
 
         private CharacterController _cc;
         private Camera _mainCam;

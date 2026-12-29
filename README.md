@@ -2,37 +2,36 @@
 
 > *One peasant. Bare fists. An endless sea of 65,340,285 wild boars.*
 
-![Starter Camp & Grand Frontier](docs/screenshots/02_starter_camp_upgraded.png)
+![Living Frontier Settlement](docs/screenshots/07_frontier_inn_settlement.png)
 
 An incremental 3D action-RPG and camp-builder inspired by classic fantasy MMOs and clearing-style incremental games, built in **Unity 6 (6000.7.1f1 URP)**.
 
-Start unarmored in a tiny forest clearing with a tent and a campfire. Punch boars, chop trees, smash rocks, haul carcasses through your camp's meat processor, unlock massive carrying & clearing breakthroughs, spec into 4 class talent trees, forge visible 3D armor and legendary weapons, and clear the entire **2.84 km × 2.84 km Grand Frontier**.
+Start unarmored in a living medieval frontier settlement anchored by a cozy **Frontier Inn** and a roaring campfire. Punch boars, chop trees, smash rocks, haul carcasses through your open-air meat grinder, unlock massive carrying & clearing breakthroughs, spec into 4 class talent trees, forge visible 3D armor, jewelry, and legendary weapons, and clear the entire **2.84 km × 2.84 km Grand Frontier**.
 
 ---
 
 ## Screenshots
 
-| Title Screen | Dense Frontier & Mixed Stylized Forest |
+| Title Screen (`v0.5.0`) | Master Jeweler's Atelier |
 |---|---|
-| ![Title Screen](docs/screenshots/01_title_screen.png) | ![Grand Frontier Forest](docs/screenshots/03_grand_frontier_forest.png) |
+| ![Title Screen](docs/screenshots/01_title_screen.png) | ![Master Jeweler's Atelier](docs/screenshots/08_jeweler_and_grinder.png) |
 
-| `[G]` Golden Spirit Wisp Tracker | Stormguard Stone Border Wall |
+| Stylized Warrior & Mixed Forest | Twilight Campfire Spit-Roasted Boar |
 |---|---|
-| ![Golden Spirit Wisp](docs/screenshots/04_golden_wisp_tracker.png) | ![Stormguard Stone Border Wall](docs/screenshots/05_frontier_stone_wall.png) |
+| ![Stylized Warrior Hero](docs/screenshots/09_stylized_hero_meadow.png) | ![Twilight Campfire Spit Roast](docs/screenshots/10_twilight_spit_roast.png) |
 
-| Classic RPG 3D Paperdoll Inventory (`[I]`) |
-|---|
-| ![Paperdoll Inventory](docs/screenshots/06_inventory_paperdoll.png) |
+| `[G]` Golden Spirit Wisp Tracker | Classic RPG 3D Paperdoll Inventory (`[I]`) |
+|---|---|
+| ![Golden Spirit Wisp](docs/screenshots/04_golden_wisp_tracker.png) | ![Paperdoll Inventory](docs/screenshots/06_inventory_paperdoll.png) |
 
 ---
 
-## What's New in [`v0.4.0`](https://github.com/scarydrew/65340285-Boars/releases/tag/v0.4.0)
+## What's New in [`v0.5.0`](https://github.com/scarydrew/65340285-Boars/releases/tag/v0.5.0)
 
-- **2.84 km Grand Frontier & 5-Tier Herd Evolution:** 1,000,000 finite physical boars that evolve automatically across 5 tiers (`1×` → `100×`) toward 65,000,000, enclosed by a continuous **Stormguard Stone Border Wall**.
-- **`[G]` Hunter's Boar-Sense Horn:** 9-rank Camp upgrade (`180s` down to `20s` CD) launching a glowing **Golden Spirit Wisp** 15m in the exact direction of the nearest remaining boar.
-- **Magnetic Satchel Charm & Fixed Wide Scoop:** 8-rank passive auto-collect magnet (up to 24m) plus fixed multi-pickup `[E]` sweeping for meat piles and drops.
-- **3-Way Forest, 4-Way Rocks & Camp Polish:** Randomized stylized trees & boulders, **Golden Boar Shrine**, lamp-free medieval benches, corrected weapon/armor models, and `2.5s` Hearthstone cast bar.
-- **Major Performance, Save Backup & Launcher Upgrades:** Pooled no-clip world drops, atomic rolling `.bak` save protection, expanded Dev Tools, and automatic update enforcement in the Desktop Launcher.
+- **32m Living Frontier Inn & Settlement:** Replaces the starter tent with a half-timbered **Frontier Inn**, floating RPG station signposts, roaring campfire with a spinning **spit-roasted boar & apple**, open-air **Meat Grinder**, and a complete **Master Jeweler's Atelier** (velvet mat, crystals, gold coins, goblet, desk lantern, and freestanding smelting brazier).
+- **4K Stylized Warrior Hero & Humanoid Hand IK:** Upgraded hero with 3-hit weapon combos, world-space Hand IK carrying (palms physically cradle logs, stone, meat, and boars), and crisp single-arm alternating punches.
+- **132m Opaque Wind-Swaying Grass, Rich Flora & Birds:** Custom zero-overdraw GPU-instanced grass shader, pooled frustum-culled ring streaming, sunlit ferns, wildflowers, mushrooms, grounded boulders, and soaring overhead bird flocks.
+- **Smart Meat Grinder Flow:** Processed meat arcs **~5–7m** into a clean open collection pile, and pressing `[E]` while carrying boars near the grinder strictly prioritizes loading the grinder over picking up meat.
 
 *See [CHANGELOG.md](CHANGELOG.md) for the complete version history and detailed release notes.*
 
@@ -44,10 +43,10 @@ No Unity or extra runtimes required—the installer bundles **both the Game Laun
 
 ### Quick Install Steps
 1. **Download the Installer:**
-   - Go to the **[Latest Release Page](https://github.com/scarydrew/65340285-Boars/releases/latest)** and download **`65340285_Boars_Setup_v0.4.0.exe`**.
-   - *(Direct link: [65340285_Boars_Setup_v0.4.0.exe](https://github.com/scarydrew/65340285-Boars/releases/download/v0.4.0/65340285_Boars_Setup_v0.4.0.exe))*
+   - Go to the **[Latest Release Page](https://github.com/scarydrew/65340285-Boars/releases/latest)** and download **`65340285_Boars_Setup_v0.5.0.exe`**.
+   - *(Direct link: [65340285_Boars_Setup_v0.5.0.exe](https://github.com/scarydrew/65340285-Boars/releases/download/v0.5.0/65340285_Boars_Setup_v0.5.0.exe))*
 2. **Run the Setup Wizard:**
-   - Double-click **`65340285_Boars_Setup_v0.4.0.exe`**.
+   - Double-click **`65340285_Boars_Setup_v0.5.0.exe`**.
    - **Windows SmartScreen Notice:** Because this is an indie hobby project without a paid code-signing certificate, Windows Defender SmartScreen may display *"Windows protected your PC"*. Click **More info** → **Run anyway** to launch the installer.
 3. **Follow the Wizard:**
    - Installs cleanly into `C:\Games\65340285 Boars` by default (customizable in the wizard).
@@ -102,9 +101,9 @@ The **Scarydrew Studio Game Launcher** automatically checks GitHub Releases on s
 2. Ensure [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed (`winget install --id JRSoftware.InnoSetup --scope user`).
 3. Run:
    ```powershell
-   .\Installer\build_installer.ps1 -Version "0.4.0"
+   .\Installer\build_installer.ps1 -Version "0.5.0"
    ```
-   Outputs `Builds/Installer/65340285_Boars_Setup_v0.4.0.exe` ready to attach to a GitHub Release.
+   Outputs `Builds/Installer/65340285_Boars_Setup_v0.5.0.exe` ready to attach to a GitHub Release.
 
 ---
 

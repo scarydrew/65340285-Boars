@@ -17,7 +17,7 @@
                     <ui:Button name="btn-title-exit" text="EXIT GAME" class="menu-btn menu-btn-danger" />
                 </ui:VisualElement>
 
-                <ui:Label name="lbl-version" text="v0.4.0  ·  [U] Skills · [I] Inventory · [M] Map · [F1] Dev Tools" class="title-footer" />
+                <ui:Label name="lbl-version" text="v0.5.0  ·  [U] Skills · [I] Inventory · [M] Map · [F1] Dev Tools" class="title-footer" />
             </ui:VisualElement>
         </ui:VisualElement>
 

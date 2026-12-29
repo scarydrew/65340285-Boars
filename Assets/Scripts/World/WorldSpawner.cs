@@ -53,8 +53,8 @@ namespace Incremental.World
         public Material borderWallTowerRoofMat;
 
         [Header("Streaming Settings")]
-        [SerializeField] private float campClearRadius = 15.2f;
-        [SerializeField] private float campTreeClearRadius = 18.8f;
+        [SerializeField] private float campClearRadius = 31.5f;
+        [SerializeField] private float campTreeClearRadius = 34.5f;
         [SerializeField] private int boarChunkRadius = 2; // 5x5 = 25 chunks (~100m live boar horizon!)
         [SerializeField] private int envChunkRadius = 4;  // 9x9 = 81 chunks (~180m visible trees & rocks!)
         [SerializeField] private int treesPerChunk = 22;
@@ -70,10 +70,19 @@ namespace Incremental.World
         private readonly Queue<GameObject> _borderWallPool = new Queue<GameObject>(96);
         private Transform _borderRoot;
 
+        private struct ObstacleCircle
+        {
+            public float X;
+            public float Z;
+            public float Radius;
+            public long Key;
+        }
+
         private sealed class ActiveChunk
         {
             public readonly List<GameObject> EnvObjects = new List<GameObject>(40);
             public readonly List<GameObject> BoarObjects = new List<GameObject>(200);
+            public readonly List<ObstacleCircle> Obstacles = new List<ObstacleCircle>(40);
             public bool HasBoars;
         }
 
@@ -83,17 +92,15 @@ namespace Incremental.World
         private readonly Queue<GameObject> _boarPool = new Queue<GameObject>(5000);
         private readonly Queue<GameObject>[] _treePools =
         {
-            new Queue<GameObject>(650),
-            new Queue<GameObject>(650),
-            new Queue<GameObject>(650),
-            new Queue<GameObject>(650)
+            new Queue<GameObject>(350), new Queue<GameObject>(350), new Queue<GameObject>(350), new Queue<GameObject>(350),
+            new Queue<GameObject>(350), new Queue<GameObject>(350), new Queue<GameObject>(350), new Queue<GameObject>(350),
+            new Queue<GameObject>(350), new Queue<GameObject>(350), new Queue<GameObject>(350), new Queue<GameObject>(350)
         };
         private readonly Queue<GameObject>[] _rockPools =
         {
-            new Queue<GameObject>(400),
-            new Queue<GameObject>(400),
-            new Queue<GameObject>(400),
-            new Queue<GameObject>(400)
+            new Queue<GameObject>(250), new Queue<GameObject>(250), new Queue<GameObject>(250), new Queue<GameObject>(250),
+            new Queue<GameObject>(250), new Queue<GameObject>(250), new Queue<GameObject>(250), new Queue<GameObject>(250),
+            new Queue<GameObject>(250), new Queue<GameObject>(250), new Queue<GameObject>(250), new Queue<GameObject>(250)
         };
         private readonly Queue<GameObject> _groundTilePool = new Queue<GameObject>(25);
 
@@ -261,6 +268,85 @@ namespace Incremental.World
             UnpackBoarKey(packedNodeKey, out int chunkIdx, out int localSlot);
             int total = kind == TargetKind.Tree ? treesPerChunk : rocksPerChunk;
             GameState.Instance?.MarkNodeCleared(kind, chunkIdx, localSlot, total);
+
+            // Remove obstacle circle so boars can roam through newly cleared space
+            int cx = (chunkIdx / GridSide) - HalfGridChunks;
+            int cz = (chunkIdx % GridSide) - HalfGridChunks;
+            if (_activeChunks.TryGetValue(new Vector2Int(cx, cz), out var chunk))
+            {
+                for (int i = chunk.Obstacles.Count - 1; i >= 0; i--)
+                {
+                    if (chunk.Obstacles[i].Key == packedNodeKey)
+                    {
+                        chunk.Obstacles.RemoveAt(i);
+                        break;
+                    }
+                }
+            }
+        }
+
+        public static Vector3 ResolveObstaclePosition(Vector3 pos, float entityRadius, out bool wasBlocked)
+        {
+            wasBlocked = false;
+            var inst = Instance;
+            if (inst == null) return pos;
+            if (inst.PushOutOfObstacles(pos.x, pos.z, entityRadius, out float rx, out float rz))
+            {
+                wasBlocked = true;
+                return new Vector3(rx, SampleGroundHeight(rx, rz), rz);
+            }
+            return pos;
+        }
+
+        private bool PushOutOfObstacles(float x, float z, float entityRadius, out float outX, out float outZ)
+        {
+            outX = x;
+            outZ = z;
+            bool moved = false;
+
+            int baseCx = Mathf.RoundToInt(x / ChunkSize);
+            int baseCz = Mathf.RoundToInt(z / ChunkSize);
+
+            for (int iter = 0; iter < 2; iter++)
+            {
+                bool iterMoved = false;
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        if (!_activeChunks.TryGetValue(new Vector2Int(baseCx + dx, baseCz + dz), out var ch))
+                            continue;
+                        var obs = ch.Obstacles;
+                        for (int i = 0; i < obs.Count; i++)
+                        {
+                            float ox = outX - obs[i].X;
+                            float oz = outZ - obs[i].Z;
+                            float minDist = obs[i].Radius + entityRadius;
+                            float dSq = ox * ox + oz * oz;
+                            if (dSq < minDist * minDist)
+                            {
+                                float d = Mathf.Sqrt(dSq);
+                                if (d < 0.001f)
+                                {
+                                    // Deterministic push angle based on obstacle position
+                                    float ang = (obs[i].X * 1.37f + obs[i].Z * 2.11f);
+                                    ox = Mathf.Cos(ang);
+                                    oz = Mathf.Sin(ang);
+                                    d = 1f;
+                                }
+                                float push = (minDist + 0.08f) / d;
+                                outX = obs[i].X + ox * push;
+                                outZ = obs[i].Z + oz * push;
+                                moved = true;
+                                iterMoved = true;
+                            }
+                        }
+                    }
+                }
+                if (!iterMoved) break;
+            }
+
+            return moved;
         }
 
         public void ReloadAllChunks()
@@ -346,6 +432,7 @@ namespace Incremental.World
             for (int i = 0; i < toRemove.Count; i++)
                 UnloadChunk(toRemove[i]);
 
+            // Pass 1: Load ALL environment chunks (trees & rocks) first so cross-chunk obstacle keepout is complete!
             for (int dx = -envChunkRadius; dx <= envChunkRadius; dx++)
             {
                 for (int dz = -envChunkRadius; dz <= envChunkRadius; dz++)
@@ -355,15 +442,22 @@ namespace Incremental.World
                     if (!IsValidChunk(cx, cz)) continue;
 
                     var key = new Vector2Int(cx, cz);
-                    bool needBoars = Mathf.Abs(dx) <= boarChunkRadius && Mathf.Abs(dz) <= boarChunkRadius;
+                    if (!_activeChunks.ContainsKey(key))
+                        _activeChunks[key] = LoadChunkEnvDeterministic(key);
+                }
+            }
 
-                    if (!_activeChunks.TryGetValue(key, out var chunk))
-                    {
-                        chunk = LoadChunkEnvDeterministic(key);
-                        _activeChunks[key] = chunk;
-                    }
+            // Pass 2: Load boar chunks now that all neighboring rock/tree obstacle circles are registered!
+            for (int dx = -boarChunkRadius; dx <= boarChunkRadius; dx++)
+            {
+                for (int dz = -boarChunkRadius; dz <= boarChunkRadius; dz++)
+                {
+                    int cx = currentChunk.x + dx;
+                    int cz = currentChunk.y + dz;
+                    if (!IsValidChunk(cx, cz)) continue;
 
-                    if (needBoars && !chunk.HasBoars)
+                    var key = new Vector2Int(cx, cz);
+                    if (_activeChunks.TryGetValue(key, out var chunk) && !chunk.HasBoars)
                         LoadChunkBoarsDeterministic(key, chunk);
                 }
             }
@@ -403,6 +497,7 @@ namespace Incremental.World
                 if (state != null && state.IsNodeCleared(TargetKind.Tree, chunkIdx, i)) continue;
 
                 long treeKey = PackBoarKey(chunkIdx, i);
+                chunk.Obstacles.Add(new ObstacleCircle { X = x, Z = z, Radius = 1.25f * scale, Key = treeKey });
                 SpawnPooledTarget(chunk.EnvObjects, TargetKind.Tree, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, treeKey, treeVariant);
             }
 
@@ -412,11 +507,12 @@ namespace Incremental.World
                 float z = minZ + (float)rng.NextDouble() * ChunkSize;
                 float yaw = (float)rng.NextDouble() * 360f;
                 float scale = 0.82f + (float)rng.NextDouble() * 0.46f;
-                int rockVariant = rng.Next(rockVariantCount); // Exact uniform 25% mix across all 4 stylized rock types!
+                int rockVariant = rng.Next(rockVariantCount);
                 if (x * x + z * z < treeClearSq - 25f) continue;
                 if (state != null && state.IsNodeCleared(TargetKind.Stone, chunkIdx, i)) continue;
 
                 long rockKey = PackBoarKey(chunkIdx, i);
+                chunk.Obstacles.Add(new ObstacleCircle { X = x, Z = z, Radius = 2.45f * scale, Key = rockKey });
                 SpawnPooledTarget(chunk.EnvObjects, TargetKind.Stone, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, rockKey, rockVariant);
             }
 
@@ -443,24 +539,24 @@ namespace Incremental.World
             int boarCount = GetBoarCountForChunk(cx, cz);
             if (cx == 0 && cz == 0)
             {
-                int slot = 0;
-                int attempts = 0;
-                while (slot < boarCount && attempts < 2000)
+                // Place all 120 center-chunk boars in a lush ring right outside the expanded 31.5m settlement perimeter
+                // so ZERO boars spawn inside the settlement while preserving the exact 1,000,000 physical boar count!
+                const float goldenAngle = 2.39996323f;
+                for (int slot = 0; slot < boarCount; slot++)
                 {
-                    attempts++;
-                    float x = minX + (float)rng.NextDouble() * ChunkSize;
-                    float z = minZ + (float)rng.NextDouble() * ChunkSize;
+                    float ang = slot * goldenAngle + (float)(rng.NextDouble() * 0.25);
+                    float rad = campClearRadius + 1.8f + (float)rng.NextDouble() * 11.5f;
+                    float x = Mathf.Cos(ang) * rad;
+                    float z = Mathf.Sin(ang) * rad;
                     float yaw = (float)rng.NextDouble() * 360f;
                     float scale = 0.90f + (float)rng.NextDouble() * 0.22f;
                     float goldRoll = (float)rng.NextDouble();
 
-                    if (x * x + z * z < boarClearSq) continue;
-
-                    int thisSlot = slot++;
-                    if (state != null && state.IsBoarDefeated(chunkIdx, thisSlot))
+                    if (state != null && state.IsBoarDefeated(chunkIdx, slot))
                         continue;
 
-                    long packedKey = PackBoarKey(chunkIdx, thisSlot);
+                    long packedKey = PackBoarKey(chunkIdx, slot);
+                    PushOutOfObstacles(x, z, 0.78f, out x, out z);
                     SpawnPooledTarget(chunk.BoarObjects, TargetKind.Boar, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, goldRoll < goldenChance, packedKey);
                 }
             }
@@ -479,11 +575,30 @@ namespace Incremental.World
                         float scale = 0.90f + (float)rng.NextDouble() * 0.22f;
                         float goldRoll = (float)rng.NextDouble();
 
+                        // If an inner-ring chunk overlaps the expanded 31.5m settlement, push boars smoothly outside its edge!
+                        float dSq = x * x + z * z;
+                        if (dSq < boarClearSq)
+                        {
+                            float d = Mathf.Sqrt(dSq);
+                            float pushR = campClearRadius + 1.4f + (float)rng.NextDouble() * 3.2f;
+                            if (d > 0.01f)
+                            {
+                                x = (x / d) * pushR;
+                                z = (z / d) * pushR;
+                            }
+                            else
+                            {
+                                x = pushR;
+                                z = 0f;
+                            }
+                        }
+
                         int thisSlot = slot++;
                         if (state != null && state.IsBoarDefeated(chunkIdx, thisSlot))
                             continue;
 
                         long packedKey = PackBoarKey(chunkIdx, thisSlot);
+                        PushOutOfObstacles(x, z, 0.78f, out x, out z);
                         SpawnPooledTarget(chunk.BoarObjects, TargetKind.Boar, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, goldRoll < goldenChance, packedKey);
                     }
                 }

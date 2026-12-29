@@ -28,8 +28,18 @@ namespace Incremental.Editor
         private const string VolumeProfilePath = "Assets/Art/MainCampVolumeProfile.asset";
         private const string PanelSettingsPath = "Assets/UI/PanelSettings.asset";
 
-        // Modern Stylized 3D Free Unity Asset Store Assets (Alderwood Forest & Classic Fantasy RPG)
+        // Modern Stylized 3D Hero (Stylized Warrior 02 from PaidAssets when present, auto-falling back to free GanzSe!)
         private const string PathBoarPrefab          = "Assets/Wild Boar/Prefabs/URP/Mobile/Wild_Boar.prefab";
+        private const string PathPaidWarrior02Fbx    = "Assets/PaidAssets/StylizedWarrior_02/BaseMesh/SK_Warrior_02.fbx";
+        private const string PathPaidW02ClothMat     = "Assets/PaidAssets/StylizedWarrior_02/Materials/M_Warrior_02_Cloth.mat";
+        private const string PathPaidW02ClipIdle     = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_idle.fbx";
+        private const string PathPaidW02ClipWalk     = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_walk.fbx";
+        private const string PathPaidW02ClipRun      = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_run.fbx";
+        private const string PathPaidW02ClipSprint   = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_run_weapon.fbx";
+        private const string PathPaidW02ClipJump     = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_jump_loop.fbx";
+        private const string PathPaidW02ClipAttack1  = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_attack_01.fbx";
+        private const string PathPaidW02ClipAttack2  = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_attack_02.fbx";
+        private const string PathPaidW02ClipAttack3  = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_attack_03.fbx";
         private const string PathModularHeroPrefab   = "Assets/URP GanzSe Free Modular Character Pack/Prefabs/Modular Character/GanzSe Free Modular Character Update 1_1.prefab";
         private const string PathHeroController      = "Assets/Art/ModularHeroController.controller";
         private const string PathClipIdle            = "Assets/RPGHero/Animations/Idle_SwordShield.anim";
@@ -43,6 +53,24 @@ namespace Incremental.Editor
         private const string PathTreeT2DeepForest    = "Assets/ForestVision/Prefabs/Deep Forest 2.prefab";
         private const string PathTreeT7Handpainted   = "Assets/Handpainted_Forest_pack/Models/Pine_v1_1.prefab";
         private const string PathTreeT10MeadowOak    = "Assets/PolyAnarchy/MeadowLands/Prefabs/tree_oakB.prefab";
+        // Owned Hivemind Stylized Forest, Rocks, Ground Foliage & Birds (.gitignored, auto-fallback to free assets on public clones!)
+        private const string PathPaidTreeWildwood02  = "Assets/HIVEMIND/WildWood/URP/Art/Prefabs/SM_Tree_02.prefab";
+        private const string PathPaidTreeWildwood13  = "Assets/HIVEMIND/WildWood/URP/Art/Prefabs/SM_Tree_13.prefab";
+        private const string PathPaidTreeGlimvale01  = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Tree_01.prefab";
+        private const string PathPaidTreeGlimvale05  = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Tree_05.prefab";
+        private const string PathPaidTreeStylFir     = "Assets/HIVEMIND/OniValley/URP/Art/Prefabs/SM_Fir.prefab";
+        private const string PathPaidRockWildwood04  = "Assets/HIVEMIND/WildWood/URP/Art/Prefabs/SM_Boulder_04.prefab";
+        private const string PathPaidRockWildwood07  = "Assets/HIVEMIND/WildWood/URP/Art/Prefabs/SM_Boulder_07.prefab";
+        private const string PathPaidRockStyl1       = "Assets/HIVEMIND/OniValley/URP/Art/Prefabs/SM_Boulder_1.prefab";
+        private const string PathPaidRockStyl2       = "Assets/HIVEMIND/OniValley/URP/Art/Prefabs/SM_Boulder_2.prefab";
+        private const string PathPaidGrassWildwood   = "Assets/HIVEMIND/WildWood/URP/Art/Prefabs/SM_Grass_01.prefab";
+        private const string PathPaidFernStyl        = "Assets/HIVEMIND/OniValley/URP/Art/Prefabs/SM_Fern.prefab";
+        private const string PathPaidFlowerYellow    = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Yellow_Flower.prefab";
+        private const string PathPaidFlowerBlue      = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Blue_Flower.prefab";
+        private const string PathPaidFlowerPink      = "Assets/HIVEMIND/WildWood/URP/Art/Prefabs/SM_Flowers_Pink_03.prefab";
+        private const string PathPaidFlowerWhite     = "Assets/HIVEMIND/WildWood/URP/Art/Prefabs/SM_Flowers_White_03.prefab";
+        private const string PathPaidSkyRaven        = "Assets/PaidAssets/Birds/Raven/SkyRaven.prefab";
+        private const string PathPaidSkyPigeon       = "Assets/PaidAssets/Birds/Pigeon/SkyPigeon.prefab";
         private const string PathRockPrefab          = "Assets/3D set of stylized nature - GHIBLI style/Art/Prefabs/Rock_06.prefab";
         private const string PathRockR1Cluster       = "Assets/StylizedRocksPackFREE/Prefabs/Rocks/PF_RockPack_RockGroups_02_B.prefab";
         private const string PathRockR2Cliff         = "Assets/StylizedRocksPackFREE/Prefabs/Rocks/PF_RockPack_Cliff_07_A.prefab";
@@ -79,6 +107,8 @@ namespace Incremental.Editor
         private const string PathMaceT2Prefab        = "Assets/LowPolySkeleton/LowPolySkeleton_PropsPrefabs/LowPolySkeleton_Mace.prefab";
         private const string PathGreatswordPrefab    = "Assets/EmbersStorm-Magic Weapons & Shields Pack/Prefabs/Greatsword (Forest).prefab";
 
+        private const string PathPaidGroundMossAlbedo = "Assets/HIVEMIND/OniValley/URP/Art/Textures/Terrain_meshes/T_Ancienmoss_basecolor.PNG";
+        private const string PathPaidGroundMossNormal = "Assets/HIVEMIND/OniValley/URP/Art/Textures/Terrain_meshes/T_Ancienmoss_normal.PNG";
         private const string PathGrassAlbedo         = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Grass_ground_Base_Color.png";
         private const string PathGrassNormal         = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Grass_ground_Normal.png";
         private const string PathMossAlbedo          = "Assets/3D set of stylized nature - GHIBLI style/Art/Textures/Mossy_Base_Color.png";
@@ -171,6 +201,7 @@ namespace Incremental.Editor
             BuildJewelerBenchStation(mats);
             BuildMeatProcessor(mats, meatDropPrefab);
             BuildStorageChest(mats);
+            SettlementBuilder.BuildLivingCourtyard(mats);
 
             var player = BuildPlayer(mats, heroController, boarCarcassPrefab, meatDropPrefab, woodDropPrefab, stoneDropPrefab);
             BuildCharacterPreviewStudio(mats, heroController);
@@ -474,11 +505,16 @@ namespace Incremental.Editor
 
             string dirtPath = EnsureStylizedDirtTexture();
 
-            // 4 Stylized PBR Terrain Layers: Ghibli Grass, Ghibli Moss, Ghibli Rock, Painted Warm Camp Dirt
-            var grassLayer = SaveTerrainLayer("TL_Grass", PathGrassAlbedo, PathGrassNormal, new Vector2(14f, 14f));
-            var mossLayer  = SaveTerrainLayer("TL_Moss", PathMossAlbedo, PathMossNormal, new Vector2(18f, 18f));
+            // 4 Stylized PBR Terrain Layers: Prime-ratio non-repeating tiling eliminates grid artifacts on distant hills!
+            string activeMossAlbedo = AssetDatabase.LoadAssetAtPath<Texture2D>(PathPaidGroundMossAlbedo) != null
+                ? PathPaidGroundMossAlbedo : PathMossAlbedo;
+            string activeMossNormal = AssetDatabase.LoadAssetAtPath<Texture2D>(PathPaidGroundMossNormal) != null
+                ? PathPaidGroundMossNormal : PathMossNormal;
+
+            var grassLayer = SaveTerrainLayer("TL_Grass", PathGrassAlbedo, PathGrassNormal, new Vector2(11.5f, 11.5f));
+            var mossLayer  = SaveTerrainLayer("TL_Moss", activeMossAlbedo, activeMossNormal, new Vector2(17.3f, 17.3f));
             var rockLayer  = SaveTerrainLayer("TL_Rock", PathRockAlbedo, PathRockNormal, new Vector2(12f, 12f));
-            var dirtLayer  = SaveTerrainLayer("TL_CampDirt", dirtPath, PathRockNormal, new Vector2(10f, 10f));
+            var dirtLayer  = SaveTerrainLayer("TL_CampDirt", dirtPath, PathRockNormal, new Vector2(9f, 9f));
             td.terrainLayers = new[] { grassLayer, mossLayer, rockLayer, dirtLayer };
 
             // Higher-res splatmap (512x512) so the feathered camp dirt clearing looks crisp and organic!
@@ -496,13 +532,19 @@ namespace Incremental.Editor
                     float mossNoise = Mathf.PerlinNoise((wx + 900f) * 0.018f, (wz + 900f) * 0.018f);
                     float edgeNoise = (Mathf.PerlinNoise((wx + 400f) * 0.14f, (wz + 400f) * 0.14f) - 0.5f) * 4.5f;
 
-                    // Organic painted camp clearing right on the Terrain (zero flat cylinders!)
-                    float dirtFade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((dist + edgeNoise - 10.5f) / 6.2f));
-                    float wDirt = (1f - dirtFade) * 0.92f;
-                    // Subtle footpaths radiating from camp center toward Tent, Chest, Processor, WorkTable
+                    // Expanded 32m organic painted Frontier Settlement courtyard plaza with radiating dirt roads (N/S/E/W)!
+                    float dirtFade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((dist + edgeNoise - 21.5f) / 8.5f));
+                    float wDirt = (1f - dirtFade) * 0.88f;
+                    // Four wide welcoming dirt roads leading out N/S/E/W through the archway & open fence gaps!
+                    bool onMainRoad = (Mathf.Abs(wx) < 3.6f && Mathf.Abs(wz) < 34f) || (Mathf.Abs(wz) < 3.4f && Mathf.Abs(wx) < 34f);
+                    if (onMainRoad)
+                    {
+                        float roadFade = 1f - Mathf.Clamp01((dist - 24f) / 11f);
+                        wDirt = Mathf.Max(wDirt, 0.86f * roadFade);
+                    }
                     float pathNoise = Mathf.PerlinNoise((wx + 120f) * 0.045f, (wz + 120f) * 0.045f);
-                    if (dist < 22f && pathNoise > 0.62f)
-                        wDirt = Mathf.Max(wDirt, (pathNoise - 0.62f) * 1.4f * (1f - dist / 22f));
+                    if (dist < 33f && pathNoise > 0.58f)
+                        wDirt = Mathf.Max(wDirt, (pathNoise - 0.58f) * 1.4f * (1f - dist / 33f));
 
                     float wRock = (1f - wDirt) * Mathf.Clamp01((steep - 14f) / 18f);
                     float wMoss = (1f - wDirt - wRock) * Mathf.Clamp01((mossNoise - 0.42f) * 2.2f);
@@ -746,12 +788,33 @@ namespace Incremental.Editor
             UpgradeOpaqueNatureMaterial("Assets/PolyAnarchy/MeadowLands/Materials/treeStumpOld.mat",
                 "Assets/PolyAnarchy/MeadowLands/Textures/TEX_tree_stump_old.png", null);
 
-            return new[]
+            var list = new List<GameObject>(6);
+            bool hasPaidTrees = AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidTreeWildwood02) != null;
+            if (hasPaidTrees)
             {
-                BuildTreeVariantPrefab("StylizedTree_DeepForest", PathTreeT2DeepForest, new Vector3(0f, 0.55f, 0f), 0.40f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab),
-                BuildTreeVariantPrefab("StylizedTree_HandpaintedPine", PathTreeT7Handpainted, new Vector3(0f, -0.04f, 0f), 1.28f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab),
-                BuildTreeVariantPrefab("StylizedTree_MeadowOak", PathTreeT10MeadowOak, new Vector3(0f, 0.85f, 0f), 0.72f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab)
-            };
+                const string paidPrefDir = "Assets/PaidAssets/Prefabs";
+                Directory.CreateDirectory(paidPrefDir);
+                list.Add(BuildTreeVariantPrefab("StylizedTree_WildwoodOak",   PathPaidTreeWildwood02, new Vector3(0f, 0.05f, 0f), 0.46f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+                list.Add(BuildTreeVariantPrefab("StylizedTree_WildwoodBirch", PathPaidTreeWildwood13, new Vector3(0f, 0.04f, 0f), 1.35f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+                list.Add(BuildTreeVariantPrefab("StylizedTree_GlimvaleOak1",  PathPaidTreeGlimvale01, new Vector3(0f, -0.02f, 0f), 1.20f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+                list.Add(BuildTreeVariantPrefab("StylizedTree_GlimvaleOak2",  PathPaidTreeGlimvale05, new Vector3(0f, -0.02f, 0f), 1.38f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+                list.Add(BuildTreeVariantPrefab("StylizedTree_AlpineFir",     PathPaidTreeStylFir,    new Vector3(0f, 0.25f, 0f), 0.55f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+                list.Add(BuildTreeVariantPrefab("StylizedTree_HandpaintedPine", PathTreeT7Handpainted, new Vector3(0f, -0.04f, 0f), 1.28f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab));
+                // User-picked Wildwood Ancient Tree 09 (40.6m native -> 0.28f = 11.4m!) & mossy weathered deadwood logs!
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathWildTree09) != null)
+                    list.Add(BuildTreeVariantPrefab("StylizedTree_WildwoodGiant09", SettlementBuilder.PathWildTree09, new Vector3(0f, 0.14f, 0f), 0.28f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathWildDeadTrunk03) != null)
+                    list.Add(BuildTreeVariantPrefab("StylizedTree_DeadTrunk03", SettlementBuilder.PathWildDeadTrunk03, new Vector3(0f, 0.16f, 0f), 0.85f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathWildDeadTrunk04) != null)
+                    list.Add(BuildTreeVariantPrefab("StylizedTree_DeadTrunk04", SettlementBuilder.PathWildDeadTrunk04, new Vector3(0f, 0.12f, 0f), 0.62f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+            }
+            else
+            {
+                list.Add(BuildTreeVariantPrefab("StylizedTree_DeepForest", PathTreeT2DeepForest, new Vector3(0f, 0.55f, 0f), 0.40f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab));
+                list.Add(BuildTreeVariantPrefab("StylizedTree_HandpaintedPine", PathTreeT7Handpainted, new Vector3(0f, -0.04f, 0f), 1.28f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab));
+                list.Add(BuildTreeVariantPrefab("StylizedTree_MeadowOak", PathTreeT10MeadowOak, new Vector3(0f, 0.85f, 0f), 0.72f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab));
+            }
+            return list.ToArray();
         }
 
         private static GameObject BuildTreeVariantPrefab(
@@ -762,7 +825,8 @@ namespace Incremental.Editor
             Dictionary<string, Material> mats,
             GameObject pickupPrefab,
             GameObject woodDropPrefab,
-            GameObject stoneDropPrefab)
+            GameObject stoneDropPrefab,
+            string outDir = PrefabDir)
         {
             var root = new GameObject(prefabName);
             var col = root.AddComponent<CapsuleCollider>();
@@ -794,7 +858,7 @@ namespace Incremental.Editor
             var node = root.AddComponent<ResourceNode>();
             node.ConfigureRuntime(TargetKind.Tree, 80.0, 16f, visual, pickupPrefab);
             node.SetDropPrefabs(woodDropPrefab, stoneDropPrefab);
-            return SaveAsPrefab(root, $"{PrefabDir}/{prefabName}.prefab");
+            return SaveAsPrefab(root, $"{outDir}/{prefabName}.prefab");
         }
 
         private static GameObject[] BuildAllRockPrefabs(
@@ -811,13 +875,25 @@ namespace Incremental.Editor
                 "Assets/Fristy stylize Modular Assets 2/Rocks/3_Rocks/Maps/3_Rock_Difuse.psd",
                 "Assets/Fristy stylize Modular Assets 2/Rocks/3_Rocks/Maps/3_Rock_normals.png");
 
-            return new[]
+            var rocks = new List<GameObject>(8)
             {
                 BuildRockVariantPrefab("GraniteRock", PathRockPrefab, Vector3.zero, 1.65f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab),
                 BuildRockVariantPrefab("GraniteRock_Cluster", PathRockR1Cluster, new Vector3(0f, 0.08f, 0f), 0.44f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab),
-                BuildRockVariantPrefab("GraniteRock_Crag", PathRockR2Cliff, new Vector3(0f, 0.82f, 0f), 0.30f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab),
+                // Flip Cliff_07_A 180 X so its broad flat top (5.17m^2) sits solidly in the dirt instead of balancing on its narrow tip!
+                BuildRockVariantPrefab("GraniteRock_Crag", PathRockR2Cliff, new Vector3(0f, 0.82f, 0f), 0.30f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, PrefabDir, new Vector3(180f, 0f, 0f)),
                 BuildRockVariantPrefab("GraniteRock_MossBoulder", PathRockR4Boulder, new Vector3(0f, 0.24f, 0f), 0.34f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab)
             };
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidRockWildwood04) != null)
+            {
+                const string paidPrefDir = "Assets/PaidAssets/Prefabs";
+                Directory.CreateDirectory(paidPrefDir);
+                // Keep SM_Boulder_04 right-side-up (0 X) so its wide 4.05m^2 base sits solidly in the earth!
+                rocks.Add(BuildRockVariantPrefab("GraniteRock_Wildwood04", PathPaidRockWildwood04, new Vector3(0f, 0.48f, 0f), 0.90f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+                rocks.Add(BuildRockVariantPrefab("GraniteRock_Wildwood07", PathPaidRockWildwood07, new Vector3(0f, 0.62f, 0f), 0.62f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+                rocks.Add(BuildRockVariantPrefab("GraniteRock_MossyStyl1", PathPaidRockStyl1,      new Vector3(0f, 0.56f, 0f), 1.90f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+                rocks.Add(BuildRockVariantPrefab("GraniteRock_MossyStyl2", PathPaidRockStyl2,      new Vector3(0f, 0.52f, 0f), 1.35f, mats, pickupPrefab, woodDropPrefab, stoneDropPrefab, paidPrefDir));
+            }
+            return rocks.ToArray();
         }
 
         private static GameObject BuildRockVariantPrefab(
@@ -828,7 +904,9 @@ namespace Incremental.Editor
             Dictionary<string, Material> mats,
             GameObject pickupPrefab,
             GameObject woodDropPrefab,
-            GameObject stoneDropPrefab)
+            GameObject stoneDropPrefab,
+            string outDir = PrefabDir,
+            Vector3? localEuler = null)
         {
             var root = new GameObject(prefabName);
             var col = root.AddComponent<SphereCollider>();
@@ -844,7 +922,7 @@ namespace Incremental.Editor
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
                 inst.transform.SetParent(visual, false);
                 inst.transform.localPosition = localOffset;
-                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localRotation = localEuler.HasValue ? Quaternion.Euler(localEuler.Value) : Quaternion.identity;
                 inst.transform.localScale = Vector3.one * scale;
                 StripCollidersAndAnimators(inst, disableAnimator: true);
                 foreach (var mb in inst.GetComponentsInChildren<MonoBehaviour>(true))
@@ -859,7 +937,7 @@ namespace Incremental.Editor
             var node = root.AddComponent<ResourceNode>();
             node.ConfigureRuntime(TargetKind.Stone, 80.0, 18f, visual, pickupPrefab);
             node.SetDropPrefabs(woodDropPrefab, stoneDropPrefab);
-            return SaveAsPrefab(root, $"{PrefabDir}/{prefabName}.prefab");
+            return SaveAsPrefab(root, $"{outDir}/{prefabName}.prefab");
         }
 
         private static void UpgradeFoliageCutoutMaterial(string matPath, string texPath, string normPath, float cutoff)
@@ -1038,49 +1116,41 @@ namespace Incremental.Editor
             var root = new GameObject("StarterCampfire");
             root.transform.position = Vector3.zero;
 
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(PathFirepitPrefab);
-            if (asset != null)
+            var glimBonfire = AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathGlimBonfire);
+            if (glimBonfire != null)
             {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
-                inst.transform.SetParent(root.transform, false);
-                inst.transform.localPosition = new Vector3(0f, 0.05f, 0f);
-                inst.transform.localScale = Vector3.one * 0.95f;
-                StripCollidersAndAnimators(inst, disableAnimator: true);
+                SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimBonfire, "GlimvaleBonfire", Vector3.zero, 15f, 1.65f, addBoxCollider: false);
+            }
+            else
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(PathFirepitPrefab);
+                if (asset != null)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+                    inst.transform.SetParent(root.transform, false);
+                    inst.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+                    inst.transform.localScale = Vector3.one * 0.95f;
+                    StripCollidersAndAnimators(inst, disableAnimator: true);
+                }
             }
 
-            // Stylized particle fire & warm embers nestled right inside the Firepit stones beneath the pot!
-            var firePsGo = new GameObject("CampfireParticles");
-            firePsGo.transform.SetParent(root.transform, false);
-            firePsGo.transform.localPosition = new Vector3(-0.22f, 0.24f, 0.05f);
-            var ps = firePsGo.AddComponent<ParticleSystem>();
-            var main = ps.main;
-            main.loop = true;
-            main.playOnAwake = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.95f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.7f, 1.6f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.18f, 0.36f);
-            main.startColor = new ParticleSystem.MinMaxGradient(Palette.CampfireEmber, Palette.CampfireFlame);
-            main.maxParticles = 48;
-            var emission = ps.emission;
-            emission.rateOverTime = 24f;
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 16f;
-            shape.radius = 0.22f;
-            var sol = ps.sizeOverLifetime;
-            sol.enabled = true;
-            sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
-            var psRend = firePsGo.GetComponent<ParticleSystemRenderer>();
-            psRend.sharedMaterial = mats["CampfireFlame"];
+            // Layered roaring stylized fire VFX (outer flames + bright core + rising sparks + soft translucent smoke wisps!)
+            ParticleSystem firePs = SettlementBuilder.BuildRoaringFireVFX(
+                root.transform,
+                new Vector3(0f, 0.34f, 0f),
+                fireScale: 1.12f,
+                includeSmoke: true,
+                fallbackFlameMat: mats["CampfireFlame"]);
 
             var lightGo = new GameObject("CampfireLight");
             lightGo.transform.SetParent(root.transform, false);
-            lightGo.transform.localPosition = new Vector3(-0.18f, 1.35f, 0.05f);
+            // Position firelight right inside the blazing flames BELOW the spit-roasted boar (y=1.52) so the fire glows on the boar's underside!
+            lightGo.transform.localPosition = new Vector3(0f, 0.68f, 0f);
             var pt = lightGo.AddComponent<Light>();
             pt.type = LightType.Point;
             pt.color = Palette.CampfireEmber;
-            pt.intensity = 4.6f;
-            pt.range = 18f;
+            pt.intensity = 5.8f;
+            pt.range = 24f;
             pt.shadows = LightShadows.None;
 
             var fireClip = AssetDatabase.LoadAssetAtPath<AudioClip>(PathFireAmbClip);
@@ -1092,42 +1162,227 @@ namespace Incremental.Editor
                 fireSrc.playOnAwake = true;
                 fireSrc.spatialBlend = 1.0f;
                 fireSrc.minDistance = 2.5f;
-                fireSrc.maxDistance = 24f;
+                fireSrc.maxDistance = 26f;
                 fireSrc.volume = 0.55f;
             }
 
-            // Cozy decorative seating log beside the campfire (using Cozy Camp Big_Log_1!)
+            // Cozy decorative sitting log beside the campfire
             var logAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathWoodLogPrefab);
             if (logAsset != null)
             {
                 var seatLog = (GameObject)PrefabUtility.InstantiatePrefab(logAsset);
                 seatLog.name = "CampfireBenchLog";
                 seatLog.transform.SetParent(root.transform, false);
-                seatLog.transform.localPosition = new Vector3(-2.65f, 0.06f, -1.65f);
-                seatLog.transform.localRotation = Quaternion.Euler(0f, 34f, 0f);
-                seatLog.transform.localScale = Vector3.one * 0.68f;
+                seatLog.transform.localPosition = new Vector3(-2.95f, 0.06f, 1.65f);
+                seatLog.transform.localRotation = Quaternion.Euler(0f, -28f, 0f);
+                seatLog.transform.localScale = Vector3.one * 0.72f;
                 StripCollidersAndAnimators(seatLog, disableAnimator: true);
             }
 
             var spitRoot = new GameObject("RoastingSpitVisual");
             spitRoot.transform.SetParent(root.transform, false);
-            MakePart(spitRoot.transform, "PostL", PrimitiveType.Cylinder, new Vector3(-1.35f, 0.78f, 0f), new Vector3(0f, 0f, -8f), new Vector3(0.12f, 0.80f, 0.12f), mats["TreeBark"]);
-            MakePart(spitRoot.transform, "PostR", PrimitiveType.Cylinder, new Vector3(1.35f, 0.78f, 0f), new Vector3(0f, 0f, 8f), new Vector3(0.12f, 0.80f, 0.12f), mats["TreeBark"]);
-            MakePart(spitRoot.transform, "Crossbar", PrimitiveType.Cylinder, new Vector3(0f, 1.32f, 0f), new Vector3(0f, 0f, 90f), new Vector3(0.08f, 1.48f, 0.08f), mats["WorkTableWood"]);
-            MakePart(spitRoot.transform, "RoastBoar", PrimitiveType.Sphere, new Vector3(0f, 1.32f, 0f), Vector3.zero, new Vector3(0.88f, 0.46f, 0.50f), mats["MeatProp"]);
+            // Sturdy forked wooden spit posts + iron rotisserie rod + crank handle
+            MakePart(spitRoot.transform, "PostL", PrimitiveType.Cylinder, new Vector3(-1.55f, 0.84f, 0f), new Vector3(0f, 0f, -6f), new Vector3(0.13f, 0.88f, 0.13f), mats["TreeBark"]);
+            MakePart(spitRoot.transform, "PostR", PrimitiveType.Cylinder, new Vector3( 1.55f, 0.84f, 0f), new Vector3(0f, 0f,  6f), new Vector3(0.13f, 0.88f, 0.13f), mats["TreeBark"]);
+            MakePart(spitRoot.transform, "ForkL1", PrimitiveType.Cylinder, new Vector3(-1.52f, 1.58f,  0.11f), new Vector3( 28f, 0f, 0f), new Vector3(0.08f, 0.24f, 0.08f), mats["TreeBark"]);
+            MakePart(spitRoot.transform, "ForkL2", PrimitiveType.Cylinder, new Vector3(-1.52f, 1.58f, -0.11f), new Vector3(-28f, 0f, 0f), new Vector3(0.08f, 0.24f, 0.08f), mats["TreeBark"]);
+            MakePart(spitRoot.transform, "ForkR1", PrimitiveType.Cylinder, new Vector3( 1.52f, 1.58f,  0.11f), new Vector3( 28f, 0f, 0f), new Vector3(0.08f, 0.24f, 0.08f), mats["TreeBark"]);
+            MakePart(spitRoot.transform, "ForkR2", PrimitiveType.Cylinder, new Vector3( 1.52f, 1.58f, -0.11f), new Vector3(-28f, 0f, 0f), new Vector3(0.08f, 0.24f, 0.08f), mats["TreeBark"]);
+
+            var rotisserie = new GameObject("SpitRotisserie").transform;
+            rotisserie.SetParent(spitRoot.transform, false);
+            rotisserie.localPosition = new Vector3(0f, 1.52f, 0f);
+            MakePart(rotisserie, "IronSpitRod", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0f, 0f, 90f), new Vector3(0.055f, 1.78f, 0.055f), mats["GraniteDark"]);
+            MakePart(rotisserie, "SpitCrankArm", PrimitiveType.Cube, new Vector3(1.76f, 0.16f, 0f), Vector3.zero, new Vector3(0.05f, 0.34f, 0.05f), mats["GraniteDark"]);
+            MakePart(rotisserie, "SpitCrankGrip", PrimitiveType.Cylinder, new Vector3(1.88f, 0.31f, 0f), new Vector3(0f, 0f, 90f), new Vector3(0.065f, 0.14f, 0.065f), mats["WorkTableWood"]);
+
+            var boarAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathBoarPrefab);
+            if (boarAsset != null)
+            {
+                var roastBoar = (GameObject)PrefabUtility.InstantiatePrefab(boarAsset);
+                roastBoar.name = "SpitRoastBoar";
+                roastBoar.transform.SetParent(rotisserie, false);
+                // Skewer the real boar cleanly lengthwise through the center of its torso along the iron spit rod
+                roastBoar.transform.localPosition = new Vector3(-0.10f, -0.35f, 0f);
+                roastBoar.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                roastBoar.transform.localScale = Vector3.one * 0.64f;
+                StripCollidersAndAnimators(roastBoar, disableAnimator: true);
+
+                // Warm golden-brown roasted glaze material preserving the boar's real fur/skin texture
+                Material roastMat = null;
+                var firstSmr = roastBoar.GetComponentInChildren<Renderer>(true);
+                if (firstSmr != null && firstSmr.sharedMaterial != null)
+                {
+                    string roastMatPath = "Assets/Art/Materials/Mat_SpitRoastBoar.mat";
+                    roastMat = AssetDatabase.LoadAssetAtPath<Material>(roastMatPath);
+                    if (roastMat == null)
+                    {
+                        roastMat = new Material(firstSmr.sharedMaterial);
+                        AssetDatabase.CreateAsset(roastMat, roastMatPath);
+                    }
+                    else
+                    {
+                        roastMat.CopyPropertiesFromMaterial(firstSmr.sharedMaterial);
+                    }
+                    if (roastMat.HasProperty("_BaseColor"))
+                        roastMat.SetColor("_BaseColor", new Color(0.82f, 0.48f, 0.22f, 1f));
+                    if (roastMat.HasProperty("_Smoothness"))
+                        roastMat.SetFloat("_Smoothness", 0.36f);
+                    EditorUtility.SetDirty(roastMat);
+
+                    foreach (var r in roastBoar.GetComponentsInChildren<Renderer>(true))
+                    {
+                        var arr = r.sharedMaterials;
+                        for (int i = 0; i < arr.Length; i++) arr[i] = roastMat;
+                        r.sharedMaterials = arr;
+                    }
+                }
+
+                // Slightly open the jaw bone and wedge a bright glossy apple right inside the boar's mouth!
+                Transform jawBone = null;
+                foreach (var t in roastBoar.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name.Equals("Jaw", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        jawBone = t;
+                        break;
+                    }
+                }
+                if (jawBone != null)
+                    jawBone.localRotation *= Quaternion.Euler(16f, 0f, 0f);
+
+                // Place real SM_Apple (or crisp fallback red apple) cleanly in the boar's mouth!
+                var appleAsset = AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathDocksApple);
+                if (appleAsset != null)
+                {
+                    var apple = (GameObject)PrefabUtility.InstantiatePrefab(appleAsset);
+                    apple.name = "RoastBoarApple";
+                    apple.transform.SetParent(roastBoar.transform, false);
+                    apple.transform.localPosition = new Vector3(0.0f, 0.485f, 0.875f);
+                    apple.transform.localRotation = Quaternion.Euler(12f, 25f, -15f);
+                    apple.transform.localScale = Vector3.one * 1.48f;
+                    StripCollidersAndAnimators(apple, disableAnimator: true);
+                }
+                else
+                {
+                    var appleGo = MakePart(roastBoar.transform, "RoastBoarApple", PrimitiveType.Sphere,
+                        new Vector3(0.0f, 0.485f, 0.875f), Vector3.zero, Vector3.one * 0.17f, mats["GemRuby"]);
+                    MakePart(appleGo.transform, "AppleStem", PrimitiveType.Cylinder,
+                        new Vector3(0f, 0.55f, 0f), new Vector3(0f, 0f, 14f), new Vector3(0.12f, 0.25f, 0.12f), mats["TreeBark"]);
+                }
+            }
+            else
+            {
+                MakePart(rotisserie, "RoastBoarFallback", PrimitiveType.Sphere, Vector3.zero, Vector3.zero, new Vector3(0.92f, 0.48f, 0.52f), mats["MeatProp"]);
+            }
             spitRoot.SetActive(false);
 
             var sanctuary = root.AddComponent<CampfireSanctuary>();
             sanctuary.fireLight = pt;
-            sanctuary.emberParticles = ps;
+            sanctuary.emberParticles = firePs;
             sanctuary.roastingSpitVisual = spitRoot;
+            sanctuary.roastingSpitRotisserie = rotisserie;
         }
 
         private static void BuildTent(Dictionary<string, Material> mats)
         {
             var root = new GameObject("StarterTent");
+            var glimInnAsset = AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathGlimInn);
+            if (glimInnAsset != null)
+            {
+                // Rotate SM_Mill +90 Y so its REAL built-in wooden staircase & doorway face directly SOUTH!
+                // Place innPivotPos.x = 0.0f so the tall gabled hall & front stairs sit DEAD-CENTER on X = 0!
+                root.transform.position = new Vector3(0f, 0f, 16.5f);
+                root.transform.rotation = Quaternion.identity;
+
+                Vector3 innPivotPos = new Vector3(0.0f, 0f, 17.2f);
+                var innBody = SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimInn, "GlimvaleFrontierInn", innPivotPos, 90f, 1.05f, addBoxCollider: true);
+
+                Vector3 frontDoorPos = new Vector3(0f, 0f, 10.6f);
+                if (innBody != null)
+                {
+                    // Raycast directly from South (+Z ray) onto the REAL front timber wall centered above the doorway (x = 0)
+                    float wallZ = 11.4f;
+                    if (SettlementBuilder.RaycastBuildingSurface(innBody, new Vector3(0f, 4.3f, 2f), Vector3.forward, out Vector3 wallHit))
+                        wallZ = wallHit.z;
+
+                    // Hearthvale Mounted Wild Boar Trophy Head DEAD-CENTER above the built-in doorway!
+                    var boarBust = SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathHearthBoarBust, "InnBoarTrophy",
+                        new Vector3(0f, 3.85f, wallZ - 0.04f), 90f, 1.12f);
+                    if (boarBust != null)
+                    {
+                        var bb = SettlementBuilder.GetWorldRendererBounds(boarBust, out bool hasBb);
+                        if (hasBb) boarBust.transform.position += new Vector3(0f, 0f, wallZ - bb.max.z + 0.06f);
+                    }
+
+                    // Glimvale Wall Sconce Lanterns mounted flush on the front wall symmetrically flanking the doorway!
+                    foreach (float lx in new[] { -1.85f, 1.85f })
+                    {
+                        if (SettlementBuilder.RaycastBuildingSurface(innBody, new Vector3(lx, 2.75f, 2f), Vector3.forward, out Vector3 sHit))
+                        {
+                            var sconce = SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimWallSconce,
+                                lx < 0 ? "InnWallSconceL" : "InnWallSconceR",
+                                new Vector3(lx, 2.35f, sHit.z - 0.16f), 180f, 1.05f);
+                            if (sconce != null)
+                            {
+                                var sb = SettlementBuilder.GetWorldRendererBounds(sconce, out bool hasSb);
+                                if (hasSb) sconce.transform.position += new Vector3(0f, 0f, sHit.z - sb.max.z + 0.03f);
+                            }
+                        }
+                    }
+
+                    // Hanging Medieval Tavern Sign mounted flush to the right front corner timber post!
+                    if (SettlementBuilder.RaycastBuildingSurface(innBody, new Vector3(2.45f, 3.15f, 2f), Vector3.forward, out Vector3 signHit))
+                    {
+                        var sign = SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathDocksTavernSign, "InnTavernSign",
+                            new Vector3(2.45f, 2.30f, signHit.z - 0.65f), 180f, 0.95f);
+                        if (sign != null)
+                        {
+                            var sgb = SettlementBuilder.GetWorldRendererBounds(sign, out bool hasSgb);
+                            if (hasSgb) sign.transform.position += new Vector3(0f, 0f, signHit.z - sgb.max.z + 0.05f);
+                        }
+                    }
+
+                    // Grounded Mailbox neatly beside the bottom right of the front stairs
+                    Bounds innBounds = SettlementBuilder.GetWorldRendererBounds(innBody, out bool hasInnB);
+                    float frontStepZ = hasInnB ? innBounds.min.z - 0.55f : wallZ - 1.5f;
+                    frontDoorPos = new Vector3(0f, 0f, frontStepZ - 0.35f);
+                    SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimMailBox, "InnMailbox",
+                        new Vector3(-2.85f, 0f, frontStepZ - 0.10f), 95f, 1.10f, addBoxCollider: true);
+
+                    // Warm welcoming porch light above the front steps
+                    var porchLightGo = new GameObject("InnPorchLight");
+                    porchLightGo.transform.SetParent(root.transform, false);
+                    porchLightGo.transform.position = new Vector3(0f, 3.6f, frontStepZ - 0.5f);
+                    var pl = porchLightGo.AddComponent<Light>();
+                    pl.type = LightType.Point;
+                    pl.color = new Color(1.0f, 0.80f, 0.46f);
+                    pl.intensity = 3.4f;
+                    pl.range = 15f;
+                    pl.shadows = LightShadows.None;
+                }
+
+                // Put interactable anchor right at the bottom of the built-in front stairs so [E] triggers effortlessly!
+                var porchAnchor = new GameObject("InnPorchInteractAnchor").transform;
+                porchAnchor.SetParent(root.transform, false);
+                porchAnchor.position = frontDoorPos;
+
+                // Clear floating world-space signpost right over the Inn entrance
+                WorldStationIndicator.Attach(
+                    porchAnchor,
+                    new Vector3(0f, 4.9f, 0.4f),
+                    "FRONTIER INN",
+                    "[E] Settlement Upgrades",
+                    new Color(0.98f, 0.80f, 0.28f));
+
+                var tentComp = root.AddComponent<CampTent>();
+                tentComp.promptLabel = "[E] Frontier Inn — Settlement Upgrades";
+                tentComp.interactAnchor = porchAnchor;
+                return;
+            }
+
+            // Graceful fallback for public GitHub clones without Assets/HIVEMIND
             root.transform.position = new Vector3(-5.8f, 0f, 4.0f);
-            // Tent_03 upright doorway faces +Z -> point +Z directly toward Starter Campfire (0, 0, 0)!
             Vector3 toCampfire = (Vector3.zero - root.transform.position);
             toCampfire.y = 0f;
             root.transform.rotation = Quaternion.LookRotation(toCampfire.normalized, Vector3.up);
@@ -1141,7 +1396,6 @@ namespace Incremental.Editor
             {
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
                 inst.transform.SetParent(root.transform, false);
-                // Tent_03 was authored Z-up in Blender: rotate -90 X to stand upright with awning doorway facing +Z!
                 inst.transform.localPosition = new Vector3(0f, 0.05f, 0f);
                 inst.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
                 inst.transform.localScale = Vector3.one * 1.45f;
@@ -1153,22 +1407,8 @@ namespace Incremental.Editor
                 MakePart(root.transform, "FallbackTent", PrimitiveType.Cube, new Vector3(0f, 1.0f, 0f), Vector3.zero, new Vector3(2.4f, 2.0f, 3.2f), mats["TentTrim"]);
             }
 
-            // Classic medieval camp barrels stacked beside the upright tent
-            var barrelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathBarrelsPrefab);
-            if (barrelAsset != null)
-            {
-                var bInst = (GameObject)PrefabUtility.InstantiatePrefab(barrelAsset);
-                bInst.name = "CampBarrels";
-                bInst.transform.SetParent(root.transform, false);
-                bInst.transform.localPosition = new Vector3(-2.65f, 0f, 0.95f);
-                bInst.transform.localScale = Vector3.one * 0.92f;
-                StripCollidersAndAnimators(bInst, disableAnimator: true);
-                UpgradeNonUrpMaterials(bInst);
-            }
-
-            root.AddComponent<CampTent>();
-
-            // Royal blue & gold Elwynn Outpost banner beside the Starter Tent entrance!
+            var tentFallback = root.AddComponent<CampTent>();
+            tentFallback.promptLabel = "[E] Camp Tent — Camp Upgrades";
             BuildOutpostBanner(root.transform, new Vector3(2.55f, 0f, 1.35f), mats);
         }
 
@@ -1203,7 +1443,6 @@ namespace Incremental.Editor
                 foreach (var r in flag.GetComponentsInChildren<Renderer>(true))
                     r.sharedMaterial = mats["StormwindBlue"];
 
-                // Gilded crest ornament centered on the draped war banner
                 MakePart(banner, "BannerGoldCrest", PrimitiveType.Sphere, new Vector3(0f, 2.05f, 0.28f), Vector3.zero, new Vector3(0.36f, 0.44f, 0.08f), mats["StormwindGold"]);
                 MakePart(banner, "BannerTopFinial", PrimitiveType.Sphere, new Vector3(0f, 3.82f, 0f), Vector3.zero, new Vector3(0.24f, 0.24f, 0.24f), mats["StormwindGold"]);
             }
@@ -1217,39 +1456,74 @@ namespace Incremental.Editor
         private static void BuildWorkTableAndProps(Dictionary<string, Material> mats)
         {
             var root = new GameObject("WorkTableStation");
-            root.transform.position = new Vector3(5.8f, 0f, 3.8f);
-            root.transform.rotation = Quaternion.Euler(0f, -130f, 0f);
+            root.transform.position = new Vector3(-10.6f, 0f, 6.8f);
+            root.transform.rotation = Quaternion.Euler(0f, 128f, 0f);
 
             var marker = new GameObject("BuildSiteMarker");
             marker.transform.SetParent(root.transform, false);
-            MakePart(marker.transform, "StakeFL", PrimitiveType.Cylinder, new Vector3(-1.0f, 0.25f, 0.6f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
-            MakePart(marker.transform, "StakeFR", PrimitiveType.Cylinder, new Vector3(1.0f, 0.25f, 0.6f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
-            MakePart(marker.transform, "StakeBL", PrimitiveType.Cylinder, new Vector3(-1.0f, 0.25f, -0.6f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
-            MakePart(marker.transform, "StakeBR", PrimitiveType.Cylinder, new Vector3(1.0f, 0.25f, -0.6f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+            MakePart(marker.transform, "StakeFL", PrimitiveType.Cylinder, new Vector3(-1.2f, 0.25f, 0.7f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+            MakePart(marker.transform, "StakeFR", PrimitiveType.Cylinder, new Vector3(1.2f, 0.25f, 0.7f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+            MakePart(marker.transform, "StakeBL", PrimitiveType.Cylinder, new Vector3(-1.2f, 0.25f, -0.7f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
+            MakePart(marker.transform, "StakeBR", PrimitiveType.Cylinder, new Vector3(1.2f, 0.25f, -0.7f), Vector3.zero, new Vector3(0.09f, 0.28f, 0.09f), mats["TreeBark"]);
 
             var table = new GameObject("WorkTableVisual");
             table.transform.SetParent(root.transform, false);
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(PathWorkBenchPrefab);
-            if (asset != null)
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathGlimMarketStall) != null)
             {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
-                inst.transform.SetParent(table.transform, false);
-                inst.transform.localPosition = Vector3.zero;
-                // 3DForge medieval wooden workbench (no electric lamp!): rotate 90 Y so broad 1.91m edge faces campfire
-                inst.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                inst.transform.localScale = Vector3.one * 1.18f;
-                StripCollidersAndAnimators(inst, disableAnimator: true);
-                UpgradeNonUrpMaterials(inst);
+                // Intentional Carpenter & Outfitter Workbench: striped canopy + clean timber workbench out front
+                // topped ONLY with lumber planks, carpenter's axe, and crafting hammer (ZERO books or indoor bookshelves!)
+                SettlementBuilder.PlaceGrounded(table.transform, SettlementBuilder.PathGlimMarketStall, "WorkStallCanopy", root.transform.position - root.transform.forward * 0.45f, 128f, 1.05f);
+                Vector3 benchCenter = root.transform.position + root.transform.forward * 0.72f;
+                var benchGo = SettlementBuilder.PlaceGrounded(table.transform, SettlementBuilder.PathGlimTableA, "CarpenterBench", benchCenter, 38f, 0.88f);
+                float benchTopY = 0.83f;
+                if (benchGo != null)
+                {
+                    var bb = SettlementBuilder.GetWorldRendererBounds(benchGo, out bool ok);
+                    if (ok) benchTopY = bb.max.y;
+                }
+                SettlementBuilder.PlaceGrounded(table.transform, SettlementBuilder.PathGlimPlanks, "WorkbenchPlanks",
+                    benchCenter + root.transform.right * -0.45f + Vector3.up * benchTopY, 38f, 1.0f);
+                SettlementBuilder.PlaceGrounded(table.transform, SettlementBuilder.PathGlimHammer, "WorkbenchHammer",
+                    benchCenter + root.transform.right * 0.38f + Vector3.up * benchTopY, 0f, 0.85f, customEuler: new Vector3(90f, 55f, 0f));
+                SettlementBuilder.PlaceGrounded(table.transform, SettlementBuilder.PathGlimAxe, "WorkbenchAxe",
+                    benchCenter + root.transform.right * 0.05f + root.transform.forward * 0.12f + Vector3.up * benchTopY, 0f, 0.85f, customEuler: new Vector3(90f, -20f, 0f));
+                // Grounded supply sack & water bucket neatly beside the canopy leg
+                SettlementBuilder.PlaceGrounded(table.transform, SettlementBuilder.PathGlimBucket, "WorkBucket",
+                    root.transform.position + root.transform.right * 1.55f + root.transform.forward * 0.55f, 0f, 1.05f);
+                SettlementBuilder.PlaceGrounded(table.transform, SettlementBuilder.PathHfFoodPack, "WorkSupplySacks",
+                    root.transform.position - root.transform.right * 1.85f - root.transform.forward * 0.25f, 145f, 0.72f);
+            }
+            else
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(PathWorkBenchPrefab);
+                if (asset != null)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+                    inst.transform.SetParent(table.transform, false);
+                    inst.transform.localPosition = Vector3.zero;
+                    inst.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                    inst.transform.localScale = Vector3.one * 1.18f;
+                    StripCollidersAndAnimators(inst, disableAnimator: true);
+                    UpgradeNonUrpMaterials(inst);
+                }
             }
             var tCol = table.AddComponent<BoxCollider>();
-            tCol.center = new Vector3(0f, 0.65f, 0f);
-            tCol.size = new Vector3(2.3f, 1.3f, 1.2f);
+            tCol.center = new Vector3(0f, 1.05f, 0f);
+            tCol.size = new Vector3(3.4f, 2.1f, 2.2f);
             table.SetActive(false);
 
-            // Golden Boar Shrine: Carved medieval stone altar topped with a gleaming gilded 3D Boar statue!
+            WorldStationIndicator.Attach(
+                root.transform,
+                new Vector3(0f, 3.25f, 0f),
+                "WORK TABLE",
+                "[E] Craft Tools & Packs",
+                new Color(0.92f, 0.68f, 0.30f),
+                builtGate: table);
+
+            // Golden Boar Shrine: Carved medieval stone altar topped with a gleaming gilded 3D Boar statue & Glimvale crystals!
             var shrineProp = new GameObject("GoldenBoarShrine");
-            shrineProp.transform.position = new Vector3(0.5f, 0f, 10.5f);
-            shrineProp.transform.rotation = Quaternion.Euler(0f, 180f, 0f); // Golden boar statue faces proudly toward camp!
+            shrineProp.transform.position = new Vector3(16.8f, 0f, 10.5f);
+            shrineProp.transform.rotation = Quaternion.Euler(0f, -128f, 0f);
 
             var altarAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathShrineAltarPrefab);
             if (altarAsset != null)
@@ -1259,7 +1533,6 @@ namespace Incremental.Editor
                 altar.transform.SetParent(shrineProp.transform, false);
                 altar.transform.localPosition = Vector3.zero;
                 altar.transform.localRotation = Quaternion.identity;
-                // Altar native prefab scale is 100 -> multiply by 1.35 so it becomes a grand 2.0m x 0.68m x 2.0m stone plinth!
                 altar.transform.localScale *= 1.35f;
                 StripCollidersAndAnimators(altar, disableAnimator: true);
                 UpgradeNonUrpMaterials(altar);
@@ -1269,7 +1542,6 @@ namespace Incremental.Editor
                 MakePart(shrineProp.transform, "AltarFallback", PrimitiveType.Cube, new Vector3(0f, 0.4f, 0f), Vector3.zero, new Vector3(2.0f, 0.8f, 1.8f), mats["GraniteDark"]);
             }
 
-            // Second gilded plinth step & gleaming Golden Boar statue perched atop the stone altar!
             MakePart(shrineProp.transform, "GildedPlinth", PrimitiveType.Cube, new Vector3(0f, 0.74f, 0f), Vector3.zero, new Vector3(1.45f, 0.14f, 1.45f), mats["StormwindGold"]);
             var boarAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathBoarPrefab);
             if (boarAsset != null)
@@ -1279,51 +1551,56 @@ namespace Incremental.Editor
                 goldenStatue.transform.SetParent(shrineProp.transform, false);
                 goldenStatue.transform.localPosition = new Vector3(0f, 0.82f, 0f);
                 goldenStatue.transform.localRotation = Quaternion.identity;
-                goldenStatue.transform.localScale = Vector3.one * 1.15f;
+                goldenStatue.transform.localScale = Vector3.one * 1.18f;
                 StripCollidersAndAnimators(goldenStatue, disableAnimator: true);
                 foreach (var r in goldenStatue.GetComponentsInChildren<Renderer>(true))
                     r.sharedMaterial = mats["GoldenBoar"];
             }
+            SettlementBuilder.PlaceGrounded(shrineProp.transform, SettlementBuilder.PathGlimCrystalA, "ShrineCrystalL", shrineProp.transform.position + shrineProp.transform.right * -1.15f, 15f, 2.2f);
+            SettlementBuilder.PlaceGrounded(shrineProp.transform, SettlementBuilder.PathGlimCrystalC, "ShrineCrystalR", shrineProp.transform.position + shrineProp.transform.right *  1.15f, 55f, 2.0f);
+
             var shrineLightGo = new GameObject("GoldenShrineGlow");
             shrineLightGo.transform.SetParent(shrineProp.transform, false);
             shrineLightGo.transform.localPosition = new Vector3(0f, 2.35f, 0.35f);
             var sl = shrineLightGo.AddComponent<Light>();
             sl.type = LightType.Point;
             sl.color = Palette.GoldenBoar;
-            sl.intensity = 4.2f;
-            sl.range = 10f;
+            sl.intensity = 4.5f;
+            sl.range = 12f;
             sl.shadows = LightShadows.None;
 
             var shrineCol = shrineProp.AddComponent<BoxCollider>();
             shrineCol.center = new Vector3(0f, 1.1f, 0f);
-            shrineCol.size = new Vector3(2.1f, 2.2f, 2.1f);
+            shrineCol.size = new Vector3(2.2f, 2.2f, 2.2f);
             shrineProp.SetActive(false);
 
-            // Real medieval wooden supply crates & barrels cluster on the left side of the Starter Tent (ZERO plain brown cubes!)
+            // Supply Crates & Provision Barrels unlocked via Camp Supply Crates upgrade
             var cratesProp = new GameObject("CampSupplyCrates");
-            cratesProp.transform.position = new Vector3(-8.6f, 0f, 1.2f);
-            var crateAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathSupplyCratesPrefab);
-            if (crateAsset != null)
+            cratesProp.transform.position = new Vector3(-7.5f, 0f, 13.5f);
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathGlimBox2) != null)
             {
-                var c1 = (GameObject)PrefabUtility.InstantiatePrefab(crateAsset);
-                c1.transform.SetParent(cratesProp.transform, false);
-                c1.transform.localPosition = Vector3.zero;
-                c1.transform.localRotation = Quaternion.Euler(0f, 22f, 0f);
-                c1.transform.localScale = Vector3.one * 1.25f;
-                StripCollidersAndAnimators(c1, disableAnimator: true);
-                UpgradeNonUrpMaterials(c1);
-
-                var c2 = (GameObject)PrefabUtility.InstantiatePrefab(crateAsset);
-                c2.transform.SetParent(cratesProp.transform, false);
-                c2.transform.localPosition = new Vector3(0.95f, 0f, -0.45f);
-                c2.transform.localRotation = Quaternion.Euler(0f, -48f, 0f);
-                c2.transform.localScale = Vector3.one * 1.05f;
-                StripCollidersAndAnimators(c2, disableAnimator: true);
-                UpgradeNonUrpMaterials(c2);
+                SettlementBuilder.PlaceGrounded(cratesProp.transform, SettlementBuilder.PathGlimBox2,  "SupplyBoxA",   cratesProp.transform.position, 18f, 1.20f);
+                SettlementBuilder.PlaceGrounded(cratesProp.transform, SettlementBuilder.PathGlimBox2,  "SupplyBoxB",   cratesProp.transform.position + new Vector3(0.95f, 0f, -0.35f), -32f, 1.08f);
+                SettlementBuilder.PlaceGrounded(cratesProp.transform, SettlementBuilder.PathGlimBarrel,"SupplyBarrel", cratesProp.transform.position + new Vector3(-0.90f, 0f, -0.35f), 10f, 1.02f);
+                SettlementBuilder.PlaceGrounded(cratesProp.transform, SettlementBuilder.PathHfFoodPack,"SupplyBags",   cratesProp.transform.position + new Vector3(0.10f, 0f, 0.90f), 45f, 0.72f);
+            }
+            else
+            {
+                var crateAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathSupplyCratesPrefab);
+                if (crateAsset != null)
+                {
+                    var c1 = (GameObject)PrefabUtility.InstantiatePrefab(crateAsset);
+                    c1.transform.SetParent(cratesProp.transform, false);
+                    c1.transform.localPosition = Vector3.zero;
+                    c1.transform.localRotation = Quaternion.Euler(0f, 22f, 0f);
+                    c1.transform.localScale = Vector3.one * 1.25f;
+                    StripCollidersAndAnimators(c1, disableAnimator: true);
+                    UpgradeNonUrpMaterials(c1);
+                }
             }
             var cratesCol = cratesProp.AddComponent<BoxCollider>();
-            cratesCol.center = new Vector3(0.35f, 0.75f, -0.15f);
-            cratesCol.size = new Vector3(2.2f, 1.5f, 1.6f);
+            cratesCol.center = new Vector3(0.05f, 0.75f, 0.1f);
+            cratesCol.size = new Vector3(2.5f, 1.5f, 1.9f);
             cratesProp.SetActive(false);
 
             var wt = root.AddComponent<CampWorkTable>();
@@ -1336,7 +1613,7 @@ namespace Incremental.Editor
         private static void BuildWeaponSmithyStation(Dictionary<string, Material> mats)
         {
             var root = new GameObject("WeaponSmithyStation");
-            root.transform.position = new Vector3(6.8f, 0f, 0.5f);
+            root.transform.position = new Vector3(-12.2f, 0f, 0.2f);
             Vector3 toFire = (Vector3.zero - root.transform.position);
             toFire.y = 0f;
             root.transform.rotation = Quaternion.LookRotation(toFire.normalized, Vector3.up);
@@ -1351,13 +1628,19 @@ namespace Incremental.Editor
             var visual = new GameObject("WeaponSmithyVisual");
             visual.transform.SetParent(root.transform, false);
 
+            // Hearthvale tall medieval Armory Rack + Weapon Rack + Grindstone + real Sword & Shield props!
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathHearthRackA) != null)
+            {
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathHearthRackA, "HearthvaleArmoryRack",
+                    root.transform.position - root.transform.forward * 0.65f, root.transform.eulerAngles.y, 0.90f);
+            }
+
             var rackAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathWeaponRackPrefab);
             if (rackAsset != null)
             {
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(rackAsset);
                 inst.transform.SetParent(visual.transform, false);
-                inst.transform.localPosition = new Vector3(0f, -0.55f, -0.15f);
-                // Weapon rack broad face is along Z in prefab -> rotate 90 Y so broad display faces +Z toward campfire!
+                inst.transform.localPosition = new Vector3(0f, -0.55f, 0.12f);
                 inst.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
                 inst.transform.localScale = Vector3.one * 0.92f;
                 StripCollidersAndAnimators(inst, disableAnimator: true);
@@ -1368,19 +1651,42 @@ namespace Incremental.Editor
                 MakePart(visual.transform, "FallbackRack", PrimitiveType.Cube, new Vector3(0f, 1.0f, 0f), Vector3.zero, new Vector3(1.8f, 2.0f, 0.6f), mats["WorkTableWood"]);
             }
 
-            // Sturdy freestanding timber A-frame posts supporting the medieval weapon rack + sharpening wheel
-            MakePart(visual.transform, "RackPostL", PrimitiveType.Cylinder, new Vector3(-0.88f, 1.02f, -0.15f), Vector3.zero, new Vector3(0.14f, 1.02f, 0.14f), mats["TreeBark"]);
-            MakePart(visual.transform, "RackPostR", PrimitiveType.Cylinder, new Vector3(0.88f, 1.02f, -0.15f), Vector3.zero, new Vector3(0.14f, 1.02f, 0.14f), mats["TreeBark"]);
-            MakePart(visual.transform, "RackFootL", PrimitiveType.Cube, new Vector3(-0.88f, 0.08f, -0.15f), Vector3.zero, new Vector3(0.24f, 0.16f, 0.85f), mats["TreeBark"]);
-            MakePart(visual.transform, "RackFootR", PrimitiveType.Cube, new Vector3(0.88f, 0.08f, -0.15f), Vector3.zero, new Vector3(0.24f, 0.16f, 0.85f), mats["TreeBark"]);
-            MakePart(visual.transform, "RackTopBeam", PrimitiveType.Cube, new Vector3(0f, 2.04f, -0.15f), Vector3.zero, new Vector3(2.05f, 0.16f, 0.22f), mats["WorkTableWood"]);
-            MakePart(visual.transform, "WeaponsmithBench", PrimitiveType.Cube, new Vector3(0f, 0.36f, 0.42f), Vector3.zero, new Vector3(1.65f, 0.72f, 0.56f), mats["WorkTableWood"]);
-            MakePart(visual.transform, "GrindstoneWheel", PrimitiveType.Cylinder, new Vector3(-1.12f, 0.50f, 0.28f), new Vector3(0f, 0f, 90f), new Vector3(0.56f, 0.14f, 0.56f), mats["Granite"]);
+            // Real hand-painted Glimvale wooden weaponsmith bench (replaces basic brown cube!) + grindstone wheel + sword & shield
+            float smithBenchTopY = 0.72f;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathGlimTableA) != null)
+            {
+                var sbGo = SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimTableA, "WeaponsmithGlimvaleBench",
+                    root.transform.TransformPoint(new Vector3(0f, 0f, 0.72f)), root.transform.eulerAngles.y + 90f, 0.76f);
+                if (sbGo != null)
+                {
+                    var sbb = SettlementBuilder.GetWorldRendererBounds(sbGo, out bool ok);
+                    if (ok) smithBenchTopY = sbb.max.y;
+                }
+            }
+            else
+            {
+                MakePart(visual.transform, "WeaponsmithBench", PrimitiveType.Cube, new Vector3(0f, 0.36f, 0.62f), Vector3.zero, new Vector3(1.75f, 0.72f, 0.62f), mats["WorkTableWood"]);
+            }
+            MakePart(visual.transform, "GrindstoneWheel", PrimitiveType.Cylinder, new Vector3(-1.38f, 0.50f, 0.45f), new Vector3(0f, 0f, 90f), new Vector3(0.56f, 0.14f, 0.56f), mats["Granite"]);
+
+            // Sword lying cleanly flat on the weaponsmith bench + shield propped beside the rack!
+            SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimSword, "SmithyBenchSword",
+                root.transform.TransformPoint(new Vector3(0.05f, smithBenchTopY, 0.72f)), 0f, 0.95f, customEuler: new Vector3(90f, root.transform.eulerAngles.y + 82f, 0f));
+            SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimShield, "SmithyDisplayShield",
+                root.transform.TransformPoint(new Vector3(1.38f, 0f, 0.25f)), root.transform.eulerAngles.y - 75f, 1.15f);
 
             var col = visual.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 1.1f, 0.1f);
-            col.size = new Vector3(2.4f, 2.2f, 1.4f);
+            col.center = new Vector3(0f, 1.25f, 0.0f);
+            col.size = new Vector3(3.1f, 2.5f, 1.8f);
             visual.SetActive(false);
+
+            WorldStationIndicator.Attach(
+                root.transform,
+                new Vector3(0f, 3.25f, 0f),
+                "WEAPON SMITHY",
+                "[E] Craft Weapons",
+                new Color(0.88f, 0.34f, 0.28f),
+                builtGate: visual);
 
             var station = root.AddComponent<CampCraftingStation>();
             station.stationKind = CraftingStationKind.WeaponSmithy;
@@ -1394,7 +1700,7 @@ namespace Incremental.Editor
         private static void BuildArmorForgeStation(Dictionary<string, Material> mats)
         {
             var root = new GameObject("ArmorForgeStation");
-            root.transform.position = new Vector3(-6.4f, 0f, -2.8f);
+            root.transform.position = new Vector3(-11.2f, 0f, -6.8f);
             root.transform.rotation = Quaternion.Euler(0f, 58f, 0f);
 
             var marker = new GameObject("BuildSiteMarker");
@@ -1407,38 +1713,60 @@ namespace Incremental.Editor
             var visual = new GameObject("ArmorForgeVisual");
             visual.transform.SetParent(root.transform, false);
 
-            var anvilAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathAnvilForgePrefab);
-            if (anvilAsset != null)
+            // Real Sculpted Stone Blacksmith Furnace (SM_Forge) with live crackling fire + Heavy Iron Anvil + Quench Bucket + Crucible!
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathHfForge) != null)
             {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(anvilAsset);
-                inst.transform.SetParent(visual.transform, false);
-                inst.transform.localPosition = new Vector3(-0.35f, 0.02f, 0.1f);
-                inst.transform.localScale = Vector3.one * 1.15f;
-                StripCollidersAndAnimators(inst, disableAnimator: true);
-                UpgradeNonUrpMaterials(inst);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathHfForge, "StoneBlacksmithForge",
+                    root.transform.position + root.transform.right * 0.95f - root.transform.forward * 0.15f, root.transform.eulerAngles.y - 12f, 1.18f);
+                MakePart(visual.transform, "AnvilStump", PrimitiveType.Cylinder, new Vector3(-0.75f, 0.34f, 0.25f), Vector3.zero, new Vector3(0.72f, 0.34f, 0.72f), mats["TreeBark"]);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathDocksAnvil, "BlacksmithIronAnvil",
+                    root.transform.TransformPoint(new Vector3(-0.75f, 0.66f, 0.25f)), root.transform.eulerAngles.y + 15f, 1.35f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimBucket, "QuenchBucket",
+                    root.transform.TransformPoint(new Vector3(-1.55f, 0f, 0.45f)), 20f, 1.25f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathHfMetalPot, "SmeltingCrucible",
+                    root.transform.TransformPoint(new Vector3(0.15f, 0f, 0.65f)), -25f, 1.15f);
+                MakePart(visual.transform, "ForgeCoals", PrimitiveType.Cube, new Vector3(0.95f, 0.96f, -0.05f), Vector3.zero, new Vector3(0.68f, 0.14f, 0.62f), mats["CampfireEmber"]);
+                // Live roaring forge flames right inside the stone arch!
+                SettlementBuilder.BuildRoaringFireVFX(visual.transform, new Vector3(0.95f, 1.06f, 0.02f), fireScale: 0.58f, includeSmoke: false, fallbackFlameMat: mats["CampfireFlame"]);
             }
             else
             {
-                MakePart(visual.transform, "FallbackAnvil", PrimitiveType.Cube, new Vector3(-0.35f, 0.6f, 0f), Vector3.zero, new Vector3(1.1f, 0.9f, 0.65f), mats["GraniteDark"]);
+                var anvilAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathAnvilForgePrefab);
+                if (anvilAsset != null)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(anvilAsset);
+                    inst.transform.SetParent(visual.transform, false);
+                    inst.transform.localPosition = new Vector3(-0.35f, 0.02f, 0.1f);
+                    inst.transform.localScale = Vector3.one * 1.15f;
+                    StripCollidersAndAnimators(inst, disableAnimator: true);
+                    UpgradeNonUrpMaterials(inst);
+                }
+                MakePart(visual.transform, "ForgeBase", PrimitiveType.Cube, new Vector3(1.05f, 0.55f, -0.15f), Vector3.zero, new Vector3(1.25f, 1.1f, 1.1f), mats["GraniteDark"]);
+                MakePart(visual.transform, "ForgeCoals", PrimitiveType.Cube, new Vector3(1.05f, 1.12f, -0.15f), Vector3.zero, new Vector3(0.88f, 0.16f, 0.78f), mats["CampfireEmber"]);
             }
 
-            // Glowing stone forge brazier beside the anvil
-            MakePart(visual.transform, "ForgeBase", PrimitiveType.Cube, new Vector3(1.05f, 0.55f, -0.15f), Vector3.zero, new Vector3(1.25f, 1.1f, 1.1f), mats["GraniteDark"]);
-            MakePart(visual.transform, "ForgeCoals", PrimitiveType.Cube, new Vector3(1.05f, 1.12f, -0.15f), Vector3.zero, new Vector3(0.88f, 0.16f, 0.78f), mats["CampfireEmber"]);
             var forgeLightGo = new GameObject("ForgeGlowLight");
             forgeLightGo.transform.SetParent(visual.transform, false);
-            forgeLightGo.transform.localPosition = new Vector3(1.05f, 1.55f, -0.15f);
+            forgeLightGo.transform.localPosition = new Vector3(0.95f, 1.55f, 0.12f);
             var fl = forgeLightGo.AddComponent<Light>();
             fl.type = LightType.Point;
             fl.color = Palette.CampfireEmber;
-            fl.intensity = 2.6f;
-            fl.range = 8f;
+            fl.intensity = 3.8f;
+            fl.range = 12f;
             fl.shadows = LightShadows.None;
 
             var col = visual.AddComponent<BoxCollider>();
-            col.center = new Vector3(0.3f, 0.95f, 0f);
-            col.size = new Vector3(2.8f, 1.9f, 1.6f);
+            col.center = new Vector3(0.15f, 1.1f, 0.05f);
+            col.size = new Vector3(3.2f, 2.2f, 2.0f);
             visual.SetActive(false);
+
+            WorldStationIndicator.Attach(
+                root.transform,
+                new Vector3(0.15f, 3.15f, 0f),
+                "ARMOR FORGE",
+                "[E] Craft Armor",
+                new Color(0.96f, 0.52f, 0.18f),
+                builtGate: visual);
 
             var station = root.AddComponent<CampCraftingStation>();
             station.stationKind = CraftingStationKind.ArmorForge;
@@ -1452,45 +1780,200 @@ namespace Incremental.Editor
         private static void BuildJewelerBenchStation(Dictionary<string, Material> mats)
         {
             var root = new GameObject("JewelerBenchStation");
-            root.transform.position = new Vector3(4.8f, 0f, 8.2f);
-            root.transform.rotation = Quaternion.Euler(0f, -155f, 0f);
+            root.transform.position = new Vector3(10.8f, 0f, 7.6f);
+            root.transform.rotation = Quaternion.Euler(0f, -138f, 0f);
 
             var marker = new GameObject("BuildSiteMarker");
             marker.transform.SetParent(root.transform, false);
-            MakePart(marker.transform, "StakeFL", PrimitiveType.Cylinder, new Vector3(-0.95f, 0.25f, 0.55f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
-            MakePart(marker.transform, "StakeFR", PrimitiveType.Cylinder, new Vector3(0.95f, 0.25f, 0.55f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
-            MakePart(marker.transform, "StakeBL", PrimitiveType.Cylinder, new Vector3(-0.95f, 0.25f, -0.55f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
-            MakePart(marker.transform, "StakeBR", PrimitiveType.Cylinder, new Vector3(0.95f, 0.25f, -0.55f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
+            MakePart(marker.transform, "StakeFL", PrimitiveType.Cylinder, new Vector3(-1.15f, 0.25f,  0.75f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
+            MakePart(marker.transform, "StakeFR", PrimitiveType.Cylinder, new Vector3( 1.15f, 0.25f,  0.75f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
+            MakePart(marker.transform, "StakeBL", PrimitiveType.Cylinder, new Vector3(-1.15f, 0.25f, -0.75f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
+            MakePart(marker.transform, "StakeBR", PrimitiveType.Cylinder, new Vector3( 1.15f, 0.25f, -0.75f), Vector3.zero, new Vector3(0.08f, 0.26f, 0.08f), mats["StormwindGold"]);
 
             var visual = new GameObject("JewelerBenchVisual");
             visual.transform.SetParent(root.transform, false);
-            var benchAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathJewelerBenchPrefab);
-            if (benchAsset != null)
+
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathGlimTableC) != null)
             {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(benchAsset);
-                inst.transform.SetParent(visual.transform, false);
-                inst.transform.localPosition = Vector3.zero;
-                // 3DForge medieval wooden desk (no electric lamp!): rotate 90 Y so broad edge faces campfire
-                inst.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                inst.transform.localScale = Vector3.one * 1.18f;
-                StripCollidersAndAnimators(inst, disableAnimator: true);
-                UpgradeNonUrpMaterials(inst);
+                float rootYaw = root.transform.eulerAngles.y;
+
+                // 1. Open-Air Regal Jeweler's Atelier Framing (ZERO low canvas hiding the bench!):
+                //    Warm overarching Glimvale Lantern Post + forward-facing flanking Guild Banners!
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimLampPost, "JewelerOverheadLampPost",
+                    root.transform.TransformPoint(new Vector3(-1.35f, 0f, -1.25f)), rootYaw + 20f, 0.88f);
+                SettlementBuilder.PlaceGrounded(visual.transform, "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Stylized_Flag_Var1.prefab", "JewelerBannerLeft",
+                    root.transform.TransformPoint(new Vector3(-2.15f, 0f, -1.05f)), rootYaw + 102f, 0.92f);
+                SettlementBuilder.PlaceGrounded(visual.transform, "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Stylized_Flag_Var2.prefab", "JewelerBannerRight",
+                    root.transform.TransformPoint(new Vector3( 2.15f, 0f, -1.05f)), rootYaw + 78f, 0.92f);
+
+                // 2. Central Master Gemcutter's Workbench (SM_Stylized_Table_C)
+                var tableGo = SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimTableC, "JewelerGlimvaleTable",
+                    root.transform.TransformPoint(new Vector3(0f, 0f, 0.05f)), rootYaw, 1.22f);
+                float topY = 1.13f;
+                if (tableGo != null)
+                {
+                    var tb = SettlementBuilder.GetWorldRendererBounds(tableGo, out bool ok);
+                    if (ok) topY = tb.max.y;
+                }
+
+                // Royal-blue velvet display mat with gold inlay frame seated cleanly on tabletop
+                MakePart(visual.transform, "VelvetTrimFrame", PrimitiveType.Cube, new Vector3(0f, topY + 0.008f, 0.08f), Vector3.zero, new Vector3(1.16f, 0.016f, 0.74f), mats["StormwindGold"]);
+                MakePart(visual.transform, "VelvetWorkMat",   PrimitiveType.Cube, new Vector3(0f, topY + 0.015f, 0.08f), Vector3.zero, new Vector3(1.08f, 0.018f, 0.66f), mats["StormwindBlue"]);
+                float matTopY = topY + 0.024f;
+
+                // 3. Curated Gemcutting Layout openly displayed on the Workbench:
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimCrystalA, "JewelerCrystalA",
+                    root.transform.TransformPoint(new Vector3(-0.68f, topY, -0.22f)), rootYaw + 18f, 1.65f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimCrystalB, "JewelerCrystalB",
+                    root.transform.TransformPoint(new Vector3(-0.40f, matTopY, 0.12f)), rootYaw + 64f, 1.45f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimCrystalC, "JewelerCrystalC",
+                    root.transform.TransformPoint(new Vector3(-0.10f, matTopY, -0.06f)), rootYaw + 42f, 1.55f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimCrystalE, "JewelerCrystalE",
+                    root.transform.TransformPoint(new Vector3( 0.16f, matTopY,  0.14f)), rootYaw + 115f, 1.45f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimCrystalF, "JewelerCrystalF",
+                    root.transform.TransformPoint(new Vector3( 0.66f, topY, -0.22f)), rootYaw - 28f, 1.75f);
+
+                // Stacked Gold Coins & Gilded Chalice (real Hearthvale + Docks meshes!)
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathHearthCoinsA, "JewelerGoldCoinsA",
+                    root.transform.TransformPoint(new Vector3( 0.34f, matTopY, 0.02f)), rootYaw + 20f, 3.35f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathHearthCoinsB, "JewelerGoldCoinsB",
+                    root.transform.TransformPoint(new Vector3( 0.44f, matTopY, 0.20f)), rootYaw - 35f, 3.25f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathDocksGoblet, "JewelerGildedGoblet",
+                    root.transform.TransformPoint(new Vector3(-0.70f, topY, 0.26f)), rootYaw + 15f, 1.52f);
+
+                // Gem-polishing elixir vials & arcane blueprint scrolls
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimPotionA, "JewelerElixirA",
+                    root.transform.TransformPoint(new Vector3(-0.46f, topY, -0.44f)), rootYaw + 25f, 1.48f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimPotionC, "JewelerElixirC",
+                    root.transform.TransformPoint(new Vector3(-0.26f, topY, -0.48f)), rootYaw - 15f, 1.48f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathHearthScrollB, "JewelerBlueprintScroll",
+                    root.transform.TransformPoint(new Vector3( 0.02f, matTopY, 0.28f)), rootYaw + 12f, 1.32f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimParchment1, "JewelerRingDiagram",
+                    root.transform.TransformPoint(new Vector3( 0.22f, topY, -0.44f)), rootYaw + 82f, 0.90f);
+
+                // Precision chasing hammer resting flat on the right bench corner
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimHammer, "JewelerChasingHammer",
+                    root.transform.TransformPoint(new Vector3( 0.68f, topY, 0.24f)), 0f, 0.64f,
+                    customEuler: new Vector3(90f, rootYaw + 32f, 0f));
+
+                // Warm glowing Hearthvale Inspection Lantern on back-right of workbench
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathHearthLanternA, "JewelerDeskLantern",
+                    root.transform.TransformPoint(new Vector3( 0.66f, topY, -0.46f)), rootYaw - 22f, 0.92f);
+
+                // 4. Left Side: Freestanding Tripod Gold-Smelting Brazier + Crucible Pot cleanly grounded on dirt!
+                var brazierGo = SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathHearthBrazier, "JewelerGoldBrazier",
+                    root.transform.TransformPoint(new Vector3(-1.62f, 0f, -0.08f)), rootYaw + 15f, 1.05f);
+                float brazierFireY = 0.62f;
+                if (brazierGo != null)
+                {
+                    var bb = SettlementBuilder.GetWorldRendererBounds(brazierGo, out bool ok);
+                    if (ok) brazierFireY = bb.max.y - 0.14f;
+                }
+                MakePart(visual.transform, "BrazierEmbers", PrimitiveType.Cylinder,
+                    new Vector3(-1.62f, brazierFireY - 0.04f, -0.08f), Vector3.zero, new Vector3(0.48f, 0.045f, 0.48f), mats["CampfireEmber"]);
+                SettlementBuilder.BuildRoaringFireVFX(visual.transform, new Vector3(-1.62f, brazierFireY + 0.02f, -0.08f),
+                    fireScale: 0.36f, includeSmoke: false, fallbackFlameMat: mats["CampfireFlame"]);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathHfMetalPot, "GoldSmeltingCrucible",
+                    root.transform.TransformPoint(new Vector3(-1.35f, 0f, 0.72f)), rootYaw - 25f, 0.96f);
+
+                // 5. Right Side: Master's Locked Gem Strongbox + Raw Crystal Ore Shipment Crate!
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimChest, "JewelerStrongbox",
+                    root.transform.TransformPoint(new Vector3( 1.56f, 0f, 0.25f)), rootYaw - 32f, 0.98f);
+                var oreCrate = SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimBox2, "RawCrystalCrate",
+                    root.transform.TransformPoint(new Vector3( 1.58f, 0f, -0.62f)), rootYaw + 18f, 0.84f);
+                float crateTopY = 0.58f;
+                if (oreCrate != null)
+                {
+                    var cb = SettlementBuilder.GetWorldRendererBounds(oreCrate, out bool ok);
+                    if (ok) crateTopY = cb.max.y - 0.04f;
+                }
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimCrystalA, "CrateCrystal1",
+                    root.transform.TransformPoint(new Vector3( 1.48f, crateTopY, -0.58f)), rootYaw + 15f, 2.05f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimCrystalB, "CrateCrystal2",
+                    root.transform.TransformPoint(new Vector3( 1.66f, crateTopY, -0.66f)), rootYaw + 105f, 1.90f);
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathGlimCrystalE, "CrateCrystal3",
+                    root.transform.TransformPoint(new Vector3( 1.58f, crateTopY, -0.50f)), rootYaw - 48f, 1.85f);
+
+                // 6. Front-Left: Jeweler's Artisan Stool tucked neatly by the bench
+                SettlementBuilder.PlaceGrounded(visual.transform, SettlementBuilder.PathDocksStoolShort, "JewelerWorkStool",
+                    root.transform.TransformPoint(new Vector3(-0.35f, 0f, 1.18f)), rootYaw + 18f, 1.15f);
+
+                // 7. Dual Atmospheric Lighting (Warm Gold Brazier/Lantern + Arcane Sapphire Crystal Glow)
+                var jLightGo = new GameObject("JewelerCrystalGlow");
+                jLightGo.transform.SetParent(visual.transform, false);
+                jLightGo.transform.localPosition = new Vector3(0.25f, 1.85f, 0.05f);
+                var jl = jLightGo.AddComponent<Light>();
+                jl.type = LightType.Point;
+                jl.color = new Color(0.55f, 0.88f, 1.0f);
+                jl.intensity = 2.8f;
+                jl.range = 9f;
+                jl.shadows = LightShadows.None;
+
+                var warmGo = new GameObject("JewelerBrazierGlow");
+                warmGo.transform.SetParent(visual.transform, false);
+                warmGo.transform.localPosition = new Vector3(-1.55f, 1.55f, -0.10f);
+                var wl = warmGo.AddComponent<Light>();
+                wl.type = LightType.Point;
+                wl.color = new Color(1.0f, 0.68f, 0.28f);
+                wl.intensity = 3.2f;
+                wl.range = 10f;
+                wl.shadows = LightShadows.None;
+
+                // Subtle rising magical crystal shimmer motes over the velvet gem mat
+                var sparkleGo = new GameObject("JewelerGemShimmer");
+                sparkleGo.transform.SetParent(visual.transform, false);
+                sparkleGo.transform.localPosition = new Vector3(0f, topY + 0.16f, 0.06f);
+                var spPs = sparkleGo.AddComponent<ParticleSystem>();
+                var sm = spPs.main;
+                sm.loop = true;
+                sm.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.4f);
+                sm.startSpeed = new ParticleSystem.MinMaxCurve(0.18f, 0.45f);
+                sm.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.075f);
+                sm.startColor = new ParticleSystem.MinMaxGradient(new Color(0.55f, 0.92f, 1.0f, 0.9f), new Color(1.0f, 0.88f, 0.42f, 0.9f));
+                sm.maxParticles = 32;
+                var sem = spPs.emission;
+                sem.rateOverTime = 8f;
+                var ssh = spPs.shape;
+                ssh.shapeType = ParticleSystemShapeType.Box;
+                ssh.scale = new Vector3(1.1f, 0.12f, 0.65f);
+                var ssol = spPs.sizeOverLifetime;
+                ssol.enabled = true;
+                ssol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                    new Keyframe(0f, 0f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0f)));
+                var spRend = sparkleGo.GetComponent<ParticleSystemRenderer>();
+                spRend.sharedMaterial = mats["Particle"];
             }
             else
             {
-                MakePart(visual.transform, "FallbackBench", PrimitiveType.Cube, new Vector3(0f, 0.55f, 0f), Vector3.zero, new Vector3(1.8f, 1.1f, 0.9f), mats["WorkTableWood"]);
+                var benchAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathJewelerBenchPrefab);
+                if (benchAsset != null)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(benchAsset);
+                    inst.transform.SetParent(visual.transform, false);
+                    inst.transform.localPosition = Vector3.zero;
+                    inst.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                    inst.transform.localScale = Vector3.one * 1.18f;
+                    StripCollidersAndAnimators(inst, disableAnimator: true);
+                    UpgradeNonUrpMaterials(inst);
+                }
+                MakePart(visual.transform, "VelvetRunner", PrimitiveType.Cube, new Vector3(0f, 1.12f, 0f), Vector3.zero, new Vector3(1.22f, 0.04f, 0.62f), mats["StormwindBlue"]);
+                MakePart(visual.transform, "RubyCrystal", PrimitiveType.Cube, new Vector3(-0.34f, 1.24f, 0.08f), new Vector3(32f, 45f, 18f), new Vector3(0.20f, 0.20f, 0.20f), mats["GemRuby"]);
+                MakePart(visual.transform, "EmeraldCrystal", PrimitiveType.Cube, new Vector3(0.04f, 1.28f, -0.05f), new Vector3(20f, 15f, 38f), new Vector3(0.24f, 0.24f, 0.24f), mats["GemEmerald"]);
+                MakePart(visual.transform, "GoldSignet", PrimitiveType.Cylinder, new Vector3(0.38f, 1.18f, 0.06f), new Vector3(18f, 0f, 0f), new Vector3(0.22f, 0.06f, 0.22f), mats["StormwindGold"]);
             }
 
-            // Radiant cut gems & royal velvet cloth seated flush atop the medieval timber bench (top ~1.10m)!
-            MakePart(visual.transform, "VelvetRunner", PrimitiveType.Cube, new Vector3(0f, 1.12f, 0f), Vector3.zero, new Vector3(1.22f, 0.04f, 0.62f), mats["StormwindBlue"]);
-            MakePart(visual.transform, "RubyCrystal", PrimitiveType.Cube, new Vector3(-0.34f, 1.24f, 0.08f), new Vector3(32f, 45f, 18f), new Vector3(0.20f, 0.20f, 0.20f), mats["GemRuby"]);
-            MakePart(visual.transform, "EmeraldCrystal", PrimitiveType.Cube, new Vector3(0.04f, 1.28f, -0.05f), new Vector3(20f, 15f, 38f), new Vector3(0.24f, 0.24f, 0.24f), mats["GemEmerald"]);
-            MakePart(visual.transform, "GoldSignet", PrimitiveType.Cylinder, new Vector3(0.38f, 1.18f, 0.06f), new Vector3(18f, 0f, 0f), new Vector3(0.22f, 0.06f, 0.22f), mats["StormwindGold"]);
-
             var col = visual.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 0.9f, 0f);
-            col.size = new Vector3(2.2f, 1.8f, 1.2f);
+            col.center = new Vector3(0f, 1.0f, 0f);
+            col.size = new Vector3(3.6f, 2.0f, 2.2f);
             visual.SetActive(false);
+
+            WorldStationIndicator.Attach(
+                root.transform,
+                new Vector3(0f, 3.25f, 0f),
+                "JEWELER'S BENCH",
+                "[E] Craft Jewelry",
+                new Color(0.45f, 0.85f, 1.0f),
+                builtGate: visual);
 
             var station = root.AddComponent<CampCraftingStation>();
             station.stationKind = CraftingStationKind.JewelerBench;
@@ -1504,53 +1987,93 @@ namespace Incremental.Editor
         private static void BuildMeatProcessor(Dictionary<string, Material> mats, GameObject meatDropPrefab)
         {
             var root = new GameObject("CampMeatProcessor");
-            root.transform.position = new Vector3(5.8f, 0f, -2.8f);
-            root.transform.rotation = Quaternion.Euler(0f, -125f, 0f);
+            root.transform.position = new Vector3(11.4f, 0f, -3.8f);
+            root.transform.rotation = Quaternion.Euler(0f, -108f, 0f);
 
             var bodyCol = root.AddComponent<BoxCollider>();
-            bodyCol.center = new Vector3(0f, 1.15f, 0.35f);
-            bodyCol.size = new Vector3(2.3f, 2.3f, 1.35f);
+            bodyCol.center = new Vector3(0f, 1.05f, 0.15f);
+            bodyCol.size = new Vector3(3.2f, 2.1f, 1.8f);
 
             var grinderBody = new GameObject("GrinderBody").transform;
             grinderBody.SetParent(root.transform, false);
             grinderBody.localPosition = Vector3.zero;
 
-            // Medieval Fantasy Butcher's Mill & Meat Grinder (replaces modern stove & eliminates Tiling shader warning!)
-            var stallAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathButcherStallPrefab);
-            if (stallAsset != null)
+            // COMPLETELY OPEN-AIR Medieval Butcher's Mill & Meat Grinder (ZERO tent hiding it!)
+            // Sturdy Glimvale Butcher Table (SM_Stylized_Table_B) + Dark-Iron Hopper/Chute + Spinning Glimvale Wooden Wheel!
+            float tableTopY = 0.93f;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathGlimTableB) != null)
             {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(stallAsset);
-                inst.transform.SetParent(grinderBody, false);
-                inst.transform.localPosition = Vector3.zero;
-                inst.transform.localRotation = Quaternion.identity;
-                inst.transform.localScale = Vector3.one * 1.65f;
-                StripCollidersAndAnimators(inst, disableAnimator: true);
-                UpgradeNonUrpMaterials(inst);
+                // SM_Stylized_Table_B is 3.47m along Z -> rotate 90 Y relative to root so broad butcher counter faces the player!
+                var butcherTable = SettlementBuilder.PlaceGrounded(grinderBody, SettlementBuilder.PathGlimTableB, "ButcherTimberTable",
+                    root.transform.position, root.transform.eulerAngles.y + 90f, 0.92f);
+                if (butcherTable != null)
+                {
+                    var bt = SettlementBuilder.GetWorldRendererBounds(butcherTable, out bool ok);
+                    if (ok) tableTopY = bt.max.y;
+                }
+                // Butcher cutting board, cleaver, and fresh meat cuts neatly arranged on the right end of the open butcher counter!
+                SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimCuttingBoard, "ButcherBoard",
+                    root.transform.TransformPoint(new Vector3(0.95f, tableTopY, 0.05f)), root.transform.eulerAngles.y + 15f, 1.25f);
+                SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimKnife, "ButcherCleaver",
+                    root.transform.TransformPoint(new Vector3(0.98f, tableTopY + 0.03f, 0.08f)), root.transform.eulerAngles.y + 70f, 1.15f);
+                SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimMeatBone, "ButcherMeatCut",
+                    root.transform.TransformPoint(new Vector3(1.28f, tableTopY, -0.18f)), root.transform.eulerAngles.y - 25f, 1.35f);
+                SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimCookingPot, "ButcherStewPot",
+                    root.transform.TransformPoint(new Vector3(2.25f, 0f, -0.10f)), 25f, 1.0f);
+                SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimBarrel, "ButcherBrineBarrel",
+                    root.transform.TransformPoint(new Vector3(-2.15f, 0f, -0.20f)), 10f, 1.02f);
             }
-            // Timber-and-iron meat hopper & grinding chute seated solidly atop the medieval butcher's bench
-            MakePart(grinderBody, "WoodBaseFrame", PrimitiveType.Cube, new Vector3(0f, 0.56f, 0.15f), Vector3.zero, new Vector3(1.42f, 1.12f, 1.05f), mats["TreeBark"]);
-            MakePart(grinderBody, "IronHopperBase", PrimitiveType.Cube, new Vector3(0f, 1.32f, 0.15f), Vector3.zero, new Vector3(1.18f, 0.52f, 0.86f), mats["GraniteDark"]);
-            MakePart(grinderBody, "HopperRim", PrimitiveType.Cylinder, new Vector3(0f, 1.72f, 0.15f), Vector3.zero, new Vector3(0.92f, 0.22f, 0.92f), mats["ArmorSteel"]);
-            MakePart(grinderBody, "OutputSpout", PrimitiveType.Cylinder, new Vector3(0f, 1.18f, 0.78f), new Vector3(90f, 0f, 0f), new Vector3(0.38f, 0.34f, 0.38f), mats["GraniteDark"]);
-            MakePart(grinderBody, "TrimBand", PrimitiveType.Cube, new Vector3(0f, 1.56f, 0.15f), Vector3.zero, new Vector3(1.24f, 0.08f, 0.92f), mats["StormwindGold"]);
+            else
+            {
+                MakePart(grinderBody, "WoodBaseFrame", PrimitiveType.Cube, new Vector3(0f, 0.46f, 0.0f), Vector3.zero, new Vector3(2.4f, 0.92f, 1.15f), mats["TreeBark"]);
+            }
 
-            // Spinning side crank wheel mounted flush on the grinder side!
+            // Heavy riveted dark-iron meat grinder mill seated cleanly atop the left-center of the open butcher table!
+            float gY = tableTopY;
+            MakePart(grinderBody, "IronMillBase",   PrimitiveType.Cube,     new Vector3(-0.28f, gY + 0.28f, 0.0f),  Vector3.zero,             new Vector3(1.18f, 0.56f, 0.88f), mats["GraniteDark"]);
+            MakePart(grinderBody, "HopperFunnel",   PrimitiveType.Cylinder, new Vector3(-0.28f, gY + 0.72f, 0.0f),  Vector3.zero,             new Vector3(0.96f, 0.24f, 0.96f), mats["ArmorSteel"]);
+            MakePart(grinderBody, "HopperBrassRim", PrimitiveType.Cube,     new Vector3(-0.28f, gY + 0.54f, 0.0f),  Vector3.zero,             new Vector3(1.24f, 0.08f, 0.94f), mats["StormwindGold"]);
+            MakePart(grinderBody, "OutputSpout",    PrimitiveType.Cylinder, new Vector3(-0.18f, gY + 0.24f, 0.62f), new Vector3(90f, 22f, 0f), new Vector3(0.42f, 0.34f, 0.42f), mats["GraniteDark"]);
+            MakePart(grinderBody, "SpoutLip",       PrimitiveType.Cylinder, new Vector3(-0.10f, gY + 0.24f, 0.81f), new Vector3(90f, 22f, 0f), new Vector3(0.48f, 0.06f, 0.48f), mats["StormwindGold"]);
+
+            // Authentic spinning Glimvale wooden crank wheel mounted cleanly on the left side of the iron mill!
             var crank = new GameObject("CrankWheel").transform;
             crank.SetParent(grinderBody, false);
-            crank.localPosition = new Vector3(-0.68f, 1.32f, 0.15f);
+            crank.localPosition = new Vector3(-0.92f, gY + 0.32f, 0.0f);
             crank.localRotation = Quaternion.Euler(0f, 90f, 0f);
-            MakePart(crank, "WheelHub", PrimitiveType.Cylinder, Vector3.zero, new Vector3(90f, 0f, 0f), new Vector3(0.46f, 0.10f, 0.46f), mats["TreeBark"]);
-            MakePart(crank, "SpokeA", PrimitiveType.Cube, Vector3.zero, Vector3.zero, new Vector3(0.84f, 0.10f, 0.10f), mats["WorkTableWood"]);
-            MakePart(crank, "SpokeB", PrimitiveType.Cube, Vector3.zero, Vector3.zero, new Vector3(0.10f, 0.84f, 0.10f), mats["WorkTableWood"]);
+            var wheelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathGlimWheel);
+            if (wheelAsset != null)
+            {
+                var wInst = (GameObject)PrefabUtility.InstantiatePrefab(wheelAsset);
+                wInst.name = "StylizedGrinderWheel";
+                wInst.transform.SetParent(crank, false);
+                wInst.transform.localPosition = Vector3.zero;
+                wInst.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                wInst.transform.localScale = Vector3.one * 1.12f;
+                StripCollidersAndAnimators(wInst, disableAnimator: true);
+            }
+            else
+            {
+                MakePart(crank, "WheelHub", PrimitiveType.Cylinder, Vector3.zero, new Vector3(90f, 0f, 0f), new Vector3(0.46f, 0.10f, 0.46f), mats["TreeBark"]);
+                MakePart(crank, "SpokeA", PrimitiveType.Cube, Vector3.zero, Vector3.zero, new Vector3(0.84f, 0.10f, 0.10f), mats["WorkTableWood"]);
+                MakePart(crank, "SpokeB", PrimitiveType.Cube, Vector3.zero, Vector3.zero, new Vector3(0.10f, 0.84f, 0.10f), mats["WorkTableWood"]);
+            }
 
             var hopperCenter = new GameObject("HopperCenter").transform;
             hopperCenter.SetParent(root.transform, false);
-            hopperCenter.localPosition = new Vector3(0f, 1.55f, 0.85f);
+            hopperCenter.localPosition = new Vector3(-0.28f, gY + 0.72f, 0.65f);
 
             var chuteOut = new GameObject("OutputChutePoint").transform;
             chuteOut.SetParent(root.transform, false);
-            chuteOut.localPosition = new Vector3(0f, 1.18f, 1.45f);
-            chuteOut.localRotation = Quaternion.identity; // +Z spits meat cleanly toward the camp center!
+            chuteOut.localPosition = new Vector3(0.05f, gY + 0.28f, 1.38f);
+            chuteOut.localRotation = Quaternion.Euler(0f, 22f, 0f);
+
+            WorldStationIndicator.Attach(
+                root.transform,
+                new Vector3(0f, 3.05f, 0f),
+                "MEAT GRINDER",
+                "[E] Process Boar Carcasses",
+                new Color(0.92f, 0.28f, 0.24f));
 
             var proc = root.AddComponent<CampMeatProcessor>();
             proc.hopperCenter = hopperCenter;
@@ -1558,48 +2081,70 @@ namespace Incremental.Editor
             proc.meatDropPrefab = meatDropPrefab;
             proc.grinderBody = grinderBody;
             proc.crankWheel = crank;
-            proc.progressFillBar = null; // Clean medieval silhouette — no floating 3D bar above grinder!
+            proc.progressFillBar = null;
         }
 
         private static void BuildStorageChest(Dictionary<string, Material> mats)
         {
             var root = new GameObject("CampStorageChest");
-            root.transform.position = new Vector3(0.2f, 0f, 6.2f);
-            root.transform.rotation = Quaternion.identity; // Ornate front lock & iron clasp face right toward the campfire & player!
+            root.transform.position = new Vector3(11.0f, 0f, 2.2f);
+            root.transform.rotation = Quaternion.Euler(0f, -104f, 0f);
 
             var col = root.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, 0.88f, 0f);
-            col.size = new Vector3(2.15f, 1.75f, 1.55f);
+            col.size = new Vector3(2.35f, 1.75f, 1.65f);
 
             var visualRoot = new GameObject("ChestVisual").transform;
             visualRoot.SetParent(root.transform, false);
             Transform lidBone = null;
 
-            var chestAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathChestPrefab);
-            if (chestAsset != null)
+            // Clean outdoor Storage Bay: Master Ornate Chest + Glimvale Companion Chest + Barrels & Provision Sacks (ZERO indoor shelves!)
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(SettlementBuilder.PathFurnChestA) != null)
             {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(chestAsset);
-                inst.transform.SetParent(visualRoot, false);
-                inst.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-                inst.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-                inst.transform.localScale = Vector3.one * 1.15f;
-                StripCollidersAndAnimators(inst, disableAnimator: true);
-                UpgradeNonUrpMaterials(inst);
-
-                foreach (var t in inst.GetComponentsInChildren<Transform>(true))
-                {
-                    string lower = t.name.ToLowerInvariant();
-                    if (lower == "up" || lower.Contains("lid") || lower.Contains("top"))
-                    {
-                        lidBone = t;
-                        break;
-                    }
-                }
+                SettlementBuilder.PlaceGrounded(visualRoot, SettlementBuilder.PathFurnChestA, "GrandTreasuryChest",
+                    root.transform.position, root.transform.eulerAngles.y + 90f, 1.18f);
+                SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimChest, "SideCompanionChest",
+                    root.transform.TransformPoint(new Vector3(-1.75f, 0f, 0.15f)), root.transform.eulerAngles.y + 18f, 1.20f, addBoxCollider: true);
+                SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathGlimBarrel, "TreasuryBarrel",
+                    root.transform.TransformPoint(new Vector3(1.65f, 0f, -0.25f)), 20f, 1.02f, addBoxCollider: true);
+                SettlementBuilder.PlaceGrounded(root.transform, SettlementBuilder.PathHfFoodPack, "TreasurySacks",
+                    root.transform.TransformPoint(new Vector3(0.15f, 0f, -1.35f)), root.transform.eulerAngles.y + 12f, 0.72f);
             }
             else
             {
-                MakePart(visualRoot, "FallbackChest", PrimitiveType.Cube, new Vector3(0f, 0.65f, 0f), Vector3.zero, new Vector3(1.8f, 1.3f, 1.2f), mats["WorkTableWood"]);
+                var chestAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathChestPrefab);
+                if (chestAsset != null)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(chestAsset);
+                    inst.transform.SetParent(visualRoot, false);
+                    inst.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+                    inst.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                    inst.transform.localScale = Vector3.one * 1.15f;
+                    StripCollidersAndAnimators(inst, disableAnimator: true);
+                    UpgradeNonUrpMaterials(inst);
+
+                    foreach (var t in inst.GetComponentsInChildren<Transform>(true))
+                    {
+                        string lower = t.name.ToLowerInvariant();
+                        if (lower == "up" || lower.Contains("lid") || lower.Contains("top"))
+                        {
+                            lidBone = t;
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    MakePart(visualRoot, "FallbackChest", PrimitiveType.Cube, new Vector3(0f, 0.65f, 0f), Vector3.zero, new Vector3(1.8f, 1.3f, 1.2f), mats["WorkTableWood"]);
+                }
             }
+
+            WorldStationIndicator.Attach(
+                root.transform,
+                new Vector3(0f, 2.65f, 0f),
+                "STORAGE CHEST",
+                "[E] Deposit Meat, Wood & Stone",
+                new Color(0.95f, 0.76f, 0.25f));
 
             var depositCenter = new GameObject("ChestDepositCenter").transform;
             depositCenter.SetParent(root.transform, false);
@@ -1621,7 +2166,7 @@ namespace Incremental.Editor
         {
             var root = new GameObject("Player");
             root.tag = "Player";
-            root.transform.position = new Vector3(0f, 0.0f, -4.6f);
+            root.transform.position = new Vector3(0f, 0.0f, -6.2f);
 
             // Grounded CharacterController: center.y(0.98) - height/2(0.90) - skinWidth(0.08) == 0.00m local!
             var cc = root.AddComponent<CharacterController>();
@@ -1644,7 +2189,8 @@ namespace Incremental.Editor
 
             var handsAnchor = new GameObject("HandsCarryAnchor").transform;
             handsAnchor.SetParent(bodyRoot, false);
-            handsAnchor.localPosition = new Vector3(0f, 1.06f, 0.56f);
+            handsAnchor.localPosition = new Vector3(0f, 1.04f, 0.42f);
+            anim.handsCarryAnchor = handsAnchor;
 
             var camTarget = new GameObject("CameraTarget").transform;
             camTarget.SetParent(root.transform, false);
@@ -1724,8 +2270,8 @@ namespace Incremental.Editor
 
             var camGo = new GameObject("PreviewCamera");
             camGo.transform.SetParent(studioGo.transform, false);
-            camGo.transform.localPosition = new Vector3(0f, 1.12f, 3.35f);
-            camGo.transform.LookAt(studioGo.transform.position + new Vector3(0f, 0.95f, 0f));
+            camGo.transform.localPosition = new Vector3(0f, 1.18f, 3.85f);
+            camGo.transform.LookAt(studioGo.transform.position + new Vector3(0f, 1.04f, 0f));
 
             var cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -1743,33 +2289,111 @@ namespace Incremental.Editor
             studio.previewEquipment = equip;
         }
 
+        private static AnimationClip LoadFirstAnimationClip(string assetPath)
+        {
+            var direct = AssetDatabase.LoadAssetAtPath<AnimationClip>(assetPath);
+            if (direct != null) return direct;
+            foreach (var obj in AssetDatabase.LoadAllAssetsAtPath(assetPath))
+            {
+                if (obj is AnimationClip clip && !clip.name.StartsWith("__preview__"))
+                    return clip;
+            }
+            return null;
+        }
+
         private static RuntimeAnimatorController EnsureModularHeroAnimatorController()
         {
             if (AssetDatabase.LoadAssetAtPath<AnimatorController>(PathHeroController) != null)
                 AssetDatabase.DeleteAsset(PathHeroController);
 
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(PathHeroController);
+            var ctrlLayers = ctrl.layers;
+            ctrlLayers[0].iKPass = true;
+            ctrl.layers = ctrlLayers;
             var sm = ctrl.layers[0].stateMachine;
+            bool usePaidW02 = AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidWarrior02Fbx) != null;
 
-            void AddClipState(string stateName, string clipPath, bool isDefault = false)
+            void AddClipState(string stateName, string primaryPath, string fallbackPath, bool isDefault = false)
             {
                 var st = sm.AddState(stateName);
-                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+                var clip = LoadFirstAnimationClip(primaryPath) ?? (!string.IsNullOrEmpty(fallbackPath) ? LoadFirstAnimationClip(fallbackPath) : null);
                 if (clip != null) st.motion = clip;
                 if (isDefault) sm.defaultState = st;
             }
 
-            AddClipState("Idle",         PathClipIdle,    isDefault: true);
-            AddClipState("Walk",         PathClipWalk);
-            AddClipState("Run",          PathClipRun);
-            AddClipState("Sprint",       PathClipSprint);
-            AddClipState("Jump",         PathClipJump);
-            AddClipState("WeaponSwing1", PathClipAttack1);
-            AddClipState("WeaponSwing2", PathClipAttack2);
+            if (usePaidW02)
+            {
+                AddClipState("Idle",         PathPaidW02ClipIdle,    PathClipIdle,    isDefault: true);
+                AddClipState("Walk",         PathPaidW02ClipWalk,    PathClipWalk);
+                AddClipState("Run",          PathPaidW02ClipRun,     PathClipRun);
+                AddClipState("Sprint",       PathPaidW02ClipSprint,  PathClipSprint);
+                AddClipState("Jump",         PathPaidW02ClipJump,    PathClipJump);
+                AddClipState("WeaponSwing1", PathPaidW02ClipAttack1, PathClipAttack1);
+                AddClipState("WeaponSwing2", PathPaidW02ClipAttack2, PathClipAttack2);
+                AddClipState("WeaponSwing3", PathPaidW02ClipAttack3, PathClipAttack1);
+            }
+            else
+            {
+                AddClipState("Idle",         PathClipIdle,    null, isDefault: true);
+                AddClipState("Walk",         PathClipWalk,    null);
+                AddClipState("Run",          PathClipRun,     null);
+                AddClipState("Sprint",       PathClipSprint,  null);
+                AddClipState("Jump",         PathClipJump,    null);
+                AddClipState("WeaponSwing1", PathClipAttack1, null);
+                AddClipState("WeaponSwing2", PathClipAttack2, null);
+            }
 
             EditorUtility.SetDirty(ctrl);
             AssetDatabase.SaveAssets();
             return ctrl;
+        }
+
+        private static Material CreateWarriorArmorTierMaterial(Material srcMat, string outPath, Color tint, float metallic, float smoothness, Color emission)
+        {
+            if (srcMat == null) return null;
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(outPath);
+            if (mat == null)
+            {
+                mat = new Material(srcMat);
+                AssetDatabase.CreateAsset(mat, outPath);
+            }
+            else
+            {
+                mat.CopyPropertiesFromMaterial(srcMat);
+            }
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+            if (emission.maxColorComponent > 0.001f)
+            {
+                mat.EnableKeyword("_EMISSION");
+                if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", emission);
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static GameObject MountHeadArmorFromGanzSe(Transform headRoot, GameObject ganzSePrefab, string smrName, float scale, Vector3 localOffset)
+        {
+            if (headRoot == null || ganzSePrefab == null) return null;
+            foreach (var smr in ganzSePrefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr.gameObject.name != smrName || smr.sharedMesh == null) continue;
+                var go = new GameObject(smrName.Replace(" ", "_"));
+                go.transform.SetParent(headRoot, false);
+                go.transform.localPosition = localOffset;
+                go.transform.localRotation = Quaternion.identity;
+                go.transform.localScale = Vector3.one * scale;
+
+                var mf = go.AddComponent<MeshFilter>();
+                mf.sharedMesh = smr.sharedMesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = smr.sharedMaterials;
+                UpgradeNonUrpMaterials(go);
+                go.SetActive(false);
+                return go;
+            }
+            return null;
         }
 
         private static void BuildModularHeroBody(
@@ -1780,12 +2404,121 @@ namespace Incremental.Editor
             HeroEquipmentVisuals equip)
         {
             Transform chestBone = null, upperChestBone = null, spineBone = null;
-            Transform lArm = null, rArm = null, lLeg = null, rLeg = null, rHand = null;
+            Transform headBone = null, lArm = null, rArm = null, rFore = null, lLeg = null, rLeg = null, rHand = null;
 
-            var heroAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathModularHeroPrefab);
-            if (heroAsset != null)
+            var paidW02Asset = AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidWarrior02Fbx);
+            var ganzSeAsset  = AssetDatabase.LoadAssetAtPath<GameObject>(PathModularHeroPrefab);
+            bool usePaidW02  = paidW02Asset != null;
+
+            if (usePaidW02)
             {
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(heroAsset);
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(paidW02Asset);
+                inst.transform.SetParent(parent, false);
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one * 0.94f;
+                UpgradeNonUrpMaterials(inst);
+
+                var hAnim = inst.GetComponentInChildren<Animator>(true);
+                if (hAnim != null && hAnim.isHuman)
+                {
+                    hAnim.runtimeAnimatorController = heroController;
+                    hAnim.applyRootMotion = false;
+                    hAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    hAnim.enabled = true;
+
+                    spineBone      = hAnim.GetBoneTransform(HumanBodyBones.Spine);
+                    chestBone      = hAnim.GetBoneTransform(HumanBodyBones.Chest) ?? spineBone;
+                    upperChestBone = hAnim.GetBoneTransform(HumanBodyBones.UpperChest) ?? chestBone;
+                    headBone       = hAnim.GetBoneTransform(HumanBodyBones.Head);
+                    lArm           = hAnim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                    rArm           = hAnim.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                    rFore          = hAnim.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                    lLeg           = hAnim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+                    rLeg           = hAnim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+                    rHand          = hAnim.GetBoneTransform(HumanBodyBones.RightHand);
+
+                    if (anim != null)
+                    {
+                        anim.characterAnimator = hAnim;
+                        anim.spine        = spineBone;
+                        anim.chest        = chestBone;
+                        anim.head         = headBone;
+                        anim.leftArm      = lArm;
+                        anim.leftForearm  = hAnim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                        anim.rightArm     = rArm;
+                        anim.rightForearm = rFore;
+                        anim.leftLeg      = lLeg;
+                        anim.rightLeg     = rLeg;
+                    }
+                }
+
+                // Wire Stylized Warrior 02 modular 4K meshes (Starter = bare muscular peasant + trousers!)
+                var byName = new Dictionary<string, GameObject>(32);
+                foreach (var smr in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    string n = smr.gameObject.name;
+                    byName[n] = smr.gameObject;
+                    bool keepDefault =
+                        n == "SK_body" || n == "SK_eyes" || n == "SK_glass" ||
+                        n == "SK_brows" || n == "SK_hair" || n == "SK_beard" ||
+                        n == "SK_moustache" || n == "SK_teeth" || n == "SK_tongue" ||
+                        n == "SK_pants";
+                    smr.gameObject.SetActive(keepDefault);
+                }
+
+                GameObject FindSmr(string key) => byName.TryGetValue(key, out var go) ? go : null;
+                GameObject[] FindSet(params string[] keys)
+                {
+                    var list = new List<GameObject>(keys.Length);
+                    foreach (var k in keys) if (byName.TryGetValue(k, out var go)) list.Add(go);
+                    return list.ToArray();
+                }
+
+                equip.defaultHairVisual = FindSmr("SK_hair");
+                equip.basePantsVisual   = FindSmr("SK_pants");
+
+                // Tiered 4K PBR armor materials (kept inside .gitignored PaidAssets!)
+                var baseClothMat = AssetDatabase.LoadAssetAtPath<Material>(PathPaidW02ClothMat);
+                const string w02MatDir = "Assets/PaidAssets/StylizedWarrior_02/Materials";
+                equip.tier1ArmorMaterial = baseClothMat;
+                equip.tier2ArmorMaterial = CreateWarriorArmorTierMaterial(baseClothMat, w02MatDir + "/M_Warrior_02_Stormguard.mat",
+                    new Color(0.70f, 0.80f, 0.96f), metallic: 0.42f, smoothness: 0.52f, emission: Color.black);
+                equip.tier3ArmorMaterial = CreateWarriorArmorTierMaterial(baseClothMat, w02MatDir + "/M_Warrior_02_GrandMarshal.mat",
+                    new Color(1.00f, 0.84f, 0.44f), metallic: 0.62f, smoothness: 0.64f, emission: new Color(0.14f, 0.10f, 0.02f));
+
+                // Chest Progression: T1 Harness/Gloves/Belt -> T2 + Fur Mantle & Buckle (Stormguard) -> T3 Gilded Grand Marshal!
+                equip.chestQuiltedParts = FindSet("SK_suspenders", "SK_gloves", "SK_belt");
+                equip.chestChainParts   = FindSet("SK_suspenders", "SK_gloves", "SK_belt", "SK_buckle", "SK_fur");
+                equip.chestMarshalParts = FindSet("SK_suspenders", "SK_gloves", "SK_belt", "SK_buckle", "SK_fur");
+
+                // Legs Progression: T1 Boots -> T2 Boots + Battle Tassets (Stormguard) -> T3 Gilded Grand Marshal!
+                equip.legsLeatherParts  = FindSet("SK_boots");
+                equip.legsSteelParts    = FindSet("SK_boots", "SK_belt_planes");
+                equip.legsChampionParts = FindSet("SK_boots", "SK_belt_planes");
+
+                // Head Slot: mount 3 real sculpted 3D helms/hoods onto world-aligned HeadArmorRoot (Viking beard pokes out!)
+                if (headBone != null && ganzSeAsset != null)
+                {
+                    var headRoot = new GameObject("HeadArmorRoot").transform;
+                    headRoot.position = headBone.position;
+                    headRoot.rotation = parent.rotation;
+                    headRoot.SetParent(headBone, worldPositionStays: true);
+
+                    // GanzSe helm mesh vertices are baked around Y=1.544 head origin -> lower snugly onto W02's brow!
+                    const float helmScale = 0.88f;
+                    Vector3 helmOffset = new Vector3(0f, -1.544f * helmScale - 0.055f, 0.022f);
+                    equip.headLinenHood     = MountHeadArmorFromGanzSe(headRoot, ganzSeAsset, "Head Armor Type 1 Color 3", helmScale, helmOffset);
+                    equip.headIronHelm      = MountHeadArmorFromGanzSe(headRoot, ganzSeAsset, "Head Armor Type 4 Color 2", helmScale, helmOffset + new Vector3(0f, -0.01f, -0.015f));
+                    equip.headLioncrestHelm = MountHeadArmorFromGanzSe(headRoot, ganzSeAsset, "Head Armor Type 2 Color 3", helmScale, helmOffset);
+                }
+
+                foreach (var c in inst.GetComponentsInChildren<Collider>(true))
+                    Object.DestroyImmediate(c);
+            }
+            else if (ganzSeAsset != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(ganzSeAsset);
                 inst.transform.SetParent(parent, false);
                 inst.transform.localPosition = Vector3.zero;
                 inst.transform.localRotation = Quaternion.identity;
@@ -1803,8 +2536,10 @@ namespace Incremental.Editor
                     spineBone      = hAnim.GetBoneTransform(HumanBodyBones.Spine);
                     chestBone      = hAnim.GetBoneTransform(HumanBodyBones.Chest) ?? spineBone;
                     upperChestBone = hAnim.GetBoneTransform(HumanBodyBones.UpperChest) ?? chestBone;
+                    headBone       = hAnim.GetBoneTransform(HumanBodyBones.Head);
                     lArm           = hAnim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
                     rArm           = hAnim.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                    rFore          = hAnim.GetBoneTransform(HumanBodyBones.RightLowerArm);
                     lLeg           = hAnim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
                     rLeg           = hAnim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
                     rHand          = hAnim.GetBoneTransform(HumanBodyBones.RightHand);
@@ -1814,24 +2549,21 @@ namespace Incremental.Editor
                         anim.characterAnimator = hAnim;
                         anim.spine        = spineBone;
                         anim.chest        = chestBone;
-                        anim.head         = hAnim.GetBoneTransform(HumanBodyBones.Head);
+                        anim.head         = headBone;
                         anim.leftArm      = lArm;
                         anim.leftForearm  = hAnim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
                         anim.rightArm     = rArm;
-                        anim.rightForearm = hAnim.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                        anim.rightForearm = rFore;
                         anim.leftLeg      = lLeg;
                         anim.rightLeg     = rLeg;
                     }
                 }
 
-                // Wire 100% REAL SCULPTED GanzSe Modular SkinnedMeshRenderers (ZERO primitive cubes or spheres!)
                 var byName = new Dictionary<string, GameObject>(256);
                 foreach (var smr in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     string n = smr.gameObject.name;
                     byName[n] = smr.gameObject;
-
-                    // Starter unarmored peasant base: Base body + stylized face + dark hair!
                     bool keepDefault =
                         n == "Base Character Mesh" ||
                         n == "Eyes Type 1 Color 1" ||
@@ -1851,18 +2583,12 @@ namespace Incremental.Editor
                 }
 
                 equip.defaultHairVisual = FindSmr("Hair Type 2 Color 2");
-
-                // Head Armor (Wayfarer's Linen Hood <-> Footman's Iron Helm swapped per feedback!)
                 equip.headLinenHood     = FindSmr("Head Armor Type 1 Color 3");
                 equip.headIronHelm      = FindSmr("Head Armor Type 4 Color 2");
                 equip.headLioncrestHelm = FindSmr("Head Armor Type 2 Color 3");
-
-                // Chest Armor (3-way rotation: Quilted <- Type2, Chain <- Type4, Marshal <- Type1!)
                 equip.chestQuiltedParts = FindSet("Chest Armor Type 2 Color 3", "Arm Armor Type 2 Color 3", "Belt Armor Type 2 Color 3");
                 equip.chestChainParts   = FindSet("Chest Armor Type 4 Color 2", "Arm Armor Type 4 Color 2", "Belt Armor Type 4 Color 2");
                 equip.chestMarshalParts = FindSet("Chest Armor Type 1 Color 3", "Arm Armor Type 1 Color 3", "Belt Armor Type 1 Color 3");
-
-                // Legs Armor (Riveted Steel Greaves <-> Champion's Warplates swapped per feedback!)
                 equip.legsLeatherParts  = FindSet("Legs Armor Type 4 Color 2", "Feet Armor Type 4 Color 2");
                 equip.legsSteelParts    = FindSet("Legs Armor Type 2 Color 3", "Feet Armor Type 2 Color 3");
                 equip.legsChampionParts = FindSet("Legs Armor Type 1 Color 3", "Feet Armor Type 1 Color 3");
@@ -1874,9 +2600,24 @@ namespace Incremental.Editor
             Transform handSocket = new GameObject("RightHandSocket").transform;
             if (rHand != null)
             {
-                handSocket.SetParent(rHand, false);
-                handSocket.localPosition = new Vector3(0f, 0.06f, 0.02f);
-                handSocket.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                if (usePaidW02 && rFore != null)
+                {
+                    // Align RightHandSocket in world space so weapon blades point cleanly FORWARD along the thumb & upright!
+                    Vector3 armDir = (rHand.position - rFore.position).normalized;
+                    Vector3 thumbFwd = Vector3.ProjectOnPlane(parent.forward, armDir).normalized;
+                    if (thumbFwd.sqrMagnitude < 0.01f) thumbFwd = parent.forward;
+                    Vector3 sockRight = -thumbFwd;
+                    Vector3 sockFwd = Vector3.Cross(sockRight, armDir).normalized;
+                    handSocket.position = rHand.position + armDir * 0.085f + thumbFwd * 0.02f;
+                    handSocket.rotation = Quaternion.AngleAxis(48f, armDir) * Quaternion.LookRotation(sockFwd, armDir);
+                    handSocket.SetParent(rHand, worldPositionStays: true);
+                }
+                else
+                {
+                    handSocket.SetParent(rHand, false);
+                    handSocket.localPosition = new Vector3(0f, 0.06f, 0.02f);
+                    handSocket.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                }
             }
             else
             {
@@ -1885,12 +2626,21 @@ namespace Incremental.Editor
             }
             if (anim != null) anim.rightHandSocket = handSocket;
 
-            // ===== UPGRADABLE 3D BACKPACKS (4 Real Medieval RPG Packs, Oriented Facing Outward at 0°!) =====
+            // ===== UPGRADABLE 3D BACKPACKS (4 Real Medieval RPG Packs, World-Aligned Outward at 0°!) =====
             Transform packParent = upperChestBone != null ? upperChestBone : (chestBone != null ? chestBone : parent);
             var packRoot = new GameObject("BackpackMountRoot").transform;
-            packRoot.SetParent(packParent, false);
-            packRoot.localPosition = new Vector3(0f, 0.05f, -0.22f);
-            packRoot.localRotation = Quaternion.identity;
+            if (usePaidW02 && packParent != null)
+            {
+                packRoot.position = packParent.position - parent.forward * 0.22f + Vector3.up * 0.04f;
+                packRoot.rotation = parent.rotation;
+                packRoot.SetParent(packParent, worldPositionStays: true);
+            }
+            else
+            {
+                packRoot.SetParent(packParent, false);
+                packRoot.localPosition = new Vector3(0f, 0.05f, -0.22f);
+                packRoot.localRotation = Quaternion.identity;
+            }
             equip.backpackRoot = packRoot;
 
             equip.packWovenVisual = MountEquipPrefab(packRoot, "Pack_Woven", PathPackWovenPrefab,
@@ -2076,6 +2826,83 @@ namespace Incremental.Editor
             spawner.borderWallTowerRoofMat = towerRoofMat;
             spawner.farGroundMaterial = farGroundMat;
 
+            // AAA 2-Tier Long-Range Opaque GPU-Instanced Grass (130m draw distance, ZERO alpha overdraw, smooth GPU fade!)
+            var foliage = mgr.AddComponent<AmbientFoliageRenderer>();
+            var fLayers = new List<AmbientFoliageRenderer.FoliageLayer>(8);
+
+            var grassNearMesh = SaveOrUpdateMesh($"{ArtDir}/StylizedOpaqueGrassClump.asset", AmbientFoliageRenderer.BuildStylizedOpaqueGrassMesh());
+            var grassFarMesh  = SaveOrUpdateMesh($"{ArtDir}/StylizedOpaqueGrassFarLOD.asset", AmbientFoliageRenderer.BuildStylizedFarGrassMesh());
+
+            var grassShader = Shader.Find("Incremental/StylizedGrassInstanced") ?? Shader.Find("Universal Render Pipeline/Lit");
+            var grassNearMat = SaveGrassMaterial($"{MatDir}/Mat_StylizedOpaqueGrass.mat", grassShader, fadeInStart: 0f, fadeInEnd: 0f, fadeStart: 44f, fadeEnd: 58f);
+            var grassFarMat  = SaveGrassMaterial($"{MatDir}/Mat_StylizedOpaqueGrassFar.mat", grassShader, fadeInStart: 38f, fadeInEnd: 52f, fadeStart: 98f, fadeEnd: 132f);
+
+            // Near Lush Grass (0m -> 58m, 16x16 cells = ~145 clumps/cell)
+            fLayers.Add(new AmbientFoliageRenderer.FoliageLayer
+            {
+                label = "StylizedOpaqueGrassNear",
+                mesh = grassNearMesh,
+                materials = new[] { grassNearMat },
+                countPerCell = 145,
+                minScale = 0.90f,
+                maxScale = 1.45f,
+                heightMultiplier = 1.0f,
+                yOffset = -0.02f,
+                minRadius = 0f,
+                maxRadius = 58f,
+                seedSalt = 101,
+                useOrganicClumping = true,
+                useShaderDistanceFade = true
+            });
+
+            // Far Rolling-Hill Grass (38m -> 132m, ultra-cheap 15-tri tufts so distant hillsides stay lush all the way to the trees!)
+            fLayers.Add(new AmbientFoliageRenderer.FoliageLayer
+            {
+                label = "StylizedOpaqueGrassFar",
+                mesh = grassFarMesh,
+                materials = new[] { grassFarMat },
+                countPerCell = 85,
+                minScale = 1.15f,
+                maxScale = 1.75f,
+                heightMultiplier = 1.0f,
+                yOffset = -0.025f,
+                minRadius = 38f,
+                maxRadius = 132f,
+                seedSalt = 109,
+                useOrganicClumping = true,
+                useShaderDistanceFade = true
+            });
+
+            // Fix OniValley SM_Fern, Elephant-Ear Bush & Pampas dark canopy lighting -> vibrant sunlit URP cutout materials!
+            Material fixedFernMat  = BuildSunlitFernMaterial();
+            Material fixedBushMat  = SettlementBuilder.BuildSunlitCutoutMaterialFromPrefab(SettlementBuilder.PathOniElephantBush, "Assets/Art/Materials/Mat_SunlitElephantBush.mat", new Color(0.46f, 0.78f, 0.24f, 1f), 0.35f);
+            Material fixedPampaMat = SettlementBuilder.BuildSunlitCutoutMaterialFromPrefab(SettlementBuilder.PathOniPampaGroup,   "Assets/Art/Materials/Mat_SunlitPampaReed.mat",   new Color(0.86f, 0.80f, 0.56f, 1f), 0.32f);
+
+            // Ferns & Wildflowers (92m-108m) + User-selected Clovers, Mushrooms, Jade Lotus, Bushes & Pampas (feathering softly into settlement edges!)
+            TryAddFoliageLayer(fLayers, "WoodlandFern", PathPaidFernStyl,     countPerCell: 5, minScale: 0.52f, maxScale: 0.88f, heightMult: 1.0f, yOffset: -0.02f, maxRadius: 92f,  seedSalt: 202, preferLodIndex: 0, materialOverride: fixedFernMat, customCampInner: 21f, customCampOuter: 30f);
+            TryAddFoliageLayer(fLayers, "YellowFlower", PathPaidFlowerYellow, countPerCell: 7, minScale: 1.45f, maxScale: 2.20f, heightMult: 1.0f, yOffset: -0.08f, maxRadius: 108f, seedSalt: 303, preferLodIndex: 2, customCampInner: 18f, customCampOuter: 28f);
+            TryAddFoliageLayer(fLayers, "BlueFlower",   PathPaidFlowerBlue,   countPerCell: 7, minScale: 1.45f, maxScale: 2.15f, heightMult: 1.0f, yOffset: 0.00f,  maxRadius: 108f, seedSalt: 404, preferLodIndex: 0, customCampInner: 18f, customCampOuter: 28f);
+            TryAddFoliageLayer(fLayers, "PinkFlower",   PathPaidFlowerPink,   countPerCell: 5, minScale: 0.58f, maxScale: 0.92f, heightMult: 1.0f, yOffset: -0.01f, maxRadius: 102f, seedSalt: 505, preferLodIndex: 2, customCampInner: 18f, customCampOuter: 28f);
+            TryAddFoliageLayer(fLayers, "WhiteDaisy",   PathPaidFlowerWhite,  countPerCell: 5, minScale: 0.60f, maxScale: 0.94f, heightMult: 1.0f, yOffset: -0.01f, maxRadius: 102f, seedSalt: 606, preferLodIndex: 1, customCampInner: 18f, customCampOuter: 28f);
+
+            // Newly selected Wildwood & Stylized Nature ground flora interspersed throughout the world AND settlement edges!
+            // Uses lightweight LOD2 meshes & balanced close/mid radii so FPS stays silky smooth (90-120+ FPS)!
+            TryAddFoliageLayer(fLayers, "WildClovers",  SettlementBuilder.PathWildClovers04,   countPerCell: 3, minScale: 0.65f, maxScale: 1.15f, heightMult: 1.0f, yOffset: -0.01f, maxRadius: 62f, seedSalt: 707, preferLodIndex: 2, customCampInner: 16f, customCampOuter: 26f);
+            TryAddFoliageLayer(fLayers, "MushRed",      SettlementBuilder.PathWildMushRed,     countPerCell: 2, minScale: 0.36f, maxScale: 0.62f, heightMult: 1.0f, yOffset: -0.01f, maxRadius: 56f, seedSalt: 808, preferLodIndex: 2, customCampInner: 16f, customCampOuter: 25f);
+            TryAddFoliageLayer(fLayers, "MushYellow",   SettlementBuilder.PathWildMushYellow,  countPerCell: 1, minScale: 0.28f, maxScale: 0.48f, heightMult: 1.0f, yOffset: -0.01f, maxRadius: 54f, seedSalt: 818, preferLodIndex: 2, customCampInner: 16f, customCampOuter: 25f);
+            TryAddFoliageLayer(fLayers, "MushBrown",    SettlementBuilder.PathWildMushBrown,   countPerCell: 1, minScale: 0.38f, maxScale: 0.65f, heightMult: 1.0f, yOffset: -0.01f, maxRadius: 54f, seedSalt: 828, preferLodIndex: 2, customCampInner: 16f, customCampOuter: 25f);
+            TryAddFoliageLayer(fLayers, "OniMushroom",  SettlementBuilder.PathOniMushroom,     countPerCell: 2, minScale: 0.85f, maxScale: 1.35f, heightMult: 1.0f, yOffset: -0.01f, maxRadius: 52f, seedSalt: 838, preferLodIndex: 0, customCampInner: 16f, customCampOuter: 25f);
+            TryAddFoliageLayer(fLayers, "JadeLotus",    SettlementBuilder.PathOniJadeLotus,    countPerCell: 1, minScale: 1.45f, maxScale: 2.25f, heightMult: 1.0f, yOffset:  0.00f, maxRadius: 46f, seedSalt: 848, preferLodIndex: 0, customCampInner: 18f, customCampOuter: 27f);
+            TryAddFoliageLayer(fLayers, "ElephantBush", SettlementBuilder.PathOniElephantBush, countPerCell: 1, minScale: 0.22f, maxScale: 0.36f, heightMult: 1.0f, yOffset: -0.02f, maxRadius: 68f, seedSalt: 858, preferLodIndex: 0, materialOverride: fixedBushMat,  customCampInner: 21f, customCampOuter: 31f);
+            TryAddFoliageLayer(fLayers, "PampaCluster", SettlementBuilder.PathOniPampaGroup,   countPerCell: 2, minScale: 0.72f, maxScale: 1.15f, heightMult: 1.0f, yOffset: -0.02f, maxRadius: 88f, seedSalt: 868, preferLodIndex: 0, materialOverride: fixedPampaMat, customCampInner: 21f, customCampOuter: 31f);
+            TryAddFoliageLayer(fLayers, "PampaStem",    SettlementBuilder.PathOniPampaStem,    countPerCell: 2, minScale: 0.75f, maxScale: 1.18f, heightMult: 1.0f, yOffset: -0.02f, maxRadius: 82f, seedSalt: 878, preferLodIndex: 0, materialOverride: fixedPampaMat, customCampInner: 21f, customCampOuter: 31f);
+            foliage.layers = fLayers.ToArray();
+
+            // Periodic Living Sky Bird Flocks (4K Animated Ravens & White Pigeons!)
+            var birds = mgr.AddComponent<AmbientBirdFlockManager>();
+            birds.ravenPrefab  = AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidSkyRaven);
+            birds.pigeonPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidSkyPigeon);
+
             var dayNight = mgr.AddComponent<DayNightController>();
             dayNight.sunLight = RenderSettings.sun;
             dayNight.globalVolume = Object.FindAnyObjectByType<Volume>();
@@ -2114,6 +2941,175 @@ namespace Incremental.Editor
             audio.forgeAnvilClip       = AssetDatabase.LoadAssetAtPath<AudioClip>(PathAnvilClip);
             audio.recallTeleportClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathTeleportClip);
             audio.uiClickClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathUiClickClip);
+        }
+
+        private static Mesh SaveOrUpdateMesh(string assetPath, Mesh fresh)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(fresh, assetPath);
+                return fresh;
+            }
+            existing.Clear();
+            existing.vertices = fresh.vertices;
+            existing.uv = fresh.uv;
+            existing.triangles = fresh.triangles;
+            existing.normals = fresh.normals;
+            existing.RecalculateBounds();
+            Object.DestroyImmediate(fresh);
+            EditorUtility.SetDirty(existing);
+            return existing;
+        }
+
+        private static Material SaveGrassMaterial(string matPath, Shader grassShader, float fadeInStart, float fadeInEnd, float fadeStart, float fadeEnd)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(grassShader);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            else
+            {
+                mat.shader = grassShader;
+            }
+            mat.enableInstancing = true;
+            if (mat.HasProperty("_RootColor")) mat.SetColor("_RootColor", new Color(0.09f, 0.22f, 0.05f, 1f));
+            if (mat.HasProperty("_MidColor"))  mat.SetColor("_MidColor",  new Color(0.17f, 0.37f, 0.08f, 1f));
+            if (mat.HasProperty("_TipColor"))  mat.SetColor("_TipColor",  new Color(0.32f, 0.50f, 0.13f, 1f));
+            if (mat.HasProperty("_WindSpeed")) mat.SetFloat("_WindSpeed", 1.85f);
+            if (mat.HasProperty("_WindStrength")) mat.SetFloat("_WindStrength", 0.075f);
+            if (mat.HasProperty("_FadeInStart")) mat.SetFloat("_FadeInStart", fadeInStart);
+            if (mat.HasProperty("_FadeInEnd"))   mat.SetFloat("_FadeInEnd", fadeInEnd);
+            if (mat.HasProperty("_FadeStart"))   mat.SetFloat("_FadeStart", fadeStart);
+            if (mat.HasProperty("_FadeEnd"))     mat.SetFloat("_FadeEnd", fadeEnd);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material BuildSunlitFernMaterial()
+        {
+            var srcFernMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/HIVEMIND/OniValley/URP/Art/Materials/M_Overgrowth_Fern1.mat");
+            if (srcFernMat == null) return null;
+
+            Texture fernBaseTex = srcFernMat.HasProperty("_BaseMaps") ? srcFernMat.GetTexture("_BaseMaps")
+                                : (srcFernMat.HasProperty("_BaseColorMap") ? srcFernMat.GetTexture("_BaseColorMap") : null);
+            Texture fernNormTex = srcFernMat.HasProperty("_NormalMap") ? srcFernMat.GetTexture("_NormalMap") : null;
+            if (fernBaseTex == null) return null;
+
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null) return null;
+
+            string outPath = $"{MatDir}/Mat_StylizedSunlitFern.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(outPath);
+            if (mat == null)
+            {
+                mat = new Material(urpLit);
+                AssetDatabase.CreateAsset(mat, outPath);
+            }
+            else
+            {
+                mat.shader = urpLit;
+            }
+
+            mat.SetTexture("_BaseMap", fernBaseTex);
+            if (fernNormTex != null)
+            {
+                mat.SetTexture("_BumpMap", fernNormTex);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            mat.SetColor("_BaseColor", new Color(0.54f, 0.84f, 0.30f, 1f));
+            mat.SetFloat("_AlphaClip", 1f);
+            mat.SetFloat("_Cutoff", 0.38f);
+            mat.SetFloat("_Cull", 0f); // Double-sided fronds!
+            mat.SetFloat("_Smoothness", 0.15f);
+            mat.EnableKeyword("_ALPHATEST_ON");
+            mat.renderQueue = (int)RenderQueue.AlphaTest;
+            mat.enableInstancing = true;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static void TryAddFoliageLayer(
+            List<AmbientFoliageRenderer.FoliageLayer> list,
+            string label,
+            string prefabPath,
+            int countPerCell,
+            float minScale,
+            float maxScale,
+            float heightMult,
+            float yOffset,
+            float maxRadius,
+            int seedSalt,
+            int preferLodIndex,
+            Material materialOverride = null,
+            float customCampInner = -1f,
+            float customCampOuter = -1f)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null) return;
+
+            MeshFilter chosenMf = null;
+            MeshRenderer chosenMr = null;
+
+            var lodGroup = prefab.GetComponentInChildren<LODGroup>(true);
+            if (lodGroup != null)
+            {
+                var lods = lodGroup.GetLODs();
+                int idx = Mathf.Clamp(preferLodIndex, 0, Mathf.Max(0, lods.Length - 1));
+                if (lods.Length > 0 && lods[idx].renderers != null)
+                {
+                    foreach (var r in lods[idx].renderers)
+                    {
+                        if (r is MeshRenderer mr)
+                        {
+                            var mf = mr.GetComponent<MeshFilter>();
+                            if (mf != null && mf.sharedMesh != null)
+                            {
+                                chosenMf = mf;
+                                chosenMr = mr;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (chosenMf == null)
+            {
+                chosenMf = prefab.GetComponentInChildren<MeshFilter>(true);
+                chosenMr = chosenMf != null ? chosenMf.GetComponent<MeshRenderer>() : null;
+            }
+
+            if (chosenMf == null || chosenMf.sharedMesh == null || chosenMr == null || chosenMr.sharedMaterials == null)
+                return;
+
+            var mats = materialOverride != null ? new[] { materialOverride } : chosenMr.sharedMaterials;
+            foreach (var m in mats)
+            {
+                if (m != null && !m.enableInstancing)
+                {
+                    m.enableInstancing = true;
+                    EditorUtility.SetDirty(m);
+                }
+            }
+
+            list.Add(new AmbientFoliageRenderer.FoliageLayer
+            {
+                label = label,
+                mesh = chosenMf.sharedMesh,
+                materials = mats,
+                countPerCell = countPerCell,
+                minScale = minScale,
+                maxScale = maxScale,
+                heightMultiplier = heightMult,
+                yOffset = yOffset,
+                maxRadius = maxRadius,
+                seedSalt = seedSalt,
+                customCampInnerRadius = customCampInner,
+                customCampOuterRadius = customCampOuter
+            });
         }
 
         private static void BuildUI(PanelSettings panelSettings)

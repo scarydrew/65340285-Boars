@@ -8,8 +8,8 @@ namespace Incremental.Player
     /// <summary>
     /// Modular WoW-Style Visible 3D Equipment Controller attached to BOTH the live Hero AND the
     /// Inventory Paperdoll 3D Preview Hero!
-    /// - Uses 100% REAL sculpted free Unity modular armor meshes (GanzSe Free Modular Character)
-    ///   plus real 3D backpacks and 8 distinct 3D weapons/tools — ZERO primitive cubes or spheres!
+    /// - Supports Stylized Warrior 02 (4K modular Viking armor + tiered leather/Stormguard/Grand Marshal finishes
+    ///   + 3 sculpted head helms) with automatic fallback to free GanzSe modular armor.
     /// - Automatically hides hair when a helmet/hood is equipped so hair never clips through headgear.
     /// - Plays a juicy squash-and-stretch bulge on the equipped Backpack when loot warps inside!
     /// </summary>
@@ -32,6 +32,12 @@ namespace Incremental.Player
         public GameObject[] legsLeatherParts;
         public GameObject[] legsSteelParts;
         public GameObject[] legsChampionParts;
+        public GameObject basePantsVisual;
+
+        [Header("Optional Tiered Armor Material Overrides (for shared modular meshes)")]
+        public Material tier1ArmorMaterial;
+        public Material tier2ArmorMaterial;
+        public Material tier3ArmorMaterial;
 
         [Header("Back / Upgradable 3D Backpack Visuals (4 Tiers, Properly Oriented)")]
         public Transform backpackRoot;
@@ -98,15 +104,52 @@ namespace Incremental.Player
             SetActiveSafe(headIronHelm, head == GearCatalog.IronHelm);
             SetActiveSafe(headLioncrestHelm, head == GearCatalog.LioncrestHelm);
 
-            // Chest + Pauldrons/Arms + Belt
-            SetActiveArray(chestQuiltedParts, chest == GearCatalog.QuiltedTunic);
-            SetActiveArray(chestChainParts, chest == GearCatalog.ChainHauberk);
-            SetActiveArray(chestMarshalParts, chest == GearCatalog.MarshalPlate);
+            // Chest + Pauldrons/Arms + Belt (disable all first so shared modular meshes toggle cleanly!)
+            SetActiveArray(chestQuiltedParts, false);
+            SetActiveArray(chestChainParts, false);
+            SetActiveArray(chestMarshalParts, false);
+            if (chest == GearCatalog.QuiltedTunic)
+            {
+                SetActiveArray(chestQuiltedParts, true);
+                ApplyMaterialToArray(chestQuiltedParts, tier1ArmorMaterial);
+            }
+            else if (chest == GearCatalog.ChainHauberk)
+            {
+                SetActiveArray(chestChainParts, true);
+                ApplyMaterialToArray(chestChainParts, tier2ArmorMaterial);
+            }
+            else if (chest == GearCatalog.MarshalPlate)
+            {
+                SetActiveArray(chestMarshalParts, true);
+                ApplyMaterialToArray(chestMarshalParts, tier3ArmorMaterial);
+            }
 
-            // Legs + Boots
-            SetActiveArray(legsLeatherParts, legs == GearCatalog.LeatherBreeches);
-            SetActiveArray(legsSteelParts, legs == GearCatalog.SteelGreaves);
-            SetActiveArray(legsChampionParts, legs == GearCatalog.ChampionPlates);
+            // Legs + Boots (disable all first so shared modular meshes toggle cleanly!)
+            SetActiveArray(legsLeatherParts, false);
+            SetActiveArray(legsSteelParts, false);
+            SetActiveArray(legsChampionParts, false);
+            if (legs == GearCatalog.LeatherBreeches)
+            {
+                SetActiveArray(legsLeatherParts, true);
+                ApplyMaterialToArray(legsLeatherParts, tier1ArmorMaterial);
+                ApplyMaterialToSingle(basePantsVisual, tier1ArmorMaterial);
+            }
+            else if (legs == GearCatalog.SteelGreaves)
+            {
+                SetActiveArray(legsSteelParts, true);
+                ApplyMaterialToArray(legsSteelParts, tier2ArmorMaterial);
+                ApplyMaterialToSingle(basePantsVisual, tier2ArmorMaterial);
+            }
+            else if (legs == GearCatalog.ChampionPlates)
+            {
+                SetActiveArray(legsChampionParts, true);
+                ApplyMaterialToArray(legsChampionParts, tier3ArmorMaterial);
+                ApplyMaterialToSingle(basePantsVisual, tier3ArmorMaterial);
+            }
+            else
+            {
+                ApplyMaterialToSingle(basePantsVisual, tier1ArmorMaterial);
+            }
 
             // Upgradable 3D Backpacks
             SetActiveSafe(packWovenVisual, pack == GearCatalog.PackWoven);
@@ -181,6 +224,21 @@ namespace Incremental.Player
             if (arr == null) return;
             for (int i = 0; i < arr.Length; i++)
                 if (arr[i] != null && arr[i].activeSelf != active) arr[i].SetActive(active);
+        }
+
+        private static void ApplyMaterialToArray(GameObject[] arr, Material mat)
+        {
+            if (arr == null || mat == null) return;
+            for (int i = 0; i < arr.Length; i++)
+                ApplyMaterialToSingle(arr[i], mat);
+        }
+
+        private static void ApplyMaterialToSingle(GameObject go, Material mat)
+        {
+            if (go == null || mat == null) return;
+            var r = go.GetComponent<Renderer>();
+            if (r != null && r.sharedMaterial != mat)
+                r.sharedMaterial = mat;
         }
     }
 }

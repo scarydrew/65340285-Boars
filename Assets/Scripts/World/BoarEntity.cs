@@ -107,7 +107,10 @@ namespace Incremental.World
                 _staggerTimer -= dt;
                 Vector3 nextPos = transform.position + _knockVelocity * dt;
                 if (new Vector2(nextPos.x, nextPos.z).magnitude > campKeepoutRadius)
+                {
+                    nextPos = WorldSpawner.ResolveObstaclePosition(nextPos, 0.78f, out _);
                     transform.position = WorldSpawner.SampleGroundPosition(nextPos);
+                }
                 _knockVelocity = Vector3.Lerp(_knockVelocity, Vector3.zero, dt * 10f);
                 return;
             }
@@ -135,6 +138,14 @@ namespace Incremental.World
             Vector3 candidate = transform.position + dir * (wanderSpeed * dt);
             if (new Vector2(candidate.x, candidate.z).magnitude < campKeepoutRadius)
             {
+                PickNextWanderPoint();
+                return;
+            }
+
+            Vector3 resolved = WorldSpawner.ResolveObstaclePosition(candidate, 0.78f, out bool blockedByObstacle);
+            if (blockedByObstacle)
+            {
+                transform.position = WorldSpawner.SampleGroundPosition(resolved);
                 PickNextWanderPoint();
                 return;
             }
@@ -219,17 +230,21 @@ namespace Incremental.World
 
         private void PickNextWanderPoint()
         {
-            for (int attempt = 0; attempt < 4; attempt++)
+            for (int attempt = 0; attempt < 6; attempt++)
             {
                 Vector2 offset = Random.insideUnitCircle * wanderRadius;
                 Vector3 pt = HomePosition + new Vector3(offset.x, 0f, offset.y);
                 if (new Vector2(pt.x, pt.z).magnitude >= campKeepoutRadius + 0.6f)
                 {
-                    _wanderTarget = WorldSpawner.SampleGroundPosition(pt);
-                    return;
+                    Vector3 resolved = WorldSpawner.ResolveObstaclePosition(pt, 0.78f, out bool blocked);
+                    if (!blocked)
+                    {
+                        _wanderTarget = WorldSpawner.SampleGroundPosition(resolved);
+                        return;
+                    }
                 }
             }
-            _wanderTarget = HomePosition;
+            _wanderTarget = WorldSpawner.ResolveObstaclePosition(HomePosition, 0.78f, out _);
         }
     }
 }
