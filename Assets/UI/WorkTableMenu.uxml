@@ -14,7 +14,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Label name="wt-subtitle" text="Crafted tools and backpacks visibly appear on your character and boost gathering &amp; haul power." class="card-desc" style="margin-top: 12px; margin-bottom: 12px;" />
+            <ui:Label name="wt-subtitle" text="Crafted tools and backpacks visibly appear on your character and boost gathering &amp; haul power." class="card-desc" style="margin-top: 10px; margin-bottom: 10px;" />
 
             <ui:ScrollView class="upgrade-scroll">
                 <ui:VisualElement name="gear-list" class="upgrade-list" />

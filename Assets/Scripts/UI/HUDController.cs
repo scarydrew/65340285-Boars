@@ -531,12 +531,13 @@ namespace Incremental.UI
                 }
                 else if (physDefeated >= BoarEvolution.TotalPhysicalFrontierBoars)
                 {
-                    _valBoarsPct.text = $"T{tier.TierIndex} {tier.DisplayName} ({tier.CreditPerKill}x) · Frontier Complete: 1,000,000 / 1,000,000";
+                    _valBoarsPct.text = $"T{tier.TierIndex} {tier.DisplayName} ({tier.CreditPerKill}x) · Frontier Complete: 65,000,000 / 65,000,000";
                 }
                 else
                 {
+                    // Weighted boar-credit milestone readout (#36): matches main counter (+5 per T2 boar toward 100k, etc.!)
                     string milestoneLabel = tier.TierIndex < 5 ? $"Next Tier (T{tier.TierIndex + 1})" : "Final Frontier";
-                    _valBoarsPct.text = $"T{tier.TierIndex} {tier.DisplayName} ({tier.CreditPerKill}x) · {milestoneLabel}: {physDefeated:N0} / {tier.EndPhysicalInclusive:N0}";
+                    _valBoarsPct.text = $"T{tier.TierIndex} {tier.DisplayName} ({tier.CreditPerKill}x) · {milestoneLabel}: {slain:N0} / {tier.EndCreditInclusive:N0}";
                 }
             }
         }
@@ -562,7 +563,7 @@ namespace Incremental.UI
             if (_evoModalMult != null)
                 _evoModalMult.text = $"EVERY BOAR NOW COUNTS AS {evo.creditPerKill}X BOARS!";
             if (_evoModalDesc != null)
-                _evoModalDesc.text = $"All remaining wild boars across the 2.84 km Frontier have evolved into {evo.tierName}s — growing larger, tougher, and awarding {evo.creditPerKill}x boar credit per kill toward 65,340,285!";
+                _evoModalDesc.text = $"All remaining wild boars across the 2.84 km Frontier have evolved into {evo.tierName}s ({evo.creditPerKill}x boar credit per kill)! Boars, Oaks & Boulders have grown significantly tougher AND Settlement Workstation Rank Lv {evo.tierIndex} is now UNLOCKED for crafting Tier {evo.tierIndex} gear!";
 
             _evoModalBackdrop.RemoveFromClassList("hidden");
             GameEvents.RaiseMenuStateChanged(ActiveMenu.EvolutionModal);
@@ -700,8 +701,10 @@ namespace Incremental.UI
                 _slotAxe.EnableInClassList("slot-locked", !has);
                 _slotAxe.EnableInClassList("slot-active", has && eq == woodId);
                 if (_slotAxeName != null && has)
-                    _slotAxeName.text = woodId == GearCatalog.StormwoodWaraxe ? "Waraxe"
-                        : (woodId == GearCatalog.IronwoodHatchet ? "Cleaver" : "Hatchet");
+                {
+                    var g = GearCatalog.GetGear(woodId);
+                    _slotAxeName.text = ShortGearLabel(g != null ? g.DisplayName : "Axe");
+                }
             }
 
             if (_slotPickaxe != null)
@@ -710,7 +713,10 @@ namespace Incremental.UI
                 _slotPickaxe.EnableInClassList("slot-locked", !has);
                 _slotPickaxe.EnableInClassList("slot-active", has && eq == mineId);
                 if (_slotPickaxeName != null && has)
-                    _slotPickaxeName.text = mineId == GearCatalog.SteelPickaxe ? "Stormpick" : "Pickaxe";
+                {
+                    var g = GearCatalog.GetGear(mineId);
+                    _slotPickaxeName.text = ShortGearLabel(g != null ? g.DisplayName : "Pickaxe");
+                }
             }
 
             if (_slotClub != null)
@@ -719,9 +725,19 @@ namespace Incremental.UI
                 _slotClub.EnableInClassList("slot-locked", !has);
                 _slotClub.EnableInClassList("slot-active", has && eq == weapId);
                 if (_slotClubName != null && has)
-                    _slotClubName.text = weapId == GearCatalog.BladeOfBoars ? "Boar Blade"
-                        : (weapId == GearCatalog.StormguardMace ? "War Mace" : "Boar Club");
+                {
+                    var g = GearCatalog.GetGear(weapId);
+                    _slotClubName.text = ShortGearLabel(g != null ? g.DisplayName : "Weapon");
+                }
             }
+        }
+
+        private static string ShortGearLabel(string displayName)
+        {
+            if (string.IsNullOrEmpty(displayName)) return "Gear";
+            if (displayName.Length <= 11) return displayName;
+            string[] words = displayName.Split(' ');
+            return words.Length >= 2 ? words[words.Length - 1] : displayName.Substring(0, 11);
         }
 
         private void PopPill(VisualElement pill)

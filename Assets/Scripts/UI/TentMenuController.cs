@@ -124,7 +124,7 @@ namespace Incremental.UI
                 string magTxt = mag > 0.1f ? $"{mag:0.#}m" : "Off";
                 string bulkTxt = StatCalculator.HasBulkDepositUnlocked(state) ? "Unlocked" : "Locked";
                 string recallTxt = StatCalculator.HasCampRecallUnlocked(state) ? $"{StatCalculator.GetCampRecallCooldown(state):0}s CD" : "Locked";
-                _statsLine.text = $"Carry: {carry}  ·  Scoop: {scoopTxt}  ·  Magnet: {magTxt}  ·  Bulk: {bulkTxt}  ·  [H] Recall: {recallTxt}";
+                _statsLine.text = $"Herd Tier {state.GetCurrentHerdTierIndex()}/5  ·  Carry: {carry:N0}  ·  Scoop: {scoopTxt}  ·  Magnet: {magTxt}  ·  Bulk: {bulkTxt}  ·  [H]: {recallTxt}";
             }
 
             _listContainer.Clear();
@@ -137,10 +137,12 @@ namespace Incremental.UI
             {
                 int rank = state.GetCampUpgradeRank(def.Id);
                 bool maxed = rank >= def.MaxRank;
+                int requiredTier = 1;
+                bool tierLocked = !maxed && state.IsCampUpgradeTierLocked(def, out requiredTier);
                 bool prereqMet = string.IsNullOrEmpty(def.PrerequisiteId) ||
                                  state.GetCampUpgradeRank(def.PrerequisiteId) >= def.PrerequisiteRank;
                 var cost = def.GetCostForRank(rank);
-                bool affordable = !maxed && prereqMet && state.CanAfford(cost);
+                bool affordable = !maxed && !tierLocked && prereqMet && state.CanAfford(cost);
 
                 var card = new VisualElement();
                 card.AddToClassList("upgrade-card");
@@ -155,7 +157,9 @@ namespace Incremental.UI
                 title.AddToClassList("card-title");
 
                 string rankText = def.MaxRank > 1
-                    ? (maxed ? $"MAX (Lv {rank}/{def.MaxRank})" : (rank > 0 ? $"Lv {rank} / {def.MaxRank}" : (prereqMet ? $"Lv 0 / {def.MaxRank}" : "LOCKED")))
+                    ? (maxed ? $"MAX (Lv {rank}/{def.MaxRank})"
+                        : (tierLocked ? $"Lv {rank}/{def.MaxRank} · NEEDS HERD T{requiredTier}"
+                            : (rank > 0 ? $"Lv {rank} / {def.MaxRank}" : (prereqMet ? $"Lv 0 / {def.MaxRank}" : "LOCKED"))))
                     : (maxed ? "BUILT" : (prereqMet ? "READY TO BUILD" : "LOCKED"));
                 var badge = new Label(rankText);
                 badge.AddToClassList("card-rank");
@@ -174,9 +178,14 @@ namespace Incremental.UI
                 var action = new VisualElement();
                 action.AddToClassList("card-action");
 
+                string prereqLabel = UpgradeCatalog.GetCampUpgrade(def.PrerequisiteId)?.DisplayName ?? "Prerequisite";
                 string costText = maxed
                     ? "MAXED"
-                    : (!prereqMet ? $"Requires {UpgradeCatalog.GetCampUpgrade(def.PrerequisiteId)?.DisplayName}" : cost.FormatShort());
+                    : (tierLocked
+                        ? $"Reach Herd Evolution Tier {requiredTier}"
+                        : (!prereqMet
+                            ? (def.PrerequisiteRank > 1 ? $"Requires {prereqLabel} Lv {def.PrerequisiteRank}" : $"Requires {prereqLabel}")
+                            : cost.FormatShort()));
 
                 var costLbl = new Label(costText);
                 costLbl.AddToClassList("card-cost");
@@ -187,7 +196,7 @@ namespace Incremental.UI
                     if (state.TryBuyCampUpgrade(capturedId))
                         RebuildList();
                 });
-                buyBtn.text = maxed ? "Maxed" : (rank == 0 ? "Build" : "Upgrade");
+                buyBtn.text = maxed ? "Maxed" : (tierLocked ? $"Tier {requiredTier} Req" : (rank == 0 ? "Build" : "Upgrade"));
                 buyBtn.AddToClassList("buy-btn");
                 if (!affordable)
                 {

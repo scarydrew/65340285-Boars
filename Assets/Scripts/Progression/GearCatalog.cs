@@ -6,11 +6,11 @@ namespace Incremental.Progression
 {
     public enum GearRarity
     {
-        Common,     // White
-        Uncommon,   // Classic RPG Green
-        Rare,       // Classic RPG Blue
-        Epic,       // Classic RPG Purple
-        Legendary   // Classic RPG Orange-Gold
+        Common,     // Tier 1 — White
+        Uncommon,   // Tier 2 — Classic RPG Green
+        Rare,       // Tier 3 — Classic RPG Blue
+        Epic,       // Tier 4 — Classic RPG Purple
+        Legendary   // Tier 5 — Classic RPG Orange-Gold
     }
 
     public enum GearSlot
@@ -19,11 +19,22 @@ namespace Incremental.Progression
         WoodTool,
         MiningTool,
         Head,
+        Shoulders,
         Chest,
+        Hands,
         Legs,
+        Feet,
         Backpack,
         Ring,
         Necklace
+    }
+
+    public enum WeaponStyle
+    {
+        None,
+        ClubMace,
+        Sword,
+        Dagger
     }
 
     public enum CraftingStationKind
@@ -42,6 +53,7 @@ namespace Incremental.Progression
         public string BonusSummary;
         public GearRarity Rarity = GearRarity.Common;
         public GearSlot Slot;
+        public WeaponStyle WeaponStyle = WeaponStyle.None;
         public CraftingStationKind Station;
         public int RequiredStationRank = 1;
         public string PrerequisiteGearId;
@@ -66,312 +78,878 @@ namespace Incremental.Progression
     }
 
     /// <summary>
-    /// Classic WoW / South Park-inspired RPG Equipment Catalog with 27 unique tiered items
-    /// across Work Table (Weapons, Tools, Upgradable Backpacks), Armor Forge (Head/Chest/Legs),
-    /// and Jeweler's Bench (Rings/Necklaces). Every item has a unique 3D visual / icon and upgrades cleanly!
+    /// v0.6.0 Complete 75-Item / 13-Slot Classic RPG Equipment Catalog (Monte Carlo balanced across 5,000 runs!):
+    /// - Work Table (15 items): 5 Chained Backpacks + 5 Wood Axes + 5 Mining Pickaxes (T1..T5)
+    /// - Weapon Smithy (15 weapons): 5 Clubs/Maces + 5 Swords + 5 Daggers (T1..T5)
+    /// - Armor Forge (30 items): 5 Head + 5 Shoulders + 5 Chest + 5 Hands (Gloves) + 5 Legs + 5 Feet (Boots) (T1..T5)
+    /// - Jeweler's Bench (15 items): 10 Rings (2 per tier: Combat & Harvest) + 5 Amulets (T1..T5)
     /// </summary>
     [NoAutoStaticsCleanup]
     public static class GearCatalog
     {
-        // Work Table Weapons & Tools (8 distinct tiered models!)
-        public const string StoneAxe          = "gear_stone_axe";
-        public const string IronwoodHatchet   = "gear_ironwood_hatchet";
-        public const string StormwoodWaraxe   = "gear_stormwood_waraxe";
-        public const string StonePickaxe      = "gear_stone_pickaxe";
-        public const string SteelPickaxe      = "gear_steel_pickaxe";
-        public const string BoarBoneClub      = "gear_boar_bone_club";
-        public const string StormguardMace    = "gear_stormguard_mace";
-        public const string BladeOfBoars      = "gear_blade_thousand_boars";
+        // ===== WORK TABLE: 5 BACKPACKS =====
+        public const string PackWoven           = "gear_pack_woven";
+        public const string PackLeather         = "gear_pack_leather";
+        public const string PackStormguard      = "gear_pack_stormguard";
+        public const string PackRuneforged      = "gear_pack_runeforged";
+        public const string PackTitan           = "gear_pack_titan";
 
-        // Work Table Upgradable Backpacks (4 visible tiered 3D packs + warp-in pickup!)
-        public const string PackWoven         = "gear_pack_woven";
-        public const string PackLeather       = "gear_pack_leather";
-        public const string PackStormguard    = "gear_pack_stormguard";
-        public const string PackTitan         = "gear_pack_titan";
+        // ===== WORK TABLE: 5 WOOD AXES =====
+        public const string StoneAxe            = "gear_stone_axe";
+        public const string IronAxe             = "gear_iron_axe";
+        public const string IronwoodHatchet     = "gear_ironwood_hatchet";
+        public const string StormwoodWaraxe     = "gear_stormwood_waraxe";
+        public const string WorldsplitterAxe    = "gear_worldsplitter_axe";
 
-        // Armor Forge (Head / Chest / Legs — all visibly appear on the unarmored hero!)
-        public const string LinenHood         = "gear_linen_hood";
-        public const string IronHelm          = "gear_iron_helm";
-        public const string LioncrestHelm     = "gear_lioncrest_helm";
-        public const string QuiltedTunic      = "gear_quilted_tunic";
-        public const string ChainHauberk      = "gear_chain_hauberk";
-        public const string MarshalPlate      = "gear_marshal_plate";
-        public const string LeatherBreeches   = "gear_leather_breeches";
-        public const string SteelGreaves      = "gear_steel_greaves";
-        public const string ChampionPlates    = "gear_champion_plates";
+        // ===== WORK TABLE: 5 MINING PICKAXES =====
+        public const string StonePickaxe        = "gear_stone_pickaxe";
+        public const string IronPickaxe         = "gear_iron_pickaxe";
+        public const string SteelPickaxe        = "gear_steel_pickaxe";
+        public const string MithrilPickaxe      = "gear_mithril_pickaxe";
+        public const string CataclysmPickaxe    = "gear_cataclysm_pickaxe";
 
-        // Jeweler's Bench (Rings & Necklaces)
-        public const string CopperBoarRing    = "gear_copper_boar_ring";
-        public const string CrimsonCritRing   = "gear_crimson_crit_ring";
-        public const string EmeraldHaulRing   = "gear_emerald_haul_ring";
-        public const string GoldenTuskRing    = "gear_golden_tusk_ring";
-        public const string HearthPendant     = "gear_hearth_pendant";
-        public const string GrindAmulet       = "gear_grind_amulet";
+        // ===== WEAPON SMITHY: 5 CLUBS / MACES =====
+        public const string BoarBoneClub        = "gear_boar_bone_club";
+        public const string IronboundCudgel     = "gear_ironbound_cudgel";
+        public const string StormguardMace      = "gear_stormguard_mace";
+        public const string CrusaderHammer      = "gear_crusader_hammer";
+        public const string TitanMaul           = "gear_titan_maul";
+
+        // ===== WEAPON SMITHY: 5 SWORDS =====
+        public const string MilitiaSword        = "gear_militia_sword";
+        public const string FootmanBroadsword   = "gear_footman_broadsword";
+        public const string KnightGreatsword    = "gear_knight_greatsword";
+        public const string AlderwoodRuneblade  = "gear_alderwood_runeblade";
+        public const string BladeOfBoars        = "gear_blade_thousand_boars";
+
+        // ===== WEAPON SMITHY: 5 DAGGERS =====
+        public const string FlintKnife          = "gear_flint_knife";
+        public const string BoartuskDirk        = "gear_boartusk_dirk";
+        public const string ShadowStiletto      = "gear_shadow_stiletto";
+        public const string NightbladeFang      = "gear_nightblade_fang";
+        public const string EvisceratorDagger   = "gear_eviscerator_dagger";
+
+        // ===== ARMOR FORGE: 5 HEAD =====
+        public const string LinenHood           = "gear_linen_hood";
+        public const string ScoutCap            = "gear_scout_cap";
+        public const string IronHelm            = "gear_iron_helm";
+        public const string LioncrestHelm       = "gear_lioncrest_helm";
+        public const string HighlordCrown       = "gear_highlord_crown";
+
+        // ===== ARMOR FORGE: 5 SHOULDERS =====
+        public const string BurlapMantle        = "gear_burlap_mantle";
+        public const string BoarhidePauldrons   = "gear_boarhide_pauldrons";
+        public const string StormSpaulders      = "gear_storm_spaulders";
+        public const string MarshalPauldrons    = "gear_marshal_pauldrons";
+        public const string TitanMantle         = "gear_titan_mantle";
+
+        // ===== ARMOR FORGE: 5 CHEST =====
+        public const string QuiltedTunic        = "gear_quilted_tunic";
+        public const string RangerJerkin        = "gear_ranger_jerkin";
+        public const string ChainHauberk        = "gear_chain_hauberk";
+        public const string MarshalPlate        = "gear_marshal_plate";
+        public const string BoarslayerAegis     = "gear_boarslayer_aegis";
+
+        // ===== ARMOR FORGE: 5 HANDS / GLOVES =====
+        public const string HempHandwraps       = "gear_hemp_handwraps";
+        public const string BoarGrips           = "gear_boar_grips";
+        public const string IronGauntlets       = "gear_iron_gauntlets";
+        public const string PlateCrushers       = "gear_plate_crushers";
+        public const string FistsOfBoars        = "gear_fists_of_boars";
+
+        // ===== ARMOR FORGE: 5 LEGS =====
+        public const string LeatherBreeches     = "gear_leather_breeches";
+        public const string HideLegguards       = "gear_hide_legguards";
+        public const string SteelGreaves        = "gear_steel_greaves";
+        public const string ChampionPlates      = "gear_champion_plates";
+        public const string SovereignLegs       = "gear_sovereign_legs";
+
+        // ===== ARMOR FORGE: 5 FEET / BOOTS =====
+        public const string PeasantSandals      = "gear_peasant_sandals";
+        public const string TrailblazerBoots    = "gear_trailblazer_boots";
+        public const string IronSabatons        = "gear_iron_sabatons";
+        public const string WarstriderBoots     = "gear_warstrider_boots";
+        public const string WindrunnerBoots     = "gear_windrunner_boots";
+
+        // ===== JEWELER'S BENCH: 10 RINGS (2 per Tier!) =====
+        public const string CopperBoarRing      = "gear_copper_boar_ring";
+        public const string WoodcutterBand      = "gear_woodcutter_band";
+        public const string SilverHunterRing    = "gear_silver_hunter_ring";
+        public const string QuarryGarnetRing    = "gear_quarry_garnet_ring";
+        public const string CrimsonCritRing     = "gear_crimson_crit_ring";
+        public const string EmeraldHaulRing     = "gear_emerald_haul_ring";
+        public const string SapphireTempest     = "gear_sapphire_tempest";
+        public const string SunforgedSignet     = "gear_sunforged_signet";
+        public const string GoldenTuskRing      = "gear_golden_tusk_ring";
+        public const string EndlessCleaveRing   = "gear_endless_cleave_ring";
+
+        // ===== JEWELER'S BENCH: 5 AMULETS =====
+        public const string BoneCharm           = "gear_bone_charm";
+        public const string HearthPendant       = "gear_hearth_pendant";
+        public const string ValorMedallion      = "gear_valor_medallion";
+        public const string ForestHeart         = "gear_forest_heart";
+        public const string GrindAmulet         = "gear_grind_amulet";
 
         public static readonly GearDef[] AllGear =
         {
-            // ===== WORK TABLE: BACKPACKS (Equipable, visible on back, warps pickups inside!) =====
+            // =========================================================================
+            // WORK TABLE: 5 TIERED BACKPACKS (Chained upgrades T1 -> T5)
+            // =========================================================================
             new GearDef
             {
                 Id = PackWoven, DisplayName = "Woven Peasant Pack", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.WorkTable, RequiredStationRank = 1, Slot = GearSlot.Backpack,
                 Description = "A sturdy hemp rucksack worn on your back. Picked-up loot warps straight inside!",
-                BonusSummary = "x3 Carry · 4.5m Wide Scoop · Warp-to-Bag Pickup",
-                CarryMultiplier = 3.0f, ScoopRadiusBonus = 4.5f,
-                CraftCost = new ResourceCost(18, 22, 10)
+                BonusSummary = "x2.6 Carry · +2 Base Carry · 4.5m Scoop · Warp-to-Bag",
+                CarryMultiplier = 2.6f, CarryFlatBonus = 2, ScoopRadiusBonus = 4.5f,
+                CraftCost = new ResourceCost(8, 10, 6)
             },
             new GearDef
             {
                 Id = PackLeather, DisplayName = "Explorer's Leather Pack", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.WorkTable, RequiredStationRank = 2, Slot = GearSlot.Backpack,
                 PrerequisiteGearId = PackWoven,
-                Description = "Upgrades your Woven Peasant Pack with reinforced boar-hide leather, side pouches, and brass buckles.",
-                BonusSummary = "x8 Carry · 8.0m Scoop · +8% Move Speed · +4 Base Carry",
-                CarryMultiplier = 8.0f, CarryFlatBonus = 4, ScoopRadiusBonus = 8.0f, MoveSpeedBonus = 0.08f,
-                CraftCost = new ResourceCost(75, 65, 45)
+                Description = "Upgrades your Woven Pack with reinforced bristleback hide, side pouches, and brass buckles.",
+                BonusSummary = "x5.0 Carry · +4 Base Carry · 8m Scoop · +7% Speed · x1.18 Yield",
+                CarryMultiplier = 5.0f, CarryFlatBonus = 4, ScoopRadiusBonus = 8.0f, MoveSpeedBonus = 0.07f, AllYieldMultiplier = 1.18,
+                CraftCost = new ResourceCost(560, 480, 450)
             },
             new GearDef
             {
                 Id = PackStormguard, DisplayName = "Stormguard Campaign Pack", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.WorkTable, RequiredStationRank = 3, Slot = GearSlot.Backpack,
                 PrerequisiteGearId = PackLeather,
-                Description = "Upgrades your Explorer's Leather Pack into an emerald-steel warpack issued to veteran frontier scouts.",
-                BonusSummary = "x20 Carry · 12.0m Scoop · +15% Speed · x1.35 Yield",
-                CarryMultiplier = 20.0f, CarryFlatBonus = 10, ScoopRadiusBonus = 12.0f, MoveSpeedBonus = 0.15f, AllYieldMultiplier = 1.35,
-                CraftCost = new ResourceCost(260, 200, 180)
+                Description = "Upgrades your Leather Pack into an emerald-steel warpack issued to veteran frontier scouts.",
+                BonusSummary = "x10 Carry · +8 Base Carry · 12m Scoop · +14% Speed · x1.45 Yield",
+                CarryMultiplier = 10.0f, CarryFlatBonus = 8, ScoopRadiusBonus = 12.0f, MoveSpeedBonus = 0.14f, AllYieldMultiplier = 1.45,
+                CraftCost = new ResourceCost(58_000, 50_000, 48_000)
             },
             new GearDef
             {
-                Id = PackTitan, DisplayName = "Titan's Dimensional Pack", Rarity = GearRarity.Epic,
+                Id = PackRuneforged, DisplayName = "Runeforged Expedition Pack", Rarity = GearRarity.Epic,
                 Station = CraftingStationKind.WorkTable, RequiredStationRank = 4, Slot = GearSlot.Backpack,
                 PrerequisiteGearId = PackStormguard,
-                Description = "Upgrades your Stormguard Campaign Pack into a gilded spatial pack that vacuums entire herds.",
-                BonusSummary = "x50 Carry · 18.0m Scoop · +22% Speed · x2.2 Yield",
-                CarryMultiplier = 50.0f, CarryFlatBonus = 20, ScoopRadiusBonus = 18.0f, MoveSpeedBonus = 0.22f, AllYieldMultiplier = 2.2,
-                CraftCost = new ResourceCost(1200, 950, 950)
+                Description = "Arcane-stitched sapphire expedition pack enchanted to compress thousands of boar carcasses.",
+                BonusSummary = "x18 Carry · +14 Base Carry · 16m Scoop · +22% Speed · x1.85 Yield",
+                CarryMultiplier = 18.0f, CarryFlatBonus = 14, ScoopRadiusBonus = 16.0f, MoveSpeedBonus = 0.22f, AllYieldMultiplier = 1.85,
+                CraftCost = new ResourceCost(9_500_000, 8_200_000, 7_800_000)
+            },
+            new GearDef
+            {
+                Id = PackTitan, DisplayName = "Titan's Dimensional Pack", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 5, Slot = GearSlot.Backpack,
+                PrerequisiteGearId = PackRuneforged,
+                Description = "Gilded spatial war-pack forged for the final purge of the Colossal Warboar frontier.",
+                BonusSummary = "x32 Carry · +22 Base Carry · 22m Scoop · +30% Speed · x2.50 Yield",
+                CarryMultiplier = 32.0f, CarryFlatBonus = 22, ScoopRadiusBonus = 22.0f, MoveSpeedBonus = 0.30f, AllYieldMultiplier = 2.50,
+                CraftCost = new ResourceCost(950_000_000, 820_000_000, 780_000_000)
             },
 
-            // ===== WORK TABLE: WEAPONS & TOOLS =====
+            // =========================================================================
+            // WORK TABLE: 5 WOOD AXES (T1 -> T5)
+            // =========================================================================
             new GearDef
             {
                 Id = StoneAxe, DisplayName = "Stone Hatchet", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.WorkTable, RequiredStationRank = 1,
                 Slot = GearSlot.WoodTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Tree,
-                Description = "A hand-lashed woodsman's axe that fells Alderwood oaks fast.",
-                BonusSummary = "+12 Tree Dmg · +3 Base Dmg · x1.8 Wood Yield",
-                GeneralDamageBonus = 3, SpecialtyDamageBonus = 12, SpecialtyYieldMultiplier = 1.8,
-                CraftCost = new ResourceCost(0, 5, 5)
+                Description = "A hand-lashed woodsman's axe that fells Alderwood oaks cleanly.",
+                BonusSummary = "+14 Tree Dmg · +2 Base Dmg · x1.6 Wood Yield",
+                GeneralDamageBonus = 2, SpecialtyDamageBonus = 14, SpecialtyYieldMultiplier = 1.6,
+                CraftCost = new ResourceCost(0, 4, 4)
             },
             new GearDef
             {
-                Id = IronwoodHatchet, DisplayName = "Ironwood Cleaver", Rarity = GearRarity.Uncommon,
+                Id = IronAxe, DisplayName = "Forester's Iron Axe", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.WorkTable, RequiredStationRank = 2,
                 Slot = GearSlot.WoodTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Tree,
-                Description = "Tempered emerald-steel forest axe that clears groves in seconds.",
-                BonusSummary = "+42 Tree Dmg · +10 Base Dmg · x3.2 Wood Yield",
-                GeneralDamageBonus = 10, SpecialtyDamageBonus = 42, SpecialtyYieldMultiplier = 3.2,
-                CraftCost = new ResourceCost(30, 55, 45)
+                Description = "Heavy cast-iron felling axe balanced to chop tough Tier 2 timber.",
+                BonusSummary = "+190 Tree Dmg · +18 Base Dmg · x2.4 Wood Yield",
+                GeneralDamageBonus = 18, SpecialtyDamageBonus = 190, SpecialtyYieldMultiplier = 2.4,
+                CraftCost = new ResourceCost(340, 480, 400)
             },
             new GearDef
             {
-                Id = StormwoodWaraxe, DisplayName = "Alderwood Emerald Waraxe", Rarity = GearRarity.Rare,
+                Id = IronwoodHatchet, DisplayName = "Ironwood Cleaver", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.WorkTable, RequiredStationRank = 3,
                 Slot = GearSlot.WoodTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Tree,
-                Description = "Twin-bladed masterwork felling axe engraved with forest runes.",
-                BonusSummary = "+120 Tree Dmg · +28 Base Dmg · x6.0 Wood Yield · +1 Cleave",
-                GeneralDamageBonus = 28, SpecialtyDamageBonus = 120, SpecialtyYieldMultiplier = 6.0, CleaveBonus = 1,
-                CraftCost = new ResourceCost(180, 260, 220)
+                Description = "Tempered emerald-steel forest axe that clears entire groves in seconds.",
+                BonusSummary = "+4.6K Tree Dmg · +340 Base Dmg · x3.8 Wood Yield",
+                GeneralDamageBonus = 340, SpecialtyDamageBonus = 4_600, SpecialtyYieldMultiplier = 3.8,
+                CraftCost = new ResourceCost(42_000, 60_000, 50_000)
             },
+            new GearDef
+            {
+                Id = StormwoodWaraxe, DisplayName = "Alderwood Emerald Waraxe", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 4,
+                Slot = GearSlot.WoodTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Tree,
+                Description = "Twin-bladed masterwork felling axe engraved with frontier runes.",
+                BonusSummary = "+115K Tree Dmg · +7.2K Base Dmg · x6.2 Wood Yield · +1 Cleave",
+                GeneralDamageBonus = 7_200, SpecialtyDamageBonus = 115_000, SpecialtyYieldMultiplier = 6.2, CleaveBonus = 1,
+                CraftCost = new ResourceCost(6_800_000, 9_600_000, 8_000_000)
+            },
+            new GearDef
+            {
+                Id = WorldsplitterAxe, DisplayName = "Worldsplitter Lumber-Axe", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 5,
+                Slot = GearSlot.WoodTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Tree,
+                Description = "Crimson-runed mythic greataxe capable of felling ancient forests in a single shockwave.",
+                BonusSummary = "+2.8M Tree Dmg · +160K Base Dmg · x10.5 Wood Yield · +3 Cleave",
+                GeneralDamageBonus = 160_000, SpecialtyDamageBonus = 2_800_000, SpecialtyYieldMultiplier = 10.5, CleaveBonus = 3,
+                CraftCost = new ResourceCost(720_000_000, 1_050_000_000, 860_000_000)
+            },
+
+            // =========================================================================
+            // WORK TABLE: 5 MINING PICKAXES (T1 -> T5)
+            // =========================================================================
             new GearDef
             {
                 Id = StonePickaxe, DisplayName = "Rough Timber Pickaxe", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.WorkTable, RequiredStationRank = 1,
                 Slot = GearSlot.MiningTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Stone,
                 Description = "A sturdy hand-carved miner's pick built to crack forest boulders.",
-                BonusSummary = "+12 Stone Dmg · +3 Base Dmg · x1.8 Stone Yield",
-                GeneralDamageBonus = 3, SpecialtyDamageBonus = 12, SpecialtyYieldMultiplier = 1.8,
-                CraftCost = new ResourceCost(0, 5, 6)
+                BonusSummary = "+14 Stone Dmg · +2 Base Dmg · x1.7 Stone Yield",
+                GeneralDamageBonus = 2, SpecialtyDamageBonus = 14, SpecialtyYieldMultiplier = 1.7,
+                CraftCost = new ResourceCost(0, 4, 5)
+            },
+            new GearDef
+            {
+                Id = IronPickaxe, DisplayName = "Quarryman's Iron Pickaxe", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 2,
+                Slot = GearSlot.MiningTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Stone,
+                Description = "Weighted iron miner's pick forged for shattering dense Tier 2 granite.",
+                BonusSummary = "+190 Stone Dmg · +18 Base Dmg · x2.6 Stone Yield",
+                GeneralDamageBonus = 18, SpecialtyDamageBonus = 190, SpecialtyYieldMultiplier = 2.6,
+                CraftCost = new ResourceCost(340, 400, 500)
             },
             new GearDef
             {
                 Id = SteelPickaxe, DisplayName = "Stormsteel Pickaxe", Rarity = GearRarity.Rare,
-                Station = CraftingStationKind.WorkTable, RequiredStationRank = 2,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 3,
                 Slot = GearSlot.MiningTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Stone,
-                Description = "Forged Stormsteel pickaxe that shatters granite into rich chunks.",
-                BonusSummary = "+48 Stone Dmg · +12 Base Dmg · x3.5 Stone Yield",
-                GeneralDamageBonus = 12, SpecialtyDamageBonus = 48, SpecialtyYieldMultiplier = 3.5,
-                CraftCost = new ResourceCost(30, 45, 60)
+                Description = "Forged Stormsteel pickaxe that splits cliff boulders into rich veins.",
+                BonusSummary = "+4.6K Stone Dmg · +340 Base Dmg · x4.2 Stone Yield",
+                GeneralDamageBonus = 340, SpecialtyDamageBonus = 4_600, SpecialtyYieldMultiplier = 4.2,
+                CraftCost = new ResourceCost(42_000, 50_000, 65_000)
             },
-            // ===== WEAPON SMITHY (Boar-Slaying Weapons!) =====
             new GearDef
             {
-                Id = BoarBoneClub, DisplayName = "Spiked Boar-Club", Rarity = GearRarity.Uncommon,
+                Id = MithrilPickaxe, DisplayName = "Mithril-Tipped Breaker", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 4,
+                Slot = GearSlot.MiningTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Stone,
+                Description = "Gleaming silver-blue mithril pick that turns massive boulders to rubble.",
+                BonusSummary = "+115K Stone Dmg · +7.2K Base Dmg · x6.8 Stone Yield · +1 Cleave",
+                GeneralDamageBonus = 7_200, SpecialtyDamageBonus = 115_000, SpecialtyYieldMultiplier = 6.8, CleaveBonus = 1,
+                CraftCost = new ResourceCost(6_800_000, 8_000_000, 10_500_000)
+            },
+            new GearDef
+            {
+                Id = CataclysmPickaxe, DisplayName = "Cataclysm Earthbreaker", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 5,
+                Slot = GearSlot.MiningTool, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Stone,
+                Description = "Golden seismic pickaxe infused with mountain fury — shatters entire stone outcrops.",
+                BonusSummary = "+2.8M Stone Dmg · +160K Base Dmg · x11.5 Stone Yield · +3 Cleave",
+                GeneralDamageBonus = 160_000, SpecialtyDamageBonus = 2_800_000, SpecialtyYieldMultiplier = 11.5, CleaveBonus = 3,
+                CraftCost = new ResourceCost(720_000_000, 860_000_000, 1_150_000_000)
+            },
+
+            // =========================================================================
+            // WEAPON SMITHY: 5 CLUBS / MACES (Crushing Base Damage + Huge Crit Mult)
+            // =========================================================================
+            new GearDef
+            {
+                Id = BoarBoneClub, DisplayName = "Spiked Boar-Club", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 1,
-                Slot = GearSlot.Weapon, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
-                Description = "A heavy spiked cudgel crafted for thinning dense boar herds.",
-                BonusSummary = "+16 Boar Dmg · +4 Base Dmg · +8% Crit",
-                GeneralDamageBonus = 4, SpecialtyDamageBonus = 16, CritChanceBonus = 0.08f,
-                CraftCost = new ResourceCost(10, 6, 5)
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.ClubMace, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Heavy oak & bone cudgel built for bone-crushing impacts on wild boars.",
+                BonusSummary = "+18 Boar Dmg · +4 Base · +4% Crit · +0.25x Crit Dmg",
+                GeneralDamageBonus = 4, SpecialtyDamageBonus = 18, CritChanceBonus = 0.04f, CritMultBonus = 0.25,
+                CraftCost = new ResourceCost(8, 7, 5)
+            },
+            new GearDef
+            {
+                Id = IronboundCudgel, DisplayName = "Ironbound Cudgel", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 2,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.ClubMace, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Iron-banded war club weighted to smash through thick Bristleback hides.",
+                BonusSummary = "+310 Boar Dmg · +52 Base · +6% Crit · +0.45x Crit Dmg · +1 Cleave",
+                GeneralDamageBonus = 52, SpecialtyDamageBonus = 310, CritChanceBonus = 0.06f, CritMultBonus = 0.45, CleaveBonus = 1,
+                CraftCost = new ResourceCost(720, 580, 760)
             },
             new GearDef
             {
                 Id = StormguardMace, DisplayName = "Stormguard War Mace", Rarity = GearRarity.Rare,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 3,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.ClubMace, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Flanged steel war-mace that shatters Ironhide Razorbacks in thunderous arcs.",
+                BonusSummary = "+7.8K Boar Dmg · +1.05K Base · +8% Crit · +0.75x Crit Dmg · +3 Cleave",
+                GeneralDamageBonus = 1_050, SpecialtyDamageBonus = 7_800, CritChanceBonus = 0.08f, CritMultBonus = 0.75, CleaveBonus = 3,
+                CraftCost = new ResourceCost(85_000, 68_000, 92_000)
+            },
+            new GearDef
+            {
+                Id = CrusaderHammer, DisplayName = "Crusader's Greathammer", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 4,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.ClubMace, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Towering consecrated warhammer forged to cave in Ancient Tusker skulls.",
+                BonusSummary = "+195K Boar Dmg · +22K Base · +10% Crit · +1.15x Crit Dmg · +6 Cleave",
+                GeneralDamageBonus = 22_000, SpecialtyDamageBonus = 195_000, CritChanceBonus = 0.10f, CritMultBonus = 1.15, CleaveBonus = 6,
+                CraftCost = new ResourceCost(16_500_000, 13_200_000, 17_800_000)
+            },
+            new GearDef
+            {
+                Id = TitanMaul, DisplayName = "Colossal Titan Maul", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 5,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.ClubMace, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Seismic gilded war-maul of mythic weight — turns Colossal Warboars into craters.",
+                BonusSummary = "+4.8M Boar Dmg · +480K Base · +12% Crit · +1.75x Crit Dmg · +10 Cleave · x1.5 Yield",
+                GeneralDamageBonus = 480_000, SpecialtyDamageBonus = 4_800_000, CritChanceBonus = 0.12f, CritMultBonus = 1.75, CleaveBonus = 10, AllYieldMultiplier = 1.5,
+                CraftCost = new ResourceCost(3_800_000_000, 2_900_000_000, 4_100_000_000)
+            },
+
+            // =========================================================================
+            // WEAPON SMITHY: 5 SWORDS (Wide Cleave Arcs + Balanced Power)
+            // =========================================================================
+            new GearDef
+            {
+                Id = MilitiaSword, DisplayName = "Militia Shortsword", Rarity = GearRarity.Common,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 1,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Sword, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "A trusty town-watch blade whose sweeping arcs cleave multiple boars at once.",
+                BonusSummary = "+15 Boar Dmg · +3 Base · +6% Crit · +1 Cleave",
+                GeneralDamageBonus = 3, SpecialtyDamageBonus = 15, CritChanceBonus = 0.06f, CleaveBonus = 1,
+                CraftCost = new ResourceCost(10, 7, 7)
+            },
+            new GearDef
+            {
+                Id = FootmanBroadsword, DisplayName = "Footman's Broadsword", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 2,
-                Slot = GearSlot.Weapon, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
-                Description = "Flanged steel war-mace that crushes multiple boars in one thunderous arc.",
-                BonusSummary = "+56 Boar Dmg · +18 Base Dmg · +12% Crit · +1 Cleave",
-                GeneralDamageBonus = 18, SpecialtyDamageBonus = 56, CritChanceBonus = 0.12f, CleaveBonus = 1,
-                CraftCost = new ResourceCost(75, 55, 80)
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Sword, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Classic blue-hilted Stormguard infantry broadsword built for carving wide paths.",
+                BonusSummary = "+255 Boar Dmg · +42 Base · +8% Crit · +2 Cleave",
+                GeneralDamageBonus = 42, SpecialtyDamageBonus = 255, CritChanceBonus = 0.08f, CleaveBonus = 2,
+                CraftCost = new ResourceCost(800, 640, 800)
+            },
+            new GearDef
+            {
+                Id = KnightGreatsword, DisplayName = "Knight's Bastard Sword", Rarity = GearRarity.Rare,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 3,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Sword, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Long tempered greatsword whose sweeping steel arcs slice through packs of Razorbacks.",
+                BonusSummary = "+6.4K Boar Dmg · +880 Base · +10% Crit · +5 Cleave",
+                GeneralDamageBonus = 880, SpecialtyDamageBonus = 6_400, CritChanceBonus = 0.10f, CleaveBonus = 5,
+                CraftCost = new ResourceCost(94_000, 75_000, 94_000)
+            },
+            new GearDef
+            {
+                Id = AlderwoodRuneblade, DisplayName = "Alderwood Runeblade", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 4,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Sword, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Emerald-etched champion claymore radiating forest energy across sweeping cleaves.",
+                BonusSummary = "+160K Boar Dmg · +18.5K Base · +13% Crit · +9 Cleave · x1.2 Yield",
+                GeneralDamageBonus = 18_500, SpecialtyDamageBonus = 160_000, CritChanceBonus = 0.13f, CleaveBonus = 9, AllYieldMultiplier = 1.20,
+                CraftCost = new ResourceCost(18_500_000, 14_800_000, 18_500_000)
             },
             new GearDef
             {
                 Id = BladeOfBoars, DisplayName = "Blade of a Thousand Boars", Rarity = GearRarity.Legendary,
-                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 3,
-                Slot = GearSlot.Weapon, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 5,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Sword, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
                 Description = "Foretold on an ancient flash drive: the mythic sword forged to end 65,340,285 boars.",
-                BonusSummary = "+140 Boar Dmg · +45 Base Dmg · +18% Crit · +3 Cleave · x1.5 Yield",
-                GeneralDamageBonus = 45, SpecialtyDamageBonus = 140, CritChanceBonus = 0.18f, CritMultBonus = 0.6,
-                CleaveBonus = 3, AllYieldMultiplier = 1.5,
-                CraftCost = new ResourceCost(260, 180, 220)
+                BonusSummary = "+3.9M Boar Dmg · +400K Base · +16% Crit · +0.8x Crit · +16 Cleave · x1.6 Yield",
+                GeneralDamageBonus = 400_000, SpecialtyDamageBonus = 3_900_000, CritChanceBonus = 0.16f, CritMultBonus = 0.80, CleaveBonus = 16, AllYieldMultiplier = 1.60,
+                CraftCost = new ResourceCost(4_500_000_000, 3_500_000_000, 4_300_000_000)
             },
 
-            // ===== ARMOR FORGE (Visible Head / Chest / Legs armor!) =====
+            // =========================================================================
+            // WEAPON SMITHY: 5 DAGGERS (Blinding Swing Speed + High Crit!)
+            // =========================================================================
+            new GearDef
+            {
+                Id = FlintKnife, DisplayName = "Flint Skinner's Knife", Rarity = GearRarity.Common,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 1,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Dagger, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Razor-sharp hunter's dagger built for lightning-fast strikes and vital crits.",
+                BonusSummary = "+12 Boar Dmg · +2 Base · +10% Crit · +0.20x Crit · +14% Swing Speed",
+                GeneralDamageBonus = 2, SpecialtyDamageBonus = 12, CritChanceBonus = 0.10f, CritMultBonus = 0.20, SwingSpeedBonus = 0.14f,
+                CraftCost = new ResourceCost(8, 5, 7)
+            },
+            new GearDef
+            {
+                Id = BoartuskDirk, DisplayName = "Boar-Tusk Dirk", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 2,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Dagger, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Curved ivory-hilted dirk that slips between bristled armor plates effortlessly.",
+                BonusSummary = "+215 Boar Dmg · +34 Base · +14% Crit · +0.45x Crit · +24% Swing Speed",
+                GeneralDamageBonus = 34, SpecialtyDamageBonus = 215, CritChanceBonus = 0.14f, CritMultBonus = 0.45, SwingSpeedBonus = 0.24f,
+                CraftCost = new ResourceCost(680, 540, 720)
+            },
+            new GearDef
+            {
+                Id = ShadowStiletto, DisplayName = "Shadowhand Stiletto", Rarity = GearRarity.Rare,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 3,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Dagger, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Slender blackened steel stiletto prized by frontier rogues for blurred flurries.",
+                BonusSummary = "+5.2K Boar Dmg · +700 Base · +18% Crit · +0.8x Crit · +35% Speed · +2 Cleave",
+                GeneralDamageBonus = 700, SpecialtyDamageBonus = 5_200, CritChanceBonus = 0.18f, CritMultBonus = 0.80, SwingSpeedBonus = 0.35f, CleaveBonus = 2,
+                CraftCost = new ResourceCost(80_000, 64_000, 86_000)
+            },
+            new GearDef
+            {
+                Id = NightbladeFang, DisplayName = "Nightblade Viper-Fang", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 4,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Dagger, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Amethyst-edged assassin blade that triggers non-stop blinding critical strikes.",
+                BonusSummary = "+130K Boar Dmg · +15K Base · +22% Crit · +1.2x Crit · +48% Speed · +4 Cleave",
+                GeneralDamageBonus = 15_000, SpecialtyDamageBonus = 130_000, CritChanceBonus = 0.22f, CritMultBonus = 1.20, SwingSpeedBonus = 0.48f, CleaveBonus = 4,
+                CraftCost = new ResourceCost(15_500_000, 12_400_000, 16_800_000)
+            },
+            new GearDef
+            {
+                Id = EvisceratorDagger, DisplayName = "Eviscerator Boar-Fang", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.WeaponSmithy, RequiredStationRank = 5,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Dagger, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "Mythic gilded twin-edge fang — delivers blinding crits faster than the eye can follow.",
+                BonusSummary = "+3.2M Boar Dmg · +330K Base · +28% Crit · +1.8x Crit · +65% Speed · +7 Cleave · x1.45 Yield",
+                GeneralDamageBonus = 330_000, SpecialtyDamageBonus = 3_200_000, CritChanceBonus = 0.28f, CritMultBonus = 1.80, SwingSpeedBonus = 0.65f, CleaveBonus = 7, AllYieldMultiplier = 1.45,
+                CraftCost = new ResourceCost(3_400_000_000, 2_650_000_000, 3_700_000_000)
+            },
+
+            // =========================================================================
+            // ARMOR FORGE: 5 HEAD (T1 -> T5)
+            // =========================================================================
             new GearDef
             {
                 Id = LinenHood, DisplayName = "Wayfarer's Linen Hood", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Head,
-                Description = "Simple stitched adventurer's cowl that keeps sun and tusks at bay.",
-                BonusSummary = "+15 Max Stamina · +15% Boar XP",
-                MaxStaminaBonus = 15f, XpMultiplier = 1.15,
-                CraftCost = new ResourceCost(12, 16, 8)
+                Description = "Simple stitched adventurer's cowl that keeps forest sun and tusks at bay.",
+                BonusSummary = "+14 Max Stamina · +12% Boar XP",
+                MaxStaminaBonus = 14f, XpMultiplier = 1.12,
+                CraftCost = new ResourceCost(14, 18, 12)
+            },
+            new GearDef
+            {
+                Id = ScoutCap, DisplayName = "Frontier Scout's Cap", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Head,
+                Description = "Boar-hide reinforced helm lined with warm fur for extended hunts.",
+                BonusSummary = "+38 Stamina · +20 Base Dmg · +4% Crit · +25% Boar XP",
+                MaxStaminaBonus = 38f, GeneralDamageBonus = 20, CritChanceBonus = 0.04f, XpMultiplier = 1.25,
+                CraftCost = new ResourceCost(900, 800, 900)
             },
             new GearDef
             {
                 Id = IronHelm, DisplayName = "Footman's Iron Helm", Rarity = GearRarity.Rare,
-                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Head,
-                Description = "Classic brimmed iron footman helmet hammered on the camp anvil.",
-                BonusSummary = "+45 Max Stamina · +6% Crit · +30% Boar XP",
-                MaxStaminaBonus = 45f, CritChanceBonus = 0.06f, XpMultiplier = 1.30,
-                CraftCost = new ResourceCost(65, 45, 85)
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Head,
+                Description = "Classic brimmed Stormsteel footman helmet hammered on the camp anvil.",
+                BonusSummary = "+85 Stamina · +380 Base Dmg · +7% Crit · +45% Boar XP",
+                MaxStaminaBonus = 85f, GeneralDamageBonus = 380, CritChanceBonus = 0.07f, XpMultiplier = 1.45,
+                CraftCost = new ResourceCost(108_000, 90_000, 125_000)
             },
             new GearDef
             {
                 Id = LioncrestHelm, DisplayName = "Lioncrest Greathelm", Rarity = GearRarity.Epic,
-                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Head,
-                Description = "Gilded royal crusader greathelm radiating relentless focus.",
-                BonusSummary = "+120 Max Stamina · +12% Crit · +1 Cleave · +60% Boar XP",
-                MaxStaminaBonus = 120f, CritChanceBonus = 0.12f, CleaveBonus = 1, XpMultiplier = 1.60,
-                CraftCost = new ResourceCost(320, 220, 380)
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Head,
+                Description = "Gilded royal crusader greathelm radiating relentless focus across the frontier.",
+                BonusSummary = "+180 Stamina · +9K Base Dmg · +10% Crit · +2 Cleave · +75% Boar XP",
+                MaxStaminaBonus = 180f, GeneralDamageBonus = 9_000, CritChanceBonus = 0.10f, CleaveBonus = 2, XpMultiplier = 1.75,
+                CraftCost = new ResourceCost(20_000_000, 16_000_000, 23_000_000)
             },
+            new GearDef
+            {
+                Id = HighlordCrown, DisplayName = "Crown of the Highlord", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Head,
+                Description = "Radiant golden sovereign warhelm worn by the ultimate conqueror of 65,340,285 boars.",
+                BonusSummary = "+360 Stamina · +210K Base Dmg · +14% Crit · +4 Cleave · x2.2 Boar XP",
+                MaxStaminaBonus = 360f, GeneralDamageBonus = 210_000, CritChanceBonus = 0.14f, CleaveBonus = 4, XpMultiplier = 2.20,
+                CraftCost = new ResourceCost(2_200_000_000, 1_700_000_000, 2_500_000_000)
+            },
+
+            // =========================================================================
+            // ARMOR FORGE: 5 SHOULDERS (DECOUPLED SLOT! T1 -> T5)
+            // =========================================================================
+            new GearDef
+            {
+                Id = BurlapMantle, DisplayName = "Burlap Shoulder Mantle", Rarity = GearRarity.Common,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Shoulders,
+                Description = "Padded peasant shoulder wraps stitched for extra swinging leverage.",
+                BonusSummary = "+2 Base Dmg · +10 Max Stamina",
+                GeneralDamageBonus = 2, MaxStaminaBonus = 10f,
+                CraftCost = new ResourceCost(13, 15, 12)
+            },
+            new GearDef
+            {
+                Id = BoarhidePauldrons, DisplayName = "Boarhide Fur Pauldrons", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Shoulders,
+                Description = "Thick pelted boar-fur mantle that visibly frames your warrior's shoulders.",
+                BonusSummary = "+30 Base Dmg · +28 Stamina · +1 Cleave",
+                GeneralDamageBonus = 30, MaxStaminaBonus = 28f, CleaveBonus = 1,
+                CraftCost = new ResourceCost(960, 860, 960)
+            },
+            new GearDef
+            {
+                Id = StormSpaulders, DisplayName = "Stormguard Steel Spaulders", Rarity = GearRarity.Rare,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Shoulders,
+                Description = "Riveted royal-blue iron spaulders built to power wide cleaving arcs.",
+                BonusSummary = "+600 Base Dmg · +68 Stamina · +2 Cleave",
+                GeneralDamageBonus = 600, MaxStaminaBonus = 68f, CleaveBonus = 2,
+                CraftCost = new ResourceCost(120_000, 98_000, 140_000)
+            },
+            new GearDef
+            {
+                Id = MarshalPauldrons, DisplayName = "Grand Marshal's Pauldrons", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Shoulders,
+                Description = "Towering gilded lion-crested pauldrons forged for frontline warlords.",
+                BonusSummary = "+14.5K Base Dmg · +145 Stamina · +3 Cleave",
+                GeneralDamageBonus = 14_500, MaxStaminaBonus = 145f, CleaveBonus = 3,
+                CraftCost = new ResourceCost(23_000_000, 18_500_000, 26_500_000)
+            },
+            new GearDef
+            {
+                Id = TitanMantle, DisplayName = "Mantle of the Boar-Titan", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Shoulders,
+                Description = "Colossal radiant shoulder plates infused with the fury of a million vanquished boars.",
+                BonusSummary = "+340K Base Dmg · +290 Stamina · +6 Cleave",
+                GeneralDamageBonus = 340_000, MaxStaminaBonus = 290f, CleaveBonus = 6,
+                CraftCost = new ResourceCost(2_800_000_000, 2_200_000_000, 3_200_000_000)
+            },
+
+            // =========================================================================
+            // ARMOR FORGE: 5 CHEST (T1 -> T5)
+            // =========================================================================
             new GearDef
             {
                 Id = QuiltedTunic, DisplayName = "Quilted Leather Harness", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Chest,
-                Description = "Reinforced leather chest straps and shoulder pads for early hauling.",
-                BonusSummary = "+20 Max Stamina · +2 Base Carry · +4 Base Dmg",
-                MaxStaminaBonus = 20f, CarryFlatBonus = 2, GeneralDamageBonus = 4,
-                CraftCost = new ResourceCost(16, 18, 12)
+                Description = "Reinforced leather chest straps and belt for early hunting & hauling.",
+                BonusSummary = "+18 Stamina · +2 Base Carry · +3 Base Dmg",
+                MaxStaminaBonus = 18f, CarryFlatBonus = 2, GeneralDamageBonus = 3,
+                CraftCost = new ResourceCost(18, 20, 14)
+            },
+            new GearDef
+            {
+                Id = RangerJerkin, DisplayName = "Outrider's Bristle Jerkin", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Chest,
+                Description = "Tough boiled boar-hide vest studded with iron clasps and extra haul hooks.",
+                BonusSummary = "+48 Stamina · +4 Base Carry · +40 Base Dmg",
+                MaxStaminaBonus = 48f, CarryFlatBonus = 4, GeneralDamageBonus = 40,
+                CraftCost = new ResourceCost(1_250, 1_100, 1_250)
             },
             new GearDef
             {
                 Id = ChainHauberk, DisplayName = "Stormguard Chain Hauberk", Rarity = GearRarity.Rare,
-                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Chest,
-                Description = "Steel breastplate and royal blue tabard with rounded iron pauldrons.",
-                BonusSummary = "+65 Max Stamina · +5 Base Carry · +18 Base Dmg",
-                MaxStaminaBonus = 65f, CarryFlatBonus = 5, GeneralDamageBonus = 18,
-                CraftCost = new ResourceCost(90, 65, 115)
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Chest,
+                Description = "Steel breastplate and royal blue tabard worn by veteran frontier guards.",
+                BonusSummary = "+110 Stamina · +7 Base Carry · +780 Base Dmg",
+                MaxStaminaBonus = 110f, CarryFlatBonus = 7, GeneralDamageBonus = 780,
+                CraftCost = new ResourceCost(150_000, 120_000, 168_000)
             },
             new GearDef
             {
                 Id = MarshalPlate, DisplayName = "Grand Marshal's Breastplate", Rarity = GearRarity.Epic,
-                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Chest,
-                Description = "Gleaming gold-trimmed plate and towering lion pauldrons of a frontier legend.",
-                BonusSummary = "+180 Max Stamina · +12 Base Carry · +60 Base Dmg · x1.4 Yield",
-                MaxStaminaBonus = 180f, CarryFlatBonus = 12, GeneralDamageBonus = 60, AllYieldMultiplier = 1.4,
-                CraftCost = new ResourceCost(420, 280, 480)
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Chest,
+                Description = "Gleaming gold-trimmed plate armor of an Alderwood frontier commander.",
+                BonusSummary = "+240 Stamina · +12 Base Carry · +19K Base Dmg · x1.30 Yield",
+                MaxStaminaBonus = 240f, CarryFlatBonus = 12, GeneralDamageBonus = 19_000, AllYieldMultiplier = 1.30,
+                CraftCost = new ResourceCost(29_000_000, 23_000_000, 33_000_000)
             },
             new GearDef
             {
-                Id = LeatherBreeches, DisplayName = "Stitched Strider Guards", Rarity = GearRarity.Common,
+                Id = BoarslayerAegis, DisplayName = "Aegis of the Boarslayer", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Chest,
+                Description = "Mythic sovereign warplate forged in dragon-fire to withstand Colossal Warboars.",
+                BonusSummary = "+480 Stamina · +20 Base Carry · +440K Base Dmg · x1.60 Yield",
+                MaxStaminaBonus = 480f, CarryFlatBonus = 20, GeneralDamageBonus = 440_000, AllYieldMultiplier = 1.60,
+                CraftCost = new ResourceCost(5_500_000_000, 4_300_000_000, 6_200_000_000)
+            },
+
+            // =========================================================================
+            // ARMOR FORGE: 5 HANDS / GLOVES (DECOUPLED SLOT! T1 -> T5)
+            // =========================================================================
+            new GearDef
+            {
+                Id = HempHandwraps, DisplayName = "Hemp Fighter's Handwraps", Rarity = GearRarity.Common,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Hands,
+                Description = "Tightly bound forearm wraps that protect your knuckles and speed up punches.",
+                BonusSummary = "+5% Swing Speed · +2 Base Dmg",
+                SwingSpeedBonus = 0.05f, GeneralDamageBonus = 2,
+                CraftCost = new ResourceCost(12, 14, 11)
+            },
+            new GearDef
+            {
+                Id = BoarGrips, DisplayName = "Boar-Hide War Grips", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Hands,
+                Description = "Heavy leather bracers and fingerless gloves giving iron grip on any weapon.",
+                BonusSummary = "+10% Swing Speed · +28 Base Dmg · +3% Crit",
+                SwingSpeedBonus = 0.10f, GeneralDamageBonus = 28, CritChanceBonus = 0.03f,
+                CraftCost = new ResourceCost(880, 780, 880)
+            },
+            new GearDef
+            {
+                Id = IronGauntlets, DisplayName = "Stormsteel Iron Gauntlets", Rarity = GearRarity.Rare,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Hands,
+                Description = "Articulated steel gauntlets that turn every blow into a weighted hammer strike.",
+                BonusSummary = "+15% Swing Speed · +540 Base Dmg · +5% Crit",
+                SwingSpeedBonus = 0.15f, GeneralDamageBonus = 540, CritChanceBonus = 0.05f,
+                CraftCost = new ResourceCost(105_000, 86_000, 120_000)
+            },
+            new GearDef
+            {
+                Id = PlateCrushers, DisplayName = "Marshal's Plate Crushers", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Hands,
+                Description = "Gilded battle-gauntlets with spiked knuckles for devastating critical strikes.",
+                BonusSummary = "+22% Swing Speed · +13K Base Dmg · +8% Crit · +0.40x Crit Dmg",
+                SwingSpeedBonus = 0.22f, GeneralDamageBonus = 13_000, CritChanceBonus = 0.08f, CritMultBonus = 0.40,
+                CraftCost = new ResourceCost(19_500_000, 15_500_000, 22_500_000)
+            },
+            new GearDef
+            {
+                Id = FistsOfBoars, DisplayName = "Gauntlets of a Thousand Boars", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Hands,
+                Description = "Radiant runeforged gauntlets pulsing with unstoppable battle haste.",
+                BonusSummary = "+30% Swing Speed · +310K Base Dmg · +12% Crit · +0.80x Crit Dmg",
+                SwingSpeedBonus = 0.30f, GeneralDamageBonus = 310_000, CritChanceBonus = 0.12f, CritMultBonus = 0.80,
+                CraftCost = new ResourceCost(2_000_000_000, 1_550_000_000, 2_300_000_000)
+            },
+
+            // =========================================================================
+            // ARMOR FORGE: 5 LEGS / PANTS (T1 -> T5)
+            // =========================================================================
+            new GearDef
+            {
+                Id = LeatherBreeches, DisplayName = "Stitched Strider Breeches", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Legs,
-                Description = "Supple leather knee guards built for leaping over dense boar herds.",
-                BonusSummary = "+10% Move Speed · +12 Max Stamina",
-                MoveSpeedBonus = 0.10f, MaxStaminaBonus = 12f,
-                CraftCost = new ResourceCost(14, 14, 10)
+                Description = "Supple leather leggings tailored for leaping over dense wild boar herds.",
+                BonusSummary = "+14 Max Stamina · +5% Move Speed",
+                MaxStaminaBonus = 14f, MoveSpeedBonus = 0.05f,
+                CraftCost = new ResourceCost(15, 15, 12)
+            },
+            new GearDef
+            {
+                Id = HideLegguards, DisplayName = "Bristle-Hide Legguards", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Legs,
+                Description = "Thick pelted thigh guards stitched with iron studs for relentless frontier marches.",
+                BonusSummary = "+40 Stamina · +9% Move Speed · +25 Base Dmg",
+                MaxStaminaBonus = 40f, MoveSpeedBonus = 0.09f, GeneralDamageBonus = 25,
+                CraftCost = new ResourceCost(1_060, 940, 1_060)
             },
             new GearDef
             {
                 Id = SteelGreaves, DisplayName = "Riveted Steel Greaves", Rarity = GearRarity.Rare,
-                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Legs,
-                Description = "Balanced steel shin and thigh plates boosting sprint & swing cadence.",
-                BonusSummary = "+18% Move Speed · +12% Swing Speed · +40 Max Stamina",
-                MoveSpeedBonus = 0.18f, SwingSpeedBonus = 0.12f, MaxStaminaBonus = 40f,
-                CraftCost = new ResourceCost(75, 55, 95)
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Legs,
+                Description = "Balanced Stormguard tassets and thigh plates boosting sprint & strike momentum.",
+                BonusSummary = "+95 Stamina · +14% Move Speed · +480 Base Dmg",
+                MaxStaminaBonus = 95f, MoveSpeedBonus = 0.14f, GeneralDamageBonus = 480,
+                CraftCost = new ResourceCost(128_000, 104_000, 145_000)
             },
             new GearDef
             {
                 Id = ChampionPlates, DisplayName = "Champion's Warplates", Rarity = GearRarity.Epic,
-                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Legs,
-                Description = "Gold-crested plate leggings turning you into an unstoppable juggernaut.",
-                BonusSummary = "+28% Move Speed · +22% Swing Speed · +100 Max Stamina · +2 Cleave",
-                MoveSpeedBonus = 0.28f, SwingSpeedBonus = 0.22f, MaxStaminaBonus = 100f, CleaveBonus = 2,
-                CraftCost = new ResourceCost(360, 240, 420)
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Legs,
+                Description = "Gold-crested plate leggings turning your hero into an unstoppable juggernaut.",
+                BonusSummary = "+200 Stamina · +20% Move Speed · +11.5K Base Dmg · +1 Cleave",
+                MaxStaminaBonus = 200f, MoveSpeedBonus = 0.20f, GeneralDamageBonus = 11_500, CleaveBonus = 1,
+                CraftCost = new ResourceCost(24_500_000, 19_500_000, 27_500_000)
             },
-
-            // ===== JEWELER'S BENCH (Rings & Necklaces) =====
             new GearDef
             {
-                Id = CopperBoarRing, DisplayName = "Copper Boar-Tooth Ring", Rarity = GearRarity.Uncommon,
+                Id = SovereignLegs, DisplayName = "Sovereign Titan Legplates", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Legs,
+                Description = "Mythic gilded war-greaves built to stride effortlessly across all 2.84 km of frontier.",
+                BonusSummary = "+400 Stamina · +26% Move Speed · +280K Base Dmg · +3 Cleave",
+                MaxStaminaBonus = 400f, MoveSpeedBonus = 0.26f, GeneralDamageBonus = 280_000, CleaveBonus = 3,
+                CraftCost = new ResourceCost(3_100_000_000, 2_400_000_000, 3_500_000_000)
+            },
+
+            // =========================================================================
+            // ARMOR FORGE: 5 FEET / BOOTS (DECOUPLED SLOT! T1 -> T5)
+            // =========================================================================
+            new GearDef
+            {
+                Id = PeasantSandals, DisplayName = "Cobbled Leather Boots", Rarity = GearRarity.Common,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Feet,
+                Description = "Sturdy stitched peasant boots so you stop chasing boars barefoot.",
+                BonusSummary = "+7% Move Speed · +8 Max Stamina",
+                MoveSpeedBonus = 0.07f, MaxStaminaBonus = 8f,
+                CraftCost = new ResourceCost(12, 13, 10)
+            },
+            new GearDef
+            {
+                Id = TrailblazerBoots, DisplayName = "Trailblazer Fur-Lined Boots", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Feet,
+                Description = "Thick boar-fur trimmed frontier boots engineered for heavy hauling.",
+                BonusSummary = "+14% Move Speed · +25 Stamina · +2 Base Carry",
+                MoveSpeedBonus = 0.14f, MaxStaminaBonus = 25f, CarryFlatBonus = 2,
+                CraftCost = new ResourceCost(840, 720, 840)
+            },
+            new GearDef
+            {
+                Id = IronSabatons, DisplayName = "Stormguard Iron Sabatons", Rarity = GearRarity.Rare,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Feet,
+                Description = "Steel-plated battle boots that stomp clean paths through thick brush.",
+                BonusSummary = "+22% Move Speed · +60 Stamina · +4 Base Carry",
+                MoveSpeedBonus = 0.22f, MaxStaminaBonus = 60f, CarryFlatBonus = 4,
+                CraftCost = new ResourceCost(100_000, 82_000, 115_000)
+            },
+            new GearDef
+            {
+                Id = WarstriderBoots, DisplayName = "Warstrider Plated Boots", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Feet,
+                Description = "Enchanted gilded sabatons that make sprinting across miles feel weightless.",
+                BonusSummary = "+30% Move Speed · +130 Stamina · +8 Base Carry",
+                MoveSpeedBonus = 0.30f, MaxStaminaBonus = 130f, CarryFlatBonus = 8,
+                CraftCost = new ResourceCost(18_500_000, 14_800_000, 21_200_000)
+            },
+            new GearDef
+            {
+                Id = WindrunnerBoots, DisplayName = "Boots of the Endless Frontier", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Feet,
+                Description = "Winged mythic warboots that turn your hero into a golden blur across the plains.",
+                BonusSummary = "+40% Move Speed · +260 Stamina · +14 Base Carry",
+                MoveSpeedBonus = 0.40f, MaxStaminaBonus = 260f, CarryFlatBonus = 14,
+                CraftCost = new ResourceCost(1_850_000_000, 1_450_000_000, 2_150_000_000)
+            },
+
+            // =========================================================================
+            // JEWELER'S BENCH: 10 RINGS (2 per Tier across T1..T5: Combat & Harvest!)
+            // =========================================================================
+            new GearDef
+            {
+                Id = CopperBoarRing, DisplayName = "Copper Boar-Tooth Ring", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.JewelerBench, RequiredStationRank = 1, Slot = GearSlot.Ring,
-                Description = "A carved tusk band prized by rookie Alderwood hunters.",
-                BonusSummary = "+6% Crit · +15% Resource Yield",
-                CritChanceBonus = 0.06f, AllYieldMultiplier = 1.15,
-                CraftCost = new ResourceCost(35, 20, 35)
+                Description = "A carved tusk combat band prized by rookie Alderwood hunters.",
+                BonusSummary = "+4% Crit · +4 Base Dmg",
+                CritChanceBonus = 0.04f, GeneralDamageBonus = 4,
+                CraftCost = new ResourceCost(70, 56, 70)
+            },
+            new GearDef
+            {
+                Id = WoodcutterBand, DisplayName = "Woodcutter's Amber Band", Rarity = GearRarity.Common,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 1, Slot = GearSlot.Ring,
+                Description = "Warm pine-amber harvest ring that enriches every haul.",
+                BonusSummary = "x1.15 Resource Yield · +2 Base Carry",
+                AllYieldMultiplier = 1.15, CarryFlatBonus = 2,
+                CraftCost = new ResourceCost(65, 65, 62)
+            },
+            new GearDef
+            {
+                Id = SilverHunterRing, DisplayName = "Silver Hunter's Signet", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 2, Slot = GearSlot.Ring,
+                Description = "Engraved silver band sharpening swing cadence and lethal precision.",
+                BonusSummary = "+7% Crit · +45 Base Dmg · +8% Swing Speed",
+                CritChanceBonus = 0.07f, GeneralDamageBonus = 45, SwingSpeedBonus = 0.08f,
+                CraftCost = new ResourceCost(2_600, 2_100, 2_850)
+            },
+            new GearDef
+            {
+                Id = QuarryGarnetRing, DisplayName = "Quarryman's Garnet Ring", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 2, Slot = GearSlot.Ring,
+                Description = "Deep crimson garnet band favored by frontier loggers and miners.",
+                BonusSummary = "x1.30 Resource Yield · +4 Base Carry",
+                AllYieldMultiplier = 1.30, CarryFlatBonus = 4,
+                CraftCost = new ResourceCost(2_400, 2_400, 2_700)
             },
             new GearDef
             {
                 Id = CrimsonCritRing, DisplayName = "Crimson Fury Band", Rarity = GearRarity.Rare,
-                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 2, Slot = GearSlot.Ring,
-                Description = "Cut ruby ring pulsing with explosive critical power.",
-                BonusSummary = "+12% Crit · +0.60x Crit Dmg · +14% Swing Speed",
-                CritChanceBonus = 0.12f, CritMultBonus = 0.60, SwingSpeedBonus = 0.14f,
-                CraftCost = new ResourceCost(120, 75, 130)
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 3, Slot = GearSlot.Ring,
+                Description = "Cut ruby ring pulsing with explosive critical fury.",
+                BonusSummary = "+10% Crit · +0.55x Crit Dmg · +12% Swing Speed · +820 Base Dmg",
+                CritChanceBonus = 0.10f, CritMultBonus = 0.55, SwingSpeedBonus = 0.12f, GeneralDamageBonus = 820,
+                CraftCost = new ResourceCost(250_000, 205_000, 278_000)
             },
             new GearDef
             {
                 Id = EmeraldHaulRing, DisplayName = "Emerald Harvest Signet", Rarity = GearRarity.Rare,
-                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 2, Slot = GearSlot.Ring,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 3, Slot = GearSlot.Ring,
                 Description = "Verdant forest signet that multiplies every drop and haul.",
-                BonusSummary = "x1.55 Resource Yield · +6 Base Carry",
-                AllYieldMultiplier = 1.55, CarryFlatBonus = 6,
-                CraftCost = new ResourceCost(110, 95, 125)
+                BonusSummary = "x1.55 Resource Yield · +8 Base Carry",
+                AllYieldMultiplier = 1.55, CarryFlatBonus = 8,
+                CraftCost = new ResourceCost(228_000, 228_000, 252_000)
             },
             new GearDef
             {
-                Id = GoldenTuskRing, DisplayName = "Golden Tusk Royal Signet", Rarity = GearRarity.Epic,
-                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 3, Slot = GearSlot.Ring,
-                Description = "Masterwork signet worn only by legends of the boar frontier.",
-                BonusSummary = "x2.0 Resource Yield · +15% Crit · +35 Base Dmg · +40% Boar XP",
-                AllYieldMultiplier = 2.0, CritChanceBonus = 0.15f, GeneralDamageBonus = 35, XpMultiplier = 1.40,
-                CraftCost = new ResourceCost(450, 320, 460)
+                Id = SapphireTempest, DisplayName = "Sapphire Tempest Band", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 4, Slot = GearSlot.Ring,
+                Description = "Storm-cut sapphire ring crackling with devastating cleave power.",
+                BonusSummary = "+13% Crit · +0.90x Crit Dmg · +2 Cleave · +18K Base Dmg",
+                CritChanceBonus = 0.13f, CritMultBonus = 0.90, CleaveBonus = 2, GeneralDamageBonus = 18_000,
+                CraftCost = new ResourceCost(42_000_000, 34_000_000, 46_000_000)
+            },
+            new GearDef
+            {
+                Id = SunforgedSignet, DisplayName = "Sunforged Prosperity Signet", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 4, Slot = GearSlot.Ring,
+                Description = "Radiant gold-amber seal multiplying yield, XP, and carrying capacity.",
+                BonusSummary = "x1.95 Yield · +45% Boar XP · +14 Base Carry",
+                AllYieldMultiplier = 1.95, XpMultiplier = 1.45, CarryFlatBonus = 14,
+                CraftCost = new ResourceCost(38_000_000, 38_000_000, 42_000_000)
+            },
+            new GearDef
+            {
+                Id = GoldenTuskRing, DisplayName = "Golden Tusk Royal Signet", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 5, Slot = GearSlot.Ring,
+                Description = "Masterwork royal ring worn only by legends of the boar frontier.",
+                BonusSummary = "x2.30 Yield · +16% Crit · +360K Base Dmg · +80% Boar XP",
+                AllYieldMultiplier = 2.30, CritChanceBonus = 0.16f, GeneralDamageBonus = 360_000, XpMultiplier = 1.80,
+                CraftCost = new ResourceCost(7_200_000_000, 5_600_000_000, 7_600_000_000)
+            },
+            new GearDef
+            {
+                Id = EndlessCleaveRing, DisplayName = "Ring of Endless Cleaving", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 5, Slot = GearSlot.Ring,
+                Description = "Mythic warband inlaid with blood-diamonds — amplifies every swing into a whirlwind.",
+                BonusSummary = "+14% Crit · +1.20x Crit Dmg · +6 Cleave · +22% Speed · +390K Base Dmg",
+                CritChanceBonus = 0.14f, CritMultBonus = 1.20, CleaveBonus = 6, SwingSpeedBonus = 0.22f, GeneralDamageBonus = 390_000,
+                CraftCost = new ResourceCost(8_000_000_000, 6_200_000_000, 8_400_000_000)
+            },
+
+            // =========================================================================
+            // JEWELER'S BENCH: 5 AMULETS (T1 -> T5)
+            // =========================================================================
+            new GearDef
+            {
+                Id = BoneCharm, DisplayName = "Carved Boar-Bone Charm", Rarity = GearRarity.Common,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 1, Slot = GearSlot.Necklace,
+                Description = "Simple knotted bone talisman that bolsters early stamina and XP.",
+                BonusSummary = "+20 Max Stamina · +15% Boar XP",
+                MaxStaminaBonus = 20f, XpMultiplier = 1.15,
+                CraftCost = new ResourceCost(82, 72, 82)
             },
             new GearDef
             {
                 Id = HearthPendant, DisplayName = "Hearthfire Pendant", Rarity = GearRarity.Uncommon,
-                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 1, Slot = GearSlot.Necklace,
-                Description = "Warm amber crystal medallion worn at the collar, linked to camp hearth.",
-                BonusSummary = "+35 Max Stamina · +12% Move Speed · +25% Boar XP",
-                MaxStaminaBonus = 35f, MoveSpeedBonus = 0.12f, XpMultiplier = 1.25,
-                CraftCost = new ResourceCost(50, 35, 50)
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 2, Slot = GearSlot.Necklace,
+                Description = "Warm amber crystal medallion linked to the frontier campfire.",
+                BonusSummary = "+55 Stamina · +10% Move Speed · +35% Boar XP · x1.18 Yield",
+                MaxStaminaBonus = 55f, MoveSpeedBonus = 0.10f, XpMultiplier = 1.35, AllYieldMultiplier = 1.18,
+                CraftCost = new ResourceCost(3_200, 2_600, 3_200)
             },
             new GearDef
             {
-                Id = GrindAmulet, DisplayName = "Amulet of Endless Grind", Rarity = GearRarity.Legendary,
+                Id = ValorMedallion, DisplayName = "Stormguard Valor Medallion", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.JewelerBench, RequiredStationRank = 3, Slot = GearSlot.Necklace,
-                Description = "Live to Win! Radiates pure incremental momentum across every stat.",
-                BonusSummary = "x2.2 Yield · x2.0 Boar XP · +20% Swing Speed · +2 Cleave · +120 Stamina",
-                AllYieldMultiplier = 2.2, XpMultiplier = 2.0, SwingSpeedBonus = 0.20f, CleaveBonus = 2, MaxStaminaBonus = 120f,
-                CraftCost = new ResourceCost(550, 400, 550)
+                Description = "Crested sapphire-and-steel amulet awarded to veterans of the Ironhide purge.",
+                BonusSummary = "+120 Stamina · +15% Speed · +60% XP · +900 Base Dmg · x1.42 Yield",
+                MaxStaminaBonus = 120f, MoveSpeedBonus = 0.15f, XpMultiplier = 1.60, GeneralDamageBonus = 900, AllYieldMultiplier = 1.42,
+                CraftCost = new ResourceCost(305_000, 248_000, 305_000)
+            },
+            new GearDef
+            {
+                Id = ForestHeart, DisplayName = "Heart of Alderwood", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 4, Slot = GearSlot.Necklace,
+                Description = "Living emerald core pulsing with ancient woodland power across every stat.",
+                BonusSummary = "+240 Stamina · +20% Speed · x2.0 XP · +3 Cleave · +21K Dmg · x1.80 Yield",
+                MaxStaminaBonus = 240f, MoveSpeedBonus = 0.20f, XpMultiplier = 2.00, CleaveBonus = 3, GeneralDamageBonus = 21_000, AllYieldMultiplier = 1.80,
+                CraftCost = new ResourceCost(52_000_000, 42_000_000, 52_000_000)
+            },
+            new GearDef
+            {
+                Id = GrindAmulet, DisplayName = "Amulet of the Eternal Grind", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.JewelerBench, RequiredStationRank = 5, Slot = GearSlot.Necklace,
+                Description = "Live to Win! The ultimate mythic pendant radiating pure incremental momentum across every stat.",
+                BonusSummary = "x2.40 Yield · x2.80 XP · +25% Swing Speed · +7 Cleave · +460K Dmg · +460 Stamina",
+                AllYieldMultiplier = 2.40, XpMultiplier = 2.80, SwingSpeedBonus = 0.25f, CleaveBonus = 7, GeneralDamageBonus = 460_000, MaxStaminaBonus = 460f,
+                CraftCost = new ResourceCost(14_000_000_000, 11_000_000_000, 14_000_000_000)
             }
         };
 
@@ -384,7 +962,7 @@ namespace Incremental.Progression
 
         public static List<GearDef> GetGearForStation(CraftingStationKind station)
         {
-            var list = new List<GearDef>(12);
+            var list = new List<GearDef>(32);
             for (int i = 0; i < AllGear.Length; i++)
                 if (AllGear[i].Station == station) list.Add(AllGear[i]);
             return list;

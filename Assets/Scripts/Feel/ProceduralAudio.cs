@@ -106,6 +106,7 @@ namespace Incremental.Feel
         private AudioClip _abilityChime;
         private AudioClip _exhaustedThud;
         private AudioClip _fallbackAmbient;
+        private AudioClip _satchelWarpPop;
 
         private float _campMix = 1f;
         private int _forestTrackIndex;
@@ -159,7 +160,10 @@ namespace Incremental.Feel
             MasteredDeposit    = AutoMasterToTarget(depositSackClip != null ? depositSackClip : depositChestClip, targetRawRmsDb: -16.5f, ceilingDb: -2.0f);
             MasteredUpgrade    = AutoMasterToTarget(upgradeCoinBagClip != null ? upgradeCoinBagClip : depositSackClip, targetRawRmsDb: -16.0f, ceilingDb: -2.0f);
             MasteredPickup     = AutoMasterToTarget(pickupItemClip,     targetRawRmsDb: -17.0f, ceilingDb: -2.2f);
-            MasteredWarp       = AutoMasterToTarget(backpackWarpClip,   targetRawRmsDb: -16.5f, ceilingDb: -2.0f);
+            // Soft cozy backpack tuck/warp instead of sharp sword-like cast sound (#40)!
+            MasteredWarp       = _satchelWarpPop != null
+                ? _satchelWarpPop
+                : AutoMasterToTarget(bagRustleClip != null ? bagRustleClip : backpackWarpClip, targetRawRmsDb: -19.5f, ceilingDb: -3.5f);
             MasteredToss       = AutoMasterToTarget(tossWhooshClip,     targetRawRmsDb: -17.5f, ceilingDb: -2.2f);
             MasteredEquip      = AutoMasterToTarget(equipGearClip != null ? equipGearClip : bagRustleClip, targetRawRmsDb: -16.5f, ceilingDb: -2.0f);
             MasteredForgeAnvil = AutoMasterToTarget(forgeAnvilClip,     targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
@@ -386,18 +390,17 @@ namespace Incremental.Feel
 
         public (AudioClip clip, float trim) ResolveHitAudio(TargetKind kind, string usedGearId)
         {
-            bool isSword = usedGearId == GearCatalog.BladeOfBoars;
-            bool isClub  = usedGearId == GearCatalog.BoarBoneClub;
-            bool isMace  = usedGearId == GearCatalog.StormguardMace;
-            bool isAxe   = usedGearId == GearCatalog.StoneAxe ||
-                           usedGearId == GearCatalog.IronwoodHatchet ||
-                           usedGearId == GearCatalog.StormwoodWaraxe;
-            bool isPick  = usedGearId == GearCatalog.StonePickaxe ||
-                           usedGearId == GearCatalog.SteelPickaxe;
+            var g = !string.IsNullOrEmpty(usedGearId) ? GearCatalog.GetGear(usedGearId) : null;
+            bool isSword  = g != null && g.WeaponStyle == WeaponStyle.Sword;
+            bool isDagger = g != null && g.WeaponStyle == WeaponStyle.Dagger;
+            bool isClub   = usedGearId == GearCatalog.BoarBoneClub || usedGearId == GearCatalog.IronboundCudgel;
+            bool isMace   = g != null && g.WeaponStyle == WeaponStyle.ClubMace && !isClub;
+            bool isAxe    = g != null && g.Slot == GearSlot.WoodTool;
+            bool isPick   = g != null && g.Slot == GearSlot.MiningTool;
 
             if (kind == TargetKind.Boar)
             {
-                if (isSword) return (MasteredBoarHit != null ? MasteredBoarHit : boarHitClip, boarHitTrim);
+                if (isSword || isDagger) return (MasteredBoarHit != null ? MasteredBoarHit : boarHitClip, boarHitTrim);
                 if (isMace)  return (MasteredMaceHit != null ? MasteredMaceHit : maceHitClip, boarHitTrim);
                 if (isClub)  return (MasteredClubHit != null ? MasteredClubHit : clubHitClip, boarHitTrim);
                 if (isAxe)   return (MasteredWoodHit != null ? MasteredWoodHit : woodHitClip, boarHitTrim);
@@ -407,7 +410,7 @@ namespace Incremental.Feel
 
             if (kind == TargetKind.Tree)
             {
-                if (isAxe || isSword) return (MasteredWoodHit != null ? MasteredWoodHit : woodHitClip, woodHitTrim);
+                if (isAxe || isSword || isDagger) return (MasteredWoodHit != null ? MasteredWoodHit : woodHitClip, woodHitTrim);
                 return (MasteredFistWoodHit != null ? MasteredFistWoodHit : fistWoodHitClip, woodHitTrim);
             }
 
@@ -422,9 +425,11 @@ namespace Incremental.Feel
             _lastHitSfxTime = Time.unscaledTime;
 
             (AudioClip clip, float trim) = ResolveHitAudio(data.Kind, data.UsedGearId);
+            var g = !string.IsNullOrEmpty(data.UsedGearId) ? GearCatalog.GetGear(data.UsedGearId) : null;
+            float basePitch = (g != null && g.WeaponStyle == WeaponStyle.Dagger) ? 1.24f : 1.0f;
 
             float killBoost = data.IsKill ? 1.08f : 0.94f;
-            PlayClip(clip != null ? clip : _exhaustedThud, trim * killBoost, Random.Range(0.92f, 1.08f));
+            PlayClip(clip != null ? clip : _exhaustedThud, trim * killBoost, basePitch * Random.Range(0.92f, 1.08f));
             if (data.IsCrit)
                 PlayAccentClip(_critHit, 0.50f, Random.Range(0.97f, 1.05f));
         }
@@ -509,7 +514,8 @@ namespace Incremental.Feel
 
         private void HandleBackpackWarp()
         {
-            PlayAccentClip(MasteredWarp != null ? MasteredWarp : _abilityChime, warpTrim, Random.Range(1.02f, 1.16f));
+            // Cozy soft backpack warp-tuck + gentle leather rustle (zero metallic sword-slice!)
+            PlayAccentClip(MasteredWarp != null ? MasteredWarp : _satchelWarpPop, warpTrim * 0.62f, Random.Range(0.95f, 1.12f));
         }
 
         private void HandleManualToss()
@@ -544,6 +550,45 @@ namespace Incremental.Feel
             _exhaustedThud   = CreateSweepClip("Exhausted", 0.14f, 130f, 75f, 0.28f, noiseMix: 0.15f);
             _abilityChime    = CreateTriadClip("AbilityChime", new[] { 440f, 554.37f, 659.25f, 880f }, 0.09f, 0.28f);
             _fallbackAmbient = CreateAmbientBed("FallbackForestBed", 4.0f);
+            _satchelWarpPop  = CreateSatchelWarpClip("SatchelWarpPop");
+        }
+
+        /// <summary>
+        /// Warm, velvety magical-satchel warp &amp; leather-tuck pop for Backpack &amp; Magnet loot absorption (#40).
+        /// </summary>
+        private static AudioClip CreateSatchelWarpClip(string name)
+        {
+            const float duration = 0.16f;
+            int len = Mathf.RoundToInt(duration * SampleRate);
+            float[] samples = new float[len];
+            var rng = new System.Random(4042);
+            float phase1 = 0f, phase2 = 0f;
+            float lpNoise = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float t = i / (float)len;
+                // Gentle bubbly upward warp (240 Hz -> 520 Hz -> soft settle 440 Hz)
+                float f1 = t < 0.65f
+                    ? Mathf.Lerp(230f, 540f, Mathf.SmoothStep(0f, 1f, t / 0.65f))
+                    : Mathf.Lerp(540f, 410f, (t - 0.65f) / 0.35f);
+                phase1 += (2f * Mathf.PI * f1) / SampleRate;
+                phase2 += (2f * Mathf.PI * f1 * 1.5f) / SampleRate;
+
+                // Soft low-passed leather-rustle air puff
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lpNoise = lpNoise * 0.88f + white * 0.12f;
+
+                float bodyEnv = Mathf.Sin(t * Mathf.PI) * Mathf.Pow(1f - t, 0.65f);
+                float popEnv = t > 0.55f ? Mathf.Exp(-((t - 0.65f) * 28f) * ((t - 0.65f) * 28f)) : 0f;
+
+                float tone = (Mathf.Sin(phase1) * 0.68f + Mathf.Sin(phase2) * 0.18f) * bodyEnv * 0.28f;
+                float tuck = Mathf.Sin(phase1 * 0.5f) * popEnv * 0.18f;
+                float rustle = lpNoise * bodyEnv * 0.24f;
+                samples[i] = Mathf.Clamp((tone + tuck + rustle) * FadeEnvelope(i, len, 0.12f), -0.7f, 0.7f);
+            }
+            var clip = AudioClip.Create(name, len, 1, SampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
         }
 
         private static AudioClip CreateSweepClip(string name, float duration, float fStart, float fEnd, float amp, float noiseMix)

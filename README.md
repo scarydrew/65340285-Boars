@@ -12,26 +12,26 @@ Start unarmored in a living medieval frontier settlement anchored by a cozy **Fr
 
 ## Screenshots
 
-| Title Screen (`v0.5.0`) | Master Jeweler's Atelier |
+| Title Screen (`v0.6.0`) | 13-Slot 3D Paperdoll Inventory (`[I]`) |
 |---|---|
-| ![Title Screen](docs/screenshots/01_title_screen.png) | ![Master Jeweler's Atelier](docs/screenshots/08_jeweler_and_grinder.png) |
+| ![Title Screen](docs/screenshots/01_title_screen.png) | ![13-Slot 3D Paperdoll](docs/screenshots/v060_paperdoll_13slots.png) |
+
+| Weapon Smithy — 15 Clubs, Swords & Daggers | Armor Forge — 30 Decoupled 6-Slot Pieces |
+|---|---|
+| ![Weapon Smithy](docs/screenshots/v060_weapon_smithy.png) | ![Armor Forge](docs/screenshots/v060_armor_forge.png) |
 
 | Stylized Warrior & Mixed Forest | Twilight Campfire Spit-Roasted Boar |
 |---|---|
 | ![Stylized Warrior Hero](docs/screenshots/09_stylized_hero_meadow.png) | ![Twilight Campfire Spit Roast](docs/screenshots/10_twilight_spit_roast.png) |
 
-| `[G]` Golden Spirit Wisp Tracker | Classic RPG 3D Paperdoll Inventory (`[I]`) |
-|---|---|
-| ![Golden Spirit Wisp](docs/screenshots/04_golden_wisp_tracker.png) | ![Paperdoll Inventory](docs/screenshots/06_inventory_paperdoll.png) |
-
 ---
 
-## What's New in [`v0.5.0`](https://github.com/scarydrew/65340285-Boars/releases/tag/v0.5.0)
+## What's New in [`v0.6.0`](https://github.com/scarydrew/65340285-Boars/releases/tag/v0.6.0)
 
-- **32m Living Frontier Inn & Settlement:** Replaces the starter tent with a half-timbered **Frontier Inn**, floating RPG station signposts, roaring campfire with a spinning **spit-roasted boar & apple**, open-air **Meat Grinder**, and a complete **Master Jeweler's Atelier** (velvet mat, crystals, gold coins, goblet, desk lantern, and freestanding smelting brazier).
-- **4K Stylized Warrior Hero & Humanoid Hand IK:** Upgraded hero with 3-hit weapon combos, world-space Hand IK carrying (palms physically cradle logs, stone, meat, and boars), and crisp single-arm alternating punches.
-- **132m Opaque Wind-Swaying Grass, Rich Flora & Birds:** Custom zero-overdraw GPU-instanced grass shader, pooled frustum-culled ring streaming, sunlit ferns, wildflowers, mushrooms, grounded boulders, and soaring overhead bird flocks.
-- **Smart Meat Grinder Flow:** Processed meat arcs **~5–7m** into a clean open collection pile, and pressing `[E]` while carrying boars near the grinder strictly prioritizes loading the grinder over picking up meat.
+- **Monte Carlo Balanced 4–6 Hour Incremental Arc (8,200+ Simulated Runs):** Calibrated across 10 player archetypes, 4 class trees (`≤ 8%` parity), and 3 weapon styles (`2.8%` parity), with tier-scaled Boar, Tree, and Rock HP delivering a thrilling **6–10 hit** wall at every Herd Evolution tier-up (`T1 → T5`)!
+- **75 Unique Tiered Items & 13 Decoupled Paperdoll Slots:** Decouples **Shoulders**, **Hands (Gloves)**, and **Feet (Boots)** from Chest & Legs (30 armor items), adds **15 weapons** across **Clubs/Maces**, **Swords**, and **Daggers**, **5 chained Backpacks**, **5 Axes**, **5 Pickaxes**, **10 Rings**, and **5 Amulets**—complete with category filter tabs in every crafting station and mathematically aligned 3D hand grips.
+- **6 Brand-New Incremental Upgrades:** Adds **Earthshaker Shockwave**, **Boar-Slayer's Frenzy**, and **Overkill Cascade** in `[U]`, plus **Frontier Sawmill** (Golden Oaks!), **Stormguard Quarry Derrick** (Golden Boulders!), and **Frontier War Banner** in the Frontier Inn.
+- **Playtest Polish & QoL (`#36–#43`):** Weighted boar-credit Next-Tier HUD counter, Wide Scoop decoupled from Bag Capacity, Turbo Meat Grinder moved into Settlement Upgrades (with automatic save migration), Tier-3 gated 5-rank Magnetic Satchel Charm, and cozy satchel-warp pickup audio.
 
 *See [CHANGELOG.md](CHANGELOG.md) for the complete version history and detailed release notes.*
 
@@ -43,10 +43,10 @@ No Unity or extra runtimes required—the installer bundles **both the Game Laun
 
 ### Quick Install Steps
 1. **Download the Installer:**
-   - Go to the **[Latest Release Page](https://github.com/scarydrew/65340285-Boars/releases/latest)** and download **`65340285_Boars_Setup_v0.5.0.exe`**.
-   - *(Direct link: [65340285_Boars_Setup_v0.5.0.exe](https://github.com/scarydrew/65340285-Boars/releases/download/v0.5.0/65340285_Boars_Setup_v0.5.0.exe))*
+   - Go to the **[Latest Release Page](https://github.com/scarydrew/65340285-Boars/releases/latest)** and download **`65340285_Boars_Setup_v0.6.0.exe`**.
+   - *(Direct link: [65340285_Boars_Setup_v0.6.0.exe](https://github.com/scarydrew/65340285-Boars/releases/download/v0.6.0/65340285_Boars_Setup_v0.6.0.exe))*
 2. **Run the Setup Wizard:**
-   - Double-click **`65340285_Boars_Setup_v0.5.0.exe`**.
+   - Double-click **`65340285_Boars_Setup_v0.6.0.exe`**.
    - **Windows SmartScreen Notice:** Because this is an indie hobby project without a paid code-signing certificate, Windows Defender SmartScreen may display *"Windows protected your PC"*. Click **More info** → **Run anyway** to launch the installer.
 3. **Follow the Wizard:**
    - Installs cleanly into `C:\Games\65340285 Boars` by default (customizable in the wizard).
@@ -69,7 +69,7 @@ The **Scarydrew Studio Game Launcher** automatically checks GitHub Releases on s
 3. **Expand Starter Camp (`[E]` at Tent):** Build and upgrade the **Camp Work Table**, **Weapon Smithy**, **Armor Forge**, **Jeweler's Bench**, **Wayfarer's Hearthstone**, **Hunter's Boar-Sense Horn**, **Golden Boar Shrine**, and carrying breakthroughs.
 4. **Power Up Anywhere (`[U]` / `[I]` / `[M]` / `[H]` / `[G]`):**
    - **`[U]` / `[K]`:** Character Upgrades & 4-Class Tier-Gated Ability Trees.
-   - **`[I]` / `[B]`:** Classic RPG Paperdoll Inventory with live 3D hero preview and 10 equipment slots.
+   - **`[I]` / `[B]`:** Classic RPG Paperdoll Inventory with live 3D hero preview and 13 decoupled equipment slots (75 unique items!).
    - **`[M]`:** Interactive World Map tracking cleared frontier regions.
    - **`[H]`:** Wayfarer's Hearthstone (`2.5s` channel recall back to Starter Camp).
    - **`[G]`:** Hunter's Boar-Sense Horn (launches a Golden Spirit Wisp toward the nearest remaining boar).

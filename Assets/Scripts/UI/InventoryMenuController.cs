@@ -45,15 +45,18 @@ namespace Incremental.UI
 
         private static readonly (string key, string label, string glyph)[] LeftSlots =
         {
-            (GameState.SlotHead,     "HEAD",  "⛨"),
-            (GameState.SlotNecklace, "NECK",  "◈"),
-            (GameState.SlotChest,    "CHEST", "▣"),
-            (GameState.SlotBackpack, "BACK",  "🎒")
+            (GameState.SlotHead,      "HEAD",      "⛨"),
+            (GameState.SlotNecklace,  "NECK",      "◈"),
+            (GameState.SlotShoulders, "SHOULDERS", "⛊"),
+            (GameState.SlotBackpack,  "BACK",      "🎒"),
+            (GameState.SlotChest,     "CHEST",     "▣")
         };
 
         private static readonly (string key, string label, string glyph)[] RightSlots =
         {
+            (GameState.SlotHands, "HANDS",  "✋"),
             (GameState.SlotLegs,  "LEGS",   "⫼"),
+            (GameState.SlotFeet,  "FEET",   "👢"),
             (GameState.SlotRing1, "RING 1", "◎"),
             (GameState.SlotRing2, "RING 2", "◎")
         };
@@ -270,8 +273,11 @@ namespace Incremental.UI
                 GameState.SlotWoodTool => GearSlot.WoodTool,
                 GameState.SlotMiningTool => GearSlot.MiningTool,
                 GameState.SlotHead => GearSlot.Head,
+                GameState.SlotShoulders => GearSlot.Shoulders,
                 GameState.SlotChest => GearSlot.Chest,
+                GameState.SlotHands => GearSlot.Hands,
                 GameState.SlotLegs => GearSlot.Legs,
+                GameState.SlotFeet => GearSlot.Feet,
                 GameState.SlotBackpack => GearSlot.Backpack,
                 GameState.SlotRing1 => GearSlot.Ring,
                 GameState.SlotRing2 => GearSlot.Ring,
@@ -341,15 +347,16 @@ namespace Incremental.UI
             AddStat("Damage vs Trees", BigNum.Format(StatCalculator.GetDamageAgainst(state, TargetKind.Tree, out _)));
             AddStat("Damage vs Rocks", BigNum.Format(StatCalculator.GetDamageAgainst(state, TargetKind.Stone, out _)));
             AddStat("Cleave Targets / Reach", $"{StatCalculator.GetMaxCleaveTargets(state)} ({StatCalculator.GetCleaveReachRadius(state):0.0}m)");
+            AddStat("Overkill Cascade Splash", $"{Mathf.RoundToInt(StatCalculator.GetOverkillSplashFraction(state) * 100f)}%");
             AddStat("Swing Speed", $"{1f / Mathf.Max(0.05f, StatCalculator.GetSwingCooldown(state)):0.0} / sec");
             AddStat("Crit Chance / Mult", $"{Mathf.RoundToInt(StatCalculator.GetCritChance(state) * 100f)}% / {StatCalculator.GetCritMultiplier(state):0.00}x");
             AddStat("Double-Strike Proc", $"{Mathf.RoundToInt(StatCalculator.GetDoubleStrikeChance(state) * 100f)}%");
             AddStat("Max Stamina", $"{Mathf.RoundToInt(StatCalculator.GetMaxStamina(state))} (Cost {StatCalculator.GetPunchStaminaCost(state):0.00})");
             AddStat("Move Speed", $"{StatCalculator.GetMoveSpeed(state):0.0} m/s");
-            AddStat("Carry Capacity", $"{StatCalculator.GetMaxCarryCapacity(state)} ({(state.HasEquippedBackpack ? "Backpack Warp" : "In Arms")})");
-            AddStat("Wide Scoop Radius", $"{StatCalculator.GetScoopRadius(state):0.0}m");
-            AddStat("Resource Yield", $"x{StatCalculator.GetTotalYieldMultiplier(state, TargetKind.Boar):0.00}");
-            AddStat("Golden Boar Chance", $"{Mathf.RoundToInt(StatCalculator.GetGoldenBoarChance(state) * 100f)}%");
+            AddStat("Carry Capacity", $"{StatCalculator.GetMaxCarryCapacity(state):N0} ({(state.HasEquippedBackpack ? "Backpack Warp" : "In Arms")})");
+            AddStat("Scoop / Auto-Magnet", $"{StatCalculator.GetScoopRadius(state):0.0}m / {StatCalculator.GetAutoMagnetRadius(state):0.0}m");
+            AddStat("Meat / Wood / Stone Yield", $"x{BigNum.Format(StatCalculator.GetTotalYieldMultiplier(state, TargetKind.Boar))} / x{BigNum.Format(StatCalculator.GetTotalYieldMultiplier(state, TargetKind.Tree))} / x{BigNum.Format(StatCalculator.GetTotalYieldMultiplier(state, TargetKind.Stone))}");
+            AddStat("Golden Boar / Tree / Rock", $"{Mathf.RoundToInt(StatCalculator.GetGoldenBoarChance(state) * 100f)}% / {Mathf.RoundToInt(StatCalculator.GetGoldenTreeChance(state) * 100f)}% / {Mathf.RoundToInt(StatCalculator.GetGoldenRockChance(state) * 100f)}%");
             AddStat("Boar XP Per Kill", $"{BigNum.Format(StatCalculator.GetBoarXp(state))} XP");
         }
 

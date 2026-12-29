@@ -98,13 +98,19 @@ namespace Incremental.Editor
         private const string PathPackLeatherPrefab   = "Assets/URP GanzSe Free Character Accessories/Prefabs/FCA_Backpack_Type1_Color1.prefab";
         private const string PathPackCampaignPrefab  = "Assets/URP GanzSe Free Character Accessories/Prefabs/FCA_Backpack_Type1_Color3.prefab";
         private const string PathAxeT1Prefab         = "Assets/Raft Builder Kit/Prefabs/SmallitemsTools/Axe.prefab";
+        private const string PathAxeT2PaidPrefab     = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Stylized_Axe.prefab";
         private const string PathAxeT2Prefab         = "Assets/Fantasy Weapon Pack - Wings of Victory/Prefabs/Axe_V1/Axe_V1_Green.prefab";
         private const string PathAxeT3Prefab         = "Assets/Fantasy Weapon Pack - Wings of Victory/Prefabs/Axe_V2/Axe_V2_Green.prefab";
+        private const string PathAxeT5Prefab         = "Assets/Fantasy Weapon Pack - Wings of Victory/Prefabs/Axe_V1/Axe_V1_Red.prefab";
         private const string PathPickT1Prefab        = "Assets/WeaponsAndPropsAssetPack_NAS/Prefabs/Survival/RoughPickaxe.prefab";
         private const string PathPickT2Mesh          = "Assets/VoxelNest/cozy_Fantasy_Weapons_And_Tools_FREE/Meshes/steelPickaxe.fbx";
         private const string PathPickT2Mat           = "Assets/VoxelNest/cozy_Fantasy_Weapons_And_Tools_FREE/Materials/steelPickaxe.mat";
         private const string PathClubT1Prefab        = "Assets/LowPolyWeaponsPack/Prefabs/Clubs/Diamond/ClubSpiked3.prefab";
         private const string PathMaceT2Prefab        = "Assets/LowPolySkeleton/LowPolySkeleton_PropsPrefabs/LowPolySkeleton_Mace.prefab";
+        private const string PathHammerPaidPrefab    = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Stylized_Hammer.prefab";
+        private const string PathShortSwordFreeMesh  = "Assets/RPGHero/Meshes/Sword.fbx";
+        private const string PathKnightSwordPaid     = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Stylized_Sword.prefab";
+        private const string PathDaggerPaidPrefab    = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Knife.prefab";
         private const string PathGreatswordPrefab    = "Assets/EmbersStorm-Magic Weapons & Shields Pack/Prefabs/Greatsword (Forest).prefab";
 
         private const string PathPaidGroundMossAlbedo = "Assets/HIVEMIND/OniValley/URP/Art/Textures/Terrain_meshes/T_Ancienmoss_basecolor.PNG";
@@ -2478,24 +2484,29 @@ namespace Incremental.Editor
                 equip.defaultHairVisual = FindSmr("SK_hair");
                 equip.basePantsVisual   = FindSmr("SK_pants");
 
-                // Tiered 4K PBR armor materials (kept inside .gitignored PaidAssets!)
+                // 5-Tier 4K PBR armor materials (kept inside .gitignored PaidAssets!)
                 var baseClothMat = AssetDatabase.LoadAssetAtPath<Material>(PathPaidW02ClothMat);
                 const string w02MatDir = "Assets/PaidAssets/StylizedWarrior_02/Materials";
                 equip.tier1ArmorMaterial = baseClothMat;
-                equip.tier2ArmorMaterial = CreateWarriorArmorTierMaterial(baseClothMat, w02MatDir + "/M_Warrior_02_Stormguard.mat",
-                    new Color(0.70f, 0.80f, 0.96f), metallic: 0.42f, smoothness: 0.52f, emission: Color.black);
-                equip.tier3ArmorMaterial = CreateWarriorArmorTierMaterial(baseClothMat, w02MatDir + "/M_Warrior_02_GrandMarshal.mat",
-                    new Color(1.00f, 0.84f, 0.44f), metallic: 0.62f, smoothness: 0.64f, emission: new Color(0.14f, 0.10f, 0.02f));
+                equip.tier2ArmorMaterial = CreateWarriorArmorTierMaterial(baseClothMat, w02MatDir + "/M_Warrior_02_Outrider.mat",
+                    new Color(0.88f, 0.72f, 0.56f), metallic: 0.20f, smoothness: 0.42f, emission: Color.black);
+                equip.tier3ArmorMaterial = CreateWarriorArmorTierMaterial(baseClothMat, w02MatDir + "/M_Warrior_02_Stormguard.mat",
+                    new Color(0.70f, 0.80f, 0.96f), metallic: 0.44f, smoothness: 0.54f, emission: Color.black);
+                equip.tier4ArmorMaterial = CreateWarriorArmorTierMaterial(baseClothMat, w02MatDir + "/M_Warrior_02_GrandMarshal.mat",
+                    new Color(1.00f, 0.84f, 0.44f), metallic: 0.62f, smoothness: 0.64f, emission: new Color(0.12f, 0.08f, 0.01f));
+                equip.tier5ArmorMaterial = CreateWarriorArmorTierMaterial(baseClothMat, w02MatDir + "/M_Warrior_02_Boarslayer.mat",
+                    new Color(1.00f, 0.74f, 0.32f), metallic: 0.78f, smoothness: 0.74f, emission: new Color(0.24f, 0.14f, 0.02f));
 
-                // Chest Progression: T1 Harness/Gloves/Belt -> T2 + Fur Mantle & Buckle (Stormguard) -> T3 Gilded Grand Marshal!
-                equip.chestQuiltedParts = FindSet("SK_suspenders", "SK_gloves", "SK_belt");
-                equip.chestChainParts   = FindSet("SK_suspenders", "SK_gloves", "SK_belt", "SK_buckle", "SK_fur");
-                equip.chestMarshalParts = FindSet("SK_suspenders", "SK_gloves", "SK_belt", "SK_buckle", "SK_fur");
-
-                // Legs Progression: T1 Boots -> T2 Boots + Battle Tassets (Stormguard) -> T3 Gilded Grand Marshal!
-                equip.legsLeatherParts  = FindSet("SK_boots");
-                equip.legsSteelParts    = FindSet("SK_boots", "SK_belt_planes");
-                equip.legsChampionParts = FindSet("SK_boots", "SK_belt_planes");
+                // Decoupled 6-Slot Modular Armor Progression (Shoulders, Chest, Hands, Legs, Feet all independent!):
+                equip.shouldersParts    = FindSet("SK_fur");
+                equip.chestQuiltedParts = FindSet("SK_suspenders", "SK_belt");
+                equip.chestChainParts   = FindSet("SK_suspenders", "SK_belt", "SK_buckle");
+                equip.chestMarshalParts = FindSet("SK_suspenders", "SK_belt", "SK_buckle");
+                equip.handsParts        = FindSet("SK_gloves");
+                equip.legsLeatherParts  = FindSet("SK_belt_planes");
+                equip.legsSteelParts    = FindSet("SK_belt_planes");
+                equip.legsChampionParts = FindSet("SK_belt_planes");
+                equip.feetParts         = FindSet("SK_boots");
 
                 // Head Slot: mount 3 real sculpted 3D helms/hoods onto world-aligned HeadArmorRoot (Viking beard pokes out!)
                 if (headBone != null && ganzSeAsset != null)
@@ -2586,12 +2597,15 @@ namespace Incremental.Editor
                 equip.headLinenHood     = FindSmr("Head Armor Type 1 Color 3");
                 equip.headIronHelm      = FindSmr("Head Armor Type 4 Color 2");
                 equip.headLioncrestHelm = FindSmr("Head Armor Type 2 Color 3");
-                equip.chestQuiltedParts = FindSet("Chest Armor Type 2 Color 3", "Arm Armor Type 2 Color 3", "Belt Armor Type 2 Color 3");
-                equip.chestChainParts   = FindSet("Chest Armor Type 4 Color 2", "Arm Armor Type 4 Color 2", "Belt Armor Type 4 Color 2");
-                equip.chestMarshalParts = FindSet("Chest Armor Type 1 Color 3", "Arm Armor Type 1 Color 3", "Belt Armor Type 1 Color 3");
-                equip.legsLeatherParts  = FindSet("Legs Armor Type 4 Color 2", "Feet Armor Type 4 Color 2");
-                equip.legsSteelParts    = FindSet("Legs Armor Type 2 Color 3", "Feet Armor Type 2 Color 3");
-                equip.legsChampionParts = FindSet("Legs Armor Type 1 Color 3", "Feet Armor Type 1 Color 3");
+                equip.shouldersParts    = FindSet("Belt Armor Type 1 Color 3");
+                equip.chestQuiltedParts = FindSet("Chest Armor Type 2 Color 3", "Belt Armor Type 2 Color 3");
+                equip.chestChainParts   = FindSet("Chest Armor Type 4 Color 2", "Belt Armor Type 4 Color 2");
+                equip.chestMarshalParts = FindSet("Chest Armor Type 1 Color 3", "Belt Armor Type 1 Color 3");
+                equip.handsParts        = FindSet("Arm Armor Type 4 Color 2");
+                equip.legsLeatherParts  = FindSet("Legs Armor Type 4 Color 2");
+                equip.legsSteelParts    = FindSet("Legs Armor Type 2 Color 3");
+                equip.legsChampionParts = FindSet("Legs Armor Type 1 Color 3");
+                equip.feetParts         = FindSet("Feet Armor Type 2 Color 3");
 
                 foreach (var c in inst.GetComponentsInChildren<Collider>(true))
                     Object.DestroyImmediate(c);
@@ -2648,34 +2662,74 @@ namespace Incremental.Editor
             equip.packLeatherVisual = MountEquipPrefab(packRoot, "Pack_Leather", PathPackLeatherPrefab,
                 new Vector3(0f, 0.00f, -0.02f), Vector3.zero, Vector3.one * 0.84f, mats["ArmorLeather"]);
             equip.packStormguardVisual = MountEquipPrefab(packRoot, "Pack_Stormguard", PathPackCampaignPrefab,
-                new Vector3(0f, 0.00f, -0.03f), Vector3.zero, Vector3.one * 0.96f, mats["StormwindBlue"]);
+                new Vector3(0f, 0.00f, -0.03f), Vector3.zero, Vector3.one * 0.94f, mats["StormwindBlue"]);
+            equip.packRuneforgedVisual = MountEquipPrefab(packRoot, "Pack_Runeforged", PathPackCampaignPrefab,
+                new Vector3(0f, 0.01f, -0.035f), Vector3.zero, Vector3.one * 0.99f, mats["StormwindBlue"]);
             equip.packTitanVisual = MountEquipPrefab(packRoot, "Pack_Titan", PathPackCampaignPrefab,
-                new Vector3(0f, 0.01f, -0.04f), Vector3.zero, Vector3.one * 1.03f, mats["StormwindGold"]);
+                new Vector3(0f, 0.01f, -0.04f), Vector3.zero, Vector3.one * 1.05f, mats["StormwindGold"]);
             ApplyGoldenTintClone(equip.packTitanVisual, "Mat_PackTitan_Gilded");
 
-            // ===== ALL 8 UNIQUE 3D WEAPONS & TOOLS (Measured exact grip pivots & upright axes!) =====
-            Quaternion rotUprightY = Quaternion.Euler(0f, 0f, 90f);
+            // ===== ALL 14 HAND-MOUNTED 3D WEAPONS & TOOLS (Mathematically audited & visually verified in palm!) =====
+            // Canonical RightHandSocket frame:
+            //   -X = blade/shaft tip forward out of thumb side of fist
+            //   +X = handle/pommel tucked snugly in palm (+0.05..+0.16)
+            //   +Y = cutting edge / hammer striking plane / crossguard plane
+            //    Z = flat blade thickness centered at 0
+            Quaternion rotUprightY       = Quaternion.Euler(0f, 0f, 90f);
             Quaternion rotUprightYBladeZ = Quaternion.Euler(0f, 0f, 90f) * Quaternion.Euler(0f, 90f, 0f);
             Quaternion rotUprightZBladeX = Quaternion.Euler(0f, 0f, 90f) * Quaternion.Euler(-90f, 0f, 0f);
+            Quaternion rotFlipBladeY     = Quaternion.Euler(180f, 0f, 0f) * rotUprightYBladeZ;
+            Quaternion rotHammerHeadY    = Quaternion.Euler(90f, 0f, 0f) * rotUprightY;
+            Quaternion rotShortSwordFix  = Quaternion.Euler(0f, 180f, 0f) * Quaternion.Euler(90f, 0f, 0f) * rotUprightYBladeZ;
+            Quaternion rotDaggerForward  = Quaternion.Euler(0f, 0f, 90f) * rotUprightYBladeZ;
 
             equip.toolStoneAxe = MountEquipPrefab(handSocket, "Tool_StoneAxe", PathAxeT1Prefab,
-                new Vector3(-0.30f, 0.04f, 0f), Quaternion.identity, Vector3.one * 1.25f, mats["StoneToolHead"]);
+                new Vector3(-0.37f, 0.04f, 0f), Quaternion.identity, Vector3.one * 1.25f, mats["StoneToolHead"]);
+            bool hasPaidAxe = File.Exists(PathAxeT2PaidPrefab);
+            equip.toolIronAxe = MountEquipPrefab(handSocket, "Tool_IronAxe", hasPaidAxe ? PathAxeT2PaidPrefab : PathAxeT1Prefab,
+                hasPaidAxe ? new Vector3(-0.22f, 0.00f, 0f) : new Vector3(-0.37f, 0.04f, 0f),
+                hasPaidAxe ? rotFlipBladeY : Quaternion.identity,
+                Vector3.one * (hasPaidAxe ? 0.95f : 1.32f), mats["ArmorSteel"]);
             equip.toolIronwoodCleaver = MountEquipPrefab(handSocket, "Tool_IronwoodCleaver", PathAxeT2Prefab,
-                new Vector3(-0.34f, 0.04f, 0f), rotUprightYBladeZ, Vector3.one * 0.85f, mats["GemEmerald"]);
+                new Vector3(-0.48f, 0.04f, 0f), rotUprightYBladeZ, Vector3.one * 0.85f, mats["GemEmerald"]);
             equip.toolStormwoodWaraxe = MountEquipPrefab(handSocket, "Tool_StormwoodWaraxe", PathAxeT3Prefab,
-                new Vector3(-0.42f, 0.04f, 0f), rotUprightYBladeZ, Vector3.one * 0.90f, mats["GemEmerald"]);
+                new Vector3(-0.56f, 0.04f, 0f), rotUprightYBladeZ, Vector3.one * 0.90f, mats["GemEmerald"]);
+            equip.toolWorldsplitterAxe = MountEquipPrefab(handSocket, "Tool_WorldsplitterAxe", PathAxeT5Prefab,
+                new Vector3(-0.56f, 0.04f, 0f), rotUprightYBladeZ, Vector3.one * 0.96f, mats["StormwindGold"]);
             equip.toolStonePickaxe = MountEquipPrefab(handSocket, "Tool_StonePickaxe", PathPickT1Prefab,
-                new Vector3(0f, 0.04f, 0f), rotUprightY, Vector3.one * 1.15f, mats["TreeBark"]);
+                new Vector3(-0.06f, 0.04f, 0f), rotUprightY, Vector3.one * 1.15f, mats["TreeBark"]);
             equip.toolStormsteelPickaxe = MountEquipPrefab(handSocket, "Tool_StormsteelPickaxe", PathPickT2Mesh,
-                new Vector3(-0.04f, 0.04f, 0f), rotUprightZBladeX, Vector3.one * 1.30f, mats["ArmorSteel"],
+                new Vector3(-0.10f, 0.04f, 0.03f), rotUprightZBladeX, Vector3.one * 1.30f, mats["ArmorSteel"],
                 overrideMatPath: PathPickT2Mat);
-            // Swapped models: Spiked Boar-Club uses Mace model; Stormguard War Mace uses the badass Spiked Club model!
+
+            // Clubs / Maces / Warhammers
             equip.weaponBoarClub = MountEquipPrefab(handSocket, "Weapon_BoarClub", PathMaceT2Prefab,
                 new Vector3(0f, 0.04f, 0f), rotUprightY, Vector3.one * 1.25f, mats["BoneClub"]);
             equip.weaponStormguardMace = MountEquipPrefab(handSocket, "Weapon_StormguardMace", PathClubT1Prefab,
                 new Vector3(0f, 0.03f, 0f), rotUprightY, Vector3.one * 0.19f, mats["ArmorSteel"]);
+            bool hasPaidHammer = File.Exists(PathHammerPaidPrefab);
+            equip.weaponWarhammer = MountEquipPrefab(handSocket, "Weapon_Warhammer", hasPaidHammer ? PathHammerPaidPrefab : PathClubT1Prefab,
+                new Vector3(-0.05f, 0.04f, 0f),
+                hasPaidHammer ? rotHammerHeadY : rotUprightY,
+                Vector3.one * (hasPaidHammer ? 1.05f : 0.23f), mats["StormwindGold"]);
+
+            // Swords (Shortsword -> Knight Greatsword -> Blade of a Thousand Boars)
+            equip.weaponShortSword = MountEquipPrefab(handSocket, "Weapon_ShortSword", PathShortSwordFreeMesh,
+                new Vector3(-0.02f, 0.04f, 0f), rotShortSwordFix, Vector3.one * 0.72f, mats["ArmorSteel"]);
+            bool hasPaidSword = File.Exists(PathKnightSwordPaid);
+            equip.weaponKnightSword = MountEquipPrefab(handSocket, "Weapon_KnightSword", hasPaidSword ? PathKnightSwordPaid : PathGreatswordPrefab,
+                hasPaidSword ? new Vector3(0.02f, 0.04f, 0.058f) : new Vector3(0.02f, 0.04f, 0f),
+                rotUprightYBladeZ,
+                Vector3.one * (hasPaidSword ? 0.95f : 0.48f), mats["ArmorSteel"]);
             equip.weaponBladeOfBoars = MountEquipPrefab(handSocket, "Weapon_BladeOfBoars", PathGreatswordPrefab,
                 new Vector3(0.02f, 0.04f, 0f), rotUprightYBladeZ, Vector3.one * 0.56f, mats["StormwindGold"]);
+
+            // Daggers (Stylized Dagger with free scaled-sword fallback on public clones!)
+            bool hasPaidDagger = File.Exists(PathDaggerPaidPrefab);
+            equip.weaponDagger = MountEquipPrefab(handSocket, "Weapon_Dagger", hasPaidDagger ? PathDaggerPaidPrefab : PathShortSwordFreeMesh,
+                hasPaidDagger ? new Vector3(-0.21f, 0.04f, 0f) : new Vector3(-0.01f, 0.04f, 0f),
+                hasPaidDagger ? rotDaggerForward : rotShortSwordFix,
+                Vector3.one * (hasPaidDagger ? 0.95f : 0.42f), mats["ArmorSteel"]);
         }
 
         private static void ApplyGoldenTintClone(GameObject root, string matAssetName)

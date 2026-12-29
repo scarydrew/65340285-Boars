@@ -37,12 +37,13 @@ namespace Incremental.Progression
         public int MaxRank;
         public ResourceCost BaseCost;
         public double CostScale;
+        public double ExpAfter4Scale = 1.13;
 
         public ResourceCost GetCostForRank(int currentRank)
         {
             double mult = Math.Pow(CostScale, currentRank);
             if (currentRank >= 4)
-                mult *= Math.Pow(1.12, currentRank - 3);
+                mult *= Math.Pow(ExpAfter4Scale, currentRank - 3);
 
             return new ResourceCost(
                 BaseCost.Meat > 0 ? Math.Ceiling(BaseCost.Meat * mult) : 0,
@@ -63,6 +64,8 @@ namespace Incremental.Progression
         public double CostScale = 2.0;
         public string PrerequisiteId;
         public int PrerequisiteRank = 1;
+        /// <summary>When true, upgrading to Rank k requires the Frontier Herd to have reached Evolution Tier k (T1..T5)!</summary>
+        public bool TierGatedRanks;
 
         public ResourceCost GetCostForRank(int currentRank)
         {
@@ -79,6 +82,8 @@ namespace Incremental.Progression
     [NoAutoStaticsCleanup]
     public static class UpgradeCatalog
     {
+        // ===== 12 CHARACTER UPGRADES ([U] Menu) =====
+        public const string CharStrongBack      = "char_strong_back";
         public const string CharIronKnuckles    = "char_iron_knuckles";
         public const string CharHeartyEndurance = "char_hearty_endurance";
         public const string CharQuickHands      = "char_quick_hands";
@@ -87,22 +92,31 @@ namespace Incremental.Progression
         public const string CharBoarCrit        = "char_boar_crit";
         public const string CharSwiftStride     = "char_swift_stride";
         public const string CharSeasonedGrinder = "char_seasoned_grinder";
-        public const string CharStrongBack      = "char_strong_back";
-        public const string CharFastGrinder     = "char_fast_grinder";
+        public const string CharShockwave       = "char_shockwave";
+        public const string CharBloodlust       = "char_bloodlust";
+        public const string CharExecutioner     = "char_executioner";
 
+        // Legacy v0.5.0 ID kept only for automatic save migration -> CampFastGrinder!
+        public const string LegacyCharFastGrinder = "char_fast_grinder";
+
+        // ===== 17 CAMP UPGRADES (Frontier Inn -> Settlement Upgrades) =====
         public const string CampWorkTable       = "camp_work_table";
         public const string CampWeaponSmithy    = "camp_weapon_smithy";
         public const string CampArmorForge      = "camp_armor_forge";
         public const string CampJewelerBench    = "camp_jeweler_bench";
         public const string CampWovenPack       = "camp_woven_pack";
-        public const string CampLootMagnet      = "camp_loot_magnet";
+        public const string CampFastGrinder     = "camp_fast_grinder";
         public const string CampBulkDump        = "camp_bulk_dump";
         public const string CampHearthstone     = "camp_hearthstone";
         public const string CampBoarTracker     = "camp_boar_tracker";
         public const string CampRoastingSpit    = "camp_roasting_spit";
         public const string CampBoarLure        = "camp_boar_lure";
+        public const string CampLumberMill      = "camp_lumber_mill";
+        public const string CampQuarryRig       = "camp_quarry_rig";
+        public const string CampWarBanner       = "camp_war_banner";
         public const string CampHaulersHarness  = "camp_haulers_harness";
         public const string CampGathererStash   = "camp_gatherer_stash";
+        public const string CampLootMagnet      = "camp_loot_magnet";
 
         public static readonly CharacterUpgradeDef[] CharacterUpgrades =
         {
@@ -110,101 +124,121 @@ namespace Incremental.Progression
             {
                 Id = CharStrongBack,
                 DisplayName = "Strong Arms",
-                Description = "Start hauling 1 item at a time — train your arms to carry huge armloads of Boars, Meat, Wood, and Stone.",
-                EffectFormat = "1 -> 2 -> 3 -> 5 -> 8+ Base Carry (multiplied by Pack & Harness breakthroughs!)",
-                MaxRank = 15,
-                BaseCost = new ResourceCost(meat: 3, wood: 3, stone: 0),
-                CostScale = 1.95
+                Description = "Train your carrying strength from 1 item at a time into heavy hauls (multiplied cleanly by Backpacks & Harnesses).",
+                EffectFormat = "1 -> 3 -> 5 -> 8 -> 11 (+3/rank after Lv 4) Base Carry",
+                MaxRank = 16,
+                BaseCost = new ResourceCost(meat: 2, wood: 2, stone: 0),
+                CostScale = 2.55, ExpAfter4Scale = 1.13
             },
             new CharacterUpgradeDef
             {
                 Id = CharIronKnuckles,
                 DisplayName = "Iron Knuckles",
-                Description = "Slow, steady fist training early — exploding into massive damage at higher ranks.",
-                EffectFormat = "+2 Base Dmg early, compounding x1.18/rank after Lv 3",
-                MaxRank = 25,
-                BaseCost = new ResourceCost(meat: 4, wood: 0, stone: 0),
-                CostScale = 1.90
+                Description = "Steady martial conditioning that scales exponentially to shatter higher-tier Boars, Oaks, and Boulders.",
+                EffectFormat = "+2 Base Dmg early, compounding x1.12/rank after Lv 3",
+                MaxRank = 28,
+                BaseCost = new ResourceCost(meat: 3, wood: 0, stone: 0),
+                CostScale = 2.80, ExpAfter4Scale = 1.15
             },
             new CharacterUpgradeDef
             {
                 Id = CharHeartyEndurance,
                 DisplayName = "Hearty Endurance",
-                Description = "Expand your Stamina pool to push miles deep into the endless boar forest.",
-                EffectFormat = "+8 Max Stamina / rank (+10% compounding after Lv 4)",
-                MaxRank = 20,
+                Description = "Expand your Stamina pool to push deep across the 2.84 km Frontier without returning to camp.",
+                EffectFormat = "+14 Max Stamina / rank (x1.13 compounding after Lv 4)",
+                MaxRank = 22,
                 BaseCost = new ResourceCost(meat: 3, wood: 3, stone: 0),
-                CostScale = 1.75
+                CostScale = 2.40, ExpAfter4Scale = 1.10
             },
             new CharacterUpgradeDef
             {
                 Id = CharQuickHands,
                 DisplayName = "Quick Hands",
-                Description = "Trim swing recovery bit by bit until your strikes blur.",
-                EffectFormat = "+6% Swing Speed / rank",
-                MaxRank = 18,
-                BaseCost = new ResourceCost(meat: 5, wood: 3, stone: 0),
-                CostScale = 1.85
+                Description = "Sharpen your swing cadence until weapons blur through entire herds.",
+                EffectFormat = "+8% Swing Speed / rank (+16%/rank after Lv 5)",
+                MaxRank = 20,
+                BaseCost = new ResourceCost(meat: 4, wood: 2, stone: 0),
+                CostScale = 2.70, ExpAfter4Scale = 1.13
             },
             new CharacterUpgradeDef
             {
                 Id = CharWideCleave,
                 DisplayName = "Sweeping Cleave",
-                Description = "Widen your punch arc to smash dozens of packed boars, oaks, and boulders in one blow.",
+                Description = "Widen your melee strike arc to hit multiple packed boars, oaks, and boulders in one blow.",
                 EffectFormat = "+1 Target Hit & +0.45m Reach / rank",
-                MaxRank = 14,
-                BaseCost = new ResourceCost(meat: 14, wood: 10, stone: 10),
-                CostScale = 2.15
+                MaxRank = 16,
+                BaseCost = new ResourceCost(meat: 8, wood: 6, stone: 6),
+                CostScale = 2.80, ExpAfter4Scale = 1.14
             },
             new CharacterUpgradeDef
             {
                 Id = CharBountiful,
                 DisplayName = "Bountiful Harvest",
-                Description = "Compounding drop multiplier so late-game hauls yield hundreds and thousands of resources.",
-                EffectFormat = "x1.32 Meat, Wood & Stone Yield / rank (compounding)",
-                MaxRank = 22,
-                BaseCost = new ResourceCost(meat: 0, wood: 6, stone: 6),
-                CostScale = 2.05
-            },
-            new CharacterUpgradeDef
-            {
-                Id = CharFastGrinder,
-                DisplayName = "Heavy Crank & Batch Hopper",
-                Description = "Speed up the Meat Processor and grind multiple boar carcasses simultaneously.",
-                EffectFormat = "-12% Process Time / rank · +1 Batch Slot every 2 ranks",
-                MaxRank = 12,
-                BaseCost = new ResourceCost(meat: 6, wood: 0, stone: 5),
-                CostScale = 2.00
+                Description = "Compounding drop multiplier scaling all gathered Meat, Wood, and Stone into millions and billions.",
+                EffectFormat = "x1.20 Meat, Wood & Stone Yield / rank (compounding)",
+                MaxRank = 26,
+                BaseCost = new ResourceCost(meat: 0, wood: 5, stone: 5),
+                CostScale = 2.75, ExpAfter4Scale = 1.14
             },
             new CharacterUpgradeDef
             {
                 Id = CharBoarCrit,
                 DisplayName = "Hunter's Instinct",
-                Description = "Land explosive golden critical strikes.",
-                EffectFormat = "+4% Crit Chance, +0.25x Crit Dmg / rank",
-                MaxRank = 15,
-                BaseCost = new ResourceCost(meat: 8, wood: 0, stone: 5),
-                CostScale = 1.90
+                Description = "Land explosive golden critical strikes that crush evolved beasts.",
+                EffectFormat = "+3% Crit Chance & +0.20x Crit Multiplier / rank",
+                MaxRank = 18,
+                BaseCost = new ResourceCost(meat: 7, wood: 0, stone: 5),
+                CostScale = 2.75, ExpAfter4Scale = 1.14
             },
             new CharacterUpgradeDef
             {
                 Id = CharSwiftStride,
                 DisplayName = "Swift Stride",
-                Description = "Move faster across the vast land and haul resources back to camp.",
-                EffectFormat = "+5% Move Speed / rank",
-                MaxRank = 15,
-                BaseCost = new ResourceCost(meat: 4, wood: 4, stone: 0),
-                CostScale = 1.80
+                Description = "Sprint rapidly across cleared territory and carve wider swaths through dense herds.",
+                EffectFormat = "+10% Move Speed / rank",
+                MaxRank = 20,
+                BaseCost = new ResourceCost(meat: 3, wood: 3, stone: 0),
+                CostScale = 2.42, ExpAfter4Scale = 1.11
             },
             new CharacterUpgradeDef
             {
                 Id = CharSeasonedGrinder,
                 DisplayName = "Live to Win",
-                Description = "Compounding XP bonus from every wild boar you clear from the land.",
-                EffectFormat = "x1.25 Boar XP / rank (compounding)",
+                Description = "Compounding XP multiplier from every wild boar cleared across the Frontier.",
+                EffectFormat = "x1.22 Boar XP / rank (compounding)",
+                MaxRank = 20,
+                BaseCost = new ResourceCost(meat: 7, wood: 0, stone: 7),
+                CostScale = 2.70, ExpAfter4Scale = 1.13
+            },
+            new CharacterUpgradeDef
+            {
+                Id = CharShockwave,
+                DisplayName = "Earthshaker Shockwave",
+                Description = "NEW INCREMENTAL BREAKTHROUGH: Every swing unleashes a roaring ground tremor that obliterates massive screens of boars, trees, and rocks!",
+                EffectFormat = "+1.55m Shockwave Reach & exponential AoE Targets / rank",
                 MaxRank = 18,
-                BaseCost = new ResourceCost(meat: 6, wood: 0, stone: 6),
-                CostScale = 1.90
+                BaseCost = new ResourceCost(meat: 48, wood: 42, stone: 45),
+                CostScale = 3.05, ExpAfter4Scale = 1.17
+            },
+            new CharacterUpgradeDef
+            {
+                Id = CharBloodlust,
+                DisplayName = "Boar-Slayer's Frenzy",
+                Description = "NEW MOMENTUM UPGRADE: Slaying boars fuels a relentless battle frenzy boosting Damage, Swing Speed, and Sprint Speed!",
+                EffectFormat = "+12% Damage · +14% Swing Speed · +12% Move Speed / rank",
+                MaxRank = 15,
+                BaseCost = new ResourceCost(meat: 45, wood: 38, stone: 42),
+                CostScale = 3.10, ExpAfter4Scale = 1.16
+            },
+            new CharacterUpgradeDef
+            {
+                Id = CharExecutioner,
+                DisplayName = "Overkill Cascade",
+                Description = "NEW CHAIN-CLEAR UPGRADE: Excess damage from a killing blow splashes directly onto neighboring boars in a domino chain reaction!",
+                EffectFormat = "22% (+6%/rank) Overkill Damage Splash onto nearby targets",
+                MaxRank = 14,
+                BaseCost = new ResourceCost(meat: 75, wood: 65, stone: 70),
+                CostScale = 3.15, ExpAfter4Scale = 1.16
             }
         };
 
@@ -214,67 +248,71 @@ namespace Incremental.Progression
             {
                 Id = CampWorkTable,
                 DisplayName = "Camp Work Table",
-                Description = "Build & upgrade a timber crafting workbench to craft Axes, Pickaxes, and Tiered Backpacks.",
-                BenefitText = "Lv 1: Builds Work Table · Lv 2–4: Unlocks Higher-Tier Tools & Backpacks · +12% Tool Dmg per extra rank",
+                Description = "Build & tier up your timber workbench (Lv 1–5 unlock with Herd Evolution Tiers 1–5) to craft 5 Tiers of Axes, Pickaxes & Backpacks!",
+                BenefitText = "Lv 1–5 (Tier-Gated): Unlocks T1–T5 Axes, Pickaxes & Backpacks · +12% Tool/Pack stats per extra rank",
                 MaxRank = 5,
-                BaseCost = new ResourceCost(meat: 4, wood: 6, stone: 6),
-                CostScale = 2.6,
-                PrerequisiteId = null
+                BaseCost = new ResourceCost(meat: 3, wood: 4, stone: 4),
+                CostScale = 65.0,
+                PrerequisiteId = null,
+                TierGatedRanks = true
             },
             new CampUpgradeDef
             {
                 Id = CampWeaponSmithy,
                 DisplayName = "Weapon Smithy",
-                Description = "Build a dedicated camp weapon rack & smithy to forge Clubs, Stormguard War Maces, and the Blade of a Thousand Boars.",
-                BenefitText = "Lv 1: Builds Weapon Smithy (Boar-Club) · Lv 2–3: War Mace & Mythic Blade · +12% Weapon Dmg per extra rank",
+                Description = "Build & tier up the camp forge (Lv 1–5 unlock with Herd Tiers 1–5) to craft 15 Weapons across Clubs/Maces, Swords & Daggers!",
+                BenefitText = "Lv 1–5 (Tier-Gated): Unlocks T1–T5 Maces, Swords & Daggers · +12% Weapon stats per extra rank",
                 MaxRank = 5,
-                BaseCost = new ResourceCost(meat: 10, wood: 12, stone: 14),
-                CostScale = 2.6,
-                PrerequisiteId = CampWorkTable
+                BaseCost = new ResourceCost(meat: 8, wood: 10, stone: 12),
+                CostScale = 62.0,
+                PrerequisiteId = CampWorkTable,
+                TierGatedRanks = true
             },
             new CampUpgradeDef
             {
                 Id = CampArmorForge,
                 DisplayName = "Armor Smithy & Forge",
-                Description = "Build a roaring royal-forged anvil smithy in camp to craft Helms, Chestplates, and Legplates.",
-                BenefitText = "Lv 1: Builds Armor Forge · Lv 2–3: Chainmail & Lioncrest Plate · +15% Armor stats per extra rank",
+                Description = "Build & tier up the royal anvil (Lv 1–5 unlock with Herd Tiers 1–5) to craft 30 Armor pieces across Head, Shoulders, Chest, Hands, Legs & Feet!",
+                BenefitText = "Lv 1–5 (Tier-Gated): Unlocks T1–T5 Full 6-Slot Armor Sets · +14% Armor stats per extra rank",
                 MaxRank = 5,
-                BaseCost = new ResourceCost(meat: 14, wood: 18, stone: 22),
-                CostScale = 2.6,
-                PrerequisiteId = CampWorkTable
+                BaseCost = new ResourceCost(meat: 14, wood: 16, stone: 18),
+                CostScale = 62.0,
+                PrerequisiteId = CampWorkTable,
+                TierGatedRanks = true
             },
             new CampUpgradeDef
             {
                 Id = CampJewelerBench,
                 DisplayName = "Jeweler's Bench",
-                Description = "Build a master gemcutter's desk in camp to craft potent Rings and Necklaces.",
-                BenefitText = "Lv 1: Builds Jeweler's Bench · Lv 2–3: Master Signets & Amulets · +15% Jewelry stats per extra rank",
+                Description = "Build & tier up the gemcutter's atelier (Lv 1–5 unlock with Herd Tiers 1–5) to craft 10 Rings & 5 Amulets!",
+                BenefitText = "Lv 1–5 (Tier-Gated): Unlocks T1–T5 Combat/Harvest Rings & Amulets · +14% Jewelry stats per extra rank",
                 MaxRank = 5,
-                BaseCost = new ResourceCost(meat: 40, wood: 28, stone: 38),
-                CostScale = 2.7,
-                PrerequisiteId = CampArmorForge
+                BaseCost = new ResourceCost(meat: 52, wood: 45, stone: 52),
+                CostScale = 60.0,
+                PrerequisiteId = CampArmorForge,
+                TierGatedRanks = true
             },
             new CampUpgradeDef
             {
                 Id = CampWovenPack,
-                DisplayName = "Woven Satchel & Wide Scoop",
-                Description = "BREAKTHROUGH: Shatter the 1-item bottleneck! Multiply carry capacity and scoop entire piles with one [E] press.",
-                BenefitText = "Lv 1: x3 Carry & 4.5m Wide Scoop · Each extra rank: +50% Carry Mult & +1.5m Scoop Radius",
+                DisplayName = "Wide Scoop & Harvest Net",
+                Description = "BREAKTHROUGH: Scoop entire piles of fallen boars, meat, wood, and stone with a single [E] press! (Dedicated to Scoop Range — bag space scales via Backpacks & Strong Arms.)",
+                BenefitText = "Lv 1: 4.5m Wide Scoop · Each extra rank: +1.6m Wide Scoop Radius (up to 15.7m!)",
                 MaxRank = 8,
-                BaseCost = new ResourceCost(meat: 18, wood: 22, stone: 16),
-                CostScale = 2.35,
+                BaseCost = new ResourceCost(meat: 8, wood: 10, stone: 8),
+                CostScale = 5.60,
                 PrerequisiteId = CampWorkTable
             },
             new CampUpgradeDef
             {
-                Id = CampLootMagnet,
-                DisplayName = "Magnetic Satchel Charm",
-                Description = "BREAKTHROUGH: Enchant your pack with a passive Auto-Collect Magnet that vacuums fallen boars, wood, and stone while you run (processor meat stays piled for manual scoop!).",
-                BenefitText = "Lv 1: 6.5m Passive Auto-Collect Magnet · Each extra rank: +2.5m Magnet Radius (up to 24m!)",
-                MaxRank = 8,
-                BaseCost = new ResourceCost(meat: 32, wood: 30, stone: 35),
-                CostScale = 2.10,
-                PrerequisiteId = CampWovenPack
+                Id = CampFastGrinder,
+                DisplayName = "Turbo Grinder & Batch Hopper",
+                Description = "Upgrade your settlement Meat Processor with heavy iron gears to grind huge batches of boars rapidly!",
+                BenefitText = "-15% Process Time / rank · +Batch Size every 2 ranks (massive throughput after Lv 4!)",
+                MaxRank = 12,
+                BaseCost = new ResourceCost(meat: 6, wood: 5, stone: 6),
+                CostScale = 4.10,
+                PrerequisiteId = CampWorkTable
             },
             new CampUpgradeDef
             {
@@ -283,7 +321,7 @@ namespace Incremental.Progression
                 Description = "BREAKTHROUGH: Enables instant DEPOSIT ALL — one [E] press dumps every carried Boar into the Processor or all Meat/Wood/Stone into the Chest!",
                 BenefitText = "Unlocks 1-Click Deposit All at both Meat Processor and Storage Chest",
                 MaxRank = 1,
-                BaseCost = new ResourceCost(meat: 45, wood: 55, stone: 50),
+                BaseCost = new ResourceCost(meat: 20, wood: 24, stone: 22),
                 CostScale = 1.0,
                 PrerequisiteId = CampWovenPack
             },
@@ -291,33 +329,33 @@ namespace Incremental.Progression
             {
                 Id = CampHearthstone,
                 DisplayName = "Wayfarer's Hearthstone",
-                Description = "Bind your soul to the Starter Campfire! Hold/press [H] anywhere in the 2.84 km frontier (2.5s cast) to teleport straight back to camp.",
+                Description = "Bind your soul to the Starter Campfire! Press [H] anywhere in the 2.84 km Frontier (2.5s cast) to teleport straight back to camp.",
                 BenefitText = "Lv 1: Unlocks [H] Camp Recall (120s CD) · Each extra rank: -10s Cooldown (down to 30s) + Full Stamina",
                 MaxRank = 10,
-                BaseCost = new ResourceCost(meat: 22, wood: 26, stone: 28),
-                CostScale = 2.15,
+                BaseCost = new ResourceCost(meat: 15, wood: 16, stone: 18),
+                CostScale = 4.00,
                 PrerequisiteId = CampWorkTable
             },
             new CampUpgradeDef
             {
                 Id = CampBoarTracker,
                 DisplayName = "Hunter's Boar-Sense Horn",
-                Description = "Never hunt blindly for stray boars! Press [G] anywhere in the Frontier to fire a golden spirit wisp gliding 15m in the exact direction of the nearest remaining boar.",
+                Description = "Never hunt blindly for stray boars! Press [G] anywhere in the Frontier to fire a golden spirit wisp gliding 15m toward the nearest remaining boar.",
                 BenefitText = "Lv 1: Unlocks [G] Guiding Wisp (180s CD) · Each extra rank: -20s Cooldown (down to 20s at Lv 9!)",
                 MaxRank = 9,
-                BaseCost = new ResourceCost(meat: 50, wood: 40, stone: 45),
-                CostScale = 2.05,
+                BaseCost = new ResourceCost(meat: 55, wood: 48, stone: 52),
+                CostScale = 4.20,
                 PrerequisiteId = CampHearthstone
             },
             new CampUpgradeDef
             {
                 Id = CampRoastingSpit,
                 DisplayName = "Campfire Roasting Spit",
-                Description = "Upgradable campfire spit for rapid stamina recovery, wider warmth aura, and richer processed meat.",
-                BenefitText = "+35% Campfire Regen · +1.0m Warmth Radius · +20% Meat Yield per rank",
+                Description = "Upgradable campfire spit for rapid stamina recovery, wider warmth aura, richer processed meat, and bonus XP.",
+                BenefitText = "+35% Campfire Regen · +1.0m Warmth · +12% Meat Yield · +10% Boar XP / rank",
                 MaxRank = 10,
-                BaseCost = new ResourceCost(meat: 24, wood: 22, stone: 18),
-                CostScale = 2.0,
+                BaseCost = new ResourceCost(meat: 14, wood: 12, stone: 11),
+                CostScale = 4.70,
                 PrerequisiteId = CampWorkTable
             },
             new CampUpgradeDef
@@ -325,33 +363,80 @@ namespace Incremental.Progression
                 Id = CampBoarLure,
                 DisplayName = "Golden Boar Shrine",
                 Description = "Build & upgrade a gleaming stone shrine topped with a Golden Boar statue that blesses wild boars into rare Golden Boars worth 5x Meat & XP.",
-                BenefitText = "Starts at 1% Golden Boar chance (Lv 1), improving +1% per rank (up to 25%!)",
-                MaxRank = 25,
-                BaseCost = new ResourceCost(meat: 28, wood: 24, stone: 24),
-                CostScale = 1.80,
+                BenefitText = "+1% Golden Boar chance per rank (up to 15% from Shrine, stacking with Lightkeeper!)",
+                MaxRank = 15,
+                BaseCost = new ResourceCost(meat: 42, wood: 38, stone: 38),
+                CostScale = 3.55,
                 PrerequisiteId = CampWorkTable
+            },
+            new CampUpgradeDef
+            {
+                Id = CampLumberMill,
+                DisplayName = "Frontier Sawmill",
+                Description = "NEW SETTLEMENT UPGRADE: Build timber milling rigs that multiply felled Wood yield and bless ancient oaks into gleaming Golden Oaks (5x Wood)!",
+                BenefitText = "x1.10 Wood Yield (compounding) & +1.2% Golden Oak chance per rank",
+                MaxRank = 10,
+                BaseCost = new ResourceCost(meat: 28, wood: 22, stone: 25),
+                CostScale = 4.70,
+                PrerequisiteId = CampWorkTable
+            },
+            new CampUpgradeDef
+            {
+                Id = CampQuarryRig,
+                DisplayName = "Stormguard Quarry Derrick",
+                Description = "NEW SETTLEMENT UPGRADE: Erect stonecutter winches that multiply mined Stone yield and expose rich Golden Ore Veins (5x Stone)!",
+                BenefitText = "x1.11 Stone Yield (compounding) & +1.2% Golden Boulder chance per rank",
+                MaxRank = 10,
+                BaseCost = new ResourceCost(meat: 28, wood: 25, stone: 22),
+                CostScale = 4.70,
+                PrerequisiteId = CampWorkTable
+            },
+            new CampUpgradeDef
+            {
+                Id = CampWarBanner,
+                DisplayName = "Frontier War Banner",
+                Description = "NEW SETTLEMENT UPGRADE: Hoist gilded Stormguard war standards over your settlement, empowering your hero across the entire Frontier!",
+                BenefitText = "x1.10 Total Damage & x1.14 Boar XP per rank (compounding!)",
+                MaxRank = 10,
+                BaseCost = new ResourceCost(meat: 110, wood: 92, stone: 105),
+                CostScale = 5.60,
+                PrerequisiteId = CampWeaponSmithy
             },
             new CampUpgradeDef
             {
                 Id = CampHaulersHarness,
                 DisplayName = "Hauler's Harness",
-                Description = "BREAKTHROUGH: Heavy leather straps let you haul massive loads and sprint faster across cleared land.",
-                BenefitText = "Lv 1: x4 Carry (stacks!) · Each extra rank: +100% Carry Mult & +6% Move Speed",
+                Description = "BREAKTHROUGH: Heavy iron-riveted leather straps boost your total carry capacity, scoop reach, and sprint pace!",
+                BenefitText = "Lv 1: x1.30 Carry & 9m Scoop · Each extra rank: +30% Carry Mult, +1.5m Scoop & +10% Move Speed",
                 MaxRank = 5,
-                BaseCost = new ResourceCost(meat: 140, wood: 110, stone: 95),
-                CostScale = 2.65,
-                PrerequisiteId = CampWovenPack
+                BaseCost = new ResourceCost(meat: 320, wood: 280, stone: 260),
+                CostScale = 17.0,
+                PrerequisiteId = CampWovenPack,
+                PrerequisiteRank = 2
             },
             new CampUpgradeDef
             {
                 Id = CampGathererStash,
-                DisplayName = "Titan's Hauling Rig",
-                Description = "MEGA BREAKTHROUGH: Haul hundreds at once, vacuum massive clearings, and multiply all stored resource yield!",
-                BenefitText = "Lv 1: x5 Carry & x2.5 Yield · Each extra rank: +100% Stored Yield & +3m Scoop",
+                DisplayName = "Grand Quartermaster Vault",
+                Description = "LATE-GAME BREAKTHROUGH: Expand settlement logistics to multiply ALL resource yield, carry capacity, and scoop reach!",
+                BenefitText = "Lv 1: x1.65 All Yield, x1.30 Carry & 15m Scoop · Each extra rank: +55% Yield, +30% Carry & +3m Scoop",
                 MaxRank = 5,
-                BaseCost = new ResourceCost(meat: 650, wood: 500, stone: 480),
-                CostScale = 2.8,
-                PrerequisiteId = CampHaulersHarness
+                BaseCost = new ResourceCost(meat: 80_000, wood: 70_000, stone: 70_000),
+                CostScale = 24.0,
+                PrerequisiteId = CampHaulersHarness,
+                PrerequisiteRank = 2
+            },
+            new CampUpgradeDef
+            {
+                Id = CampLootMagnet,
+                DisplayName = "Magnetic Satchel Charm",
+                Description = "TIER 3+ LATE-GAME BREAKTHROUGH: Enchant your backpack with a passive warp magnet that pulls fallen boars, wood, and stone straight inside as you charge (processor meat stays piled for manual scoop!).",
+                BenefitText = "Requires Work Table Lv 3 · Lv 1: 8m Auto-Magnet · +5m per rank (5 Ranks -> 28m!)",
+                MaxRank = 5,
+                BaseCost = new ResourceCost(meat: 280_000, wood: 240_000, stone: 260_000),
+                CostScale = 18.0,
+                PrerequisiteId = CampWorkTable,
+                PrerequisiteRank = 3
             }
         };
 

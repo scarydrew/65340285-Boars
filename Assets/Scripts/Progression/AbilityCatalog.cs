@@ -71,7 +71,7 @@ namespace Incremental.Progression
                 Id = VanBrutalStrikes, Tree = AbilityClassId.Vanguard, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Brutal Strikes",
                 Description = "Channel raw Stormguard footman grit into every melee blow.",
-                EffectPerRank = "+15% Total Damage / rank"
+                EffectPerRank = "+16% Total Damage / rank"
             },
             new AbilityNodeDef
             {
@@ -99,14 +99,14 @@ namespace Incremental.Progression
                 Id = VanWhirlwind, Tree = AbilityClassId.Vanguard, Tier = 3, RequiredTreePts = 10, MaxRank = 5,
                 DisplayName = "Whirlwind Sweep",
                 Description = "Massive sweeping swings tear open whole glades of boars and timber.",
-                EffectPerRank = "+2 Cleave Targets & +1.1m Reach / rank"
+                EffectPerRank = "+3 Cleave Targets, +1.2m Reach & +7% Speed / rank"
             },
             new AbilityNodeDef
             {
                 Id = VanBoarslayer, Tree = AbilityClassId.Vanguard, Tier = 4, RequiredTreePts = 15, MaxRank = 3,
                 DisplayName = "Avatar of the Boarslayer",
                 Description = "CAPSTONE: Unleash legendary warlord fury across the forest.",
-                EffectPerRank = "x1.8 Total Damage & +8 Cleave Targets / rank"
+                EffectPerRank = "x1.42 Total Damage, +16 Cleave Targets & +20% Yield / rank"
             },
 
             // ===== SHADOWHAND (ROGUE) =====
@@ -115,42 +115,42 @@ namespace Incremental.Progression
                 Id = ShaSliceAndDice, Tree = AbilityClassId.Shadowhand, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Slice & Dice",
                 Description = "Accelerate your hands into a relentless flurry of strikes.",
-                EffectPerRank = "+10% Swing Speed / rank"
+                EffectPerRank = "+11% Swing Speed / rank"
             },
             new AbilityNodeDef
             {
                 Id = ShaFleetfoot, Tree = AbilityClassId.Shadowhand, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Fleetfoot Sprint",
                 Description = "Light-footed strides make hauling across the frontier effortless.",
-                EffectPerRank = "+8% Move Speed / rank"
+                EffectPerRank = "+11% Move Speed / rank"
             },
             new AbilityNodeDef
             {
                 Id = ShaLethality, Tree = AbilityClassId.Shadowhand, Tier = 2, RequiredTreePts = 5, MaxRank = 5,
                 DisplayName = "Lethality",
                 Description = "Find every boar's weak spot with surgical precision.",
-                EffectPerRank = "+5% Crit Chance / rank"
+                EffectPerRank = "+4% Crit Chance & +8% Base Dmg / rank"
             },
             new AbilityNodeDef
             {
                 Id = ShaPickpocketHaul, Tree = AbilityClassId.Shadowhand, Tier = 2, RequiredTreePts = 5, MaxRank = 5,
                 DisplayName = "Smuggler's Pockets",
                 Description = "Clever strapping lets you carry significantly heavier hauls.",
-                EffectPerRank = "+25% Carry Capacity / rank"
+                EffectPerRank = "+22% Carry Capacity / rank"
             },
             new AbilityNodeDef
             {
                 Id = ShaShadowFlurry, Tree = AbilityClassId.Shadowhand, Tier = 3, RequiredTreePts = 10, MaxRank = 5,
                 DisplayName = "Shadow Double-Strike",
                 Description = "Each punch can instantly trigger a phantom bonus hit!",
-                EffectPerRank = "+18% Double-Strike Chance / rank"
+                EffectPerRank = "+16% Double-Strike Chance / rank"
             },
             new AbilityNodeDef
             {
                 Id = ShaBladeMastery, Tree = AbilityClassId.Shadowhand, Tier = 4, RequiredTreePts = 15, MaxRank = 3,
                 DisplayName = "Eviscerate Mastery",
                 Description = "CAPSTONE: Blinding speed and guaranteed lethal double strikes.",
-                EffectPerRank = "+1.2x Crit Mult, +15% Crit & +35% Double-Strike / rank"
+                EffectPerRank = "+0.9x Crit Mult, +12% Crit & +36% Double-Strike / rank"
             },
 
             // ===== ARCANIST (MAGE) =====
@@ -159,14 +159,14 @@ namespace Incremental.Progression
                 Id = ArcSpark, Tree = AbilityClassId.Arcanist, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Arcane Scholar",
                 Description = "Attune to the forest ley lines to gain rapid RPG experience.",
-                EffectPerRank = "+22% Boar XP / rank"
+                EffectPerRank = "+20% Boar XP & +8% Base Dmg / rank"
             },
             new AbilityNodeDef
             {
                 Id = ArcBlinkMastery, Tree = AbilityClassId.Arcanist, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Wayfarer's Blink",
                 Description = "Bend space to sprint faster and recharge Camp Recall sooner.",
-                EffectPerRank = "-10% Camp Recall Cooldown & +6% Move Speed / rank"
+                EffectPerRank = "-10% Camp Recall Cooldown & +9% Move Speed / rank"
             },
             new AbilityNodeDef
             {
@@ -180,21 +180,21 @@ namespace Incremental.Progression
                 Id = ArcIntellect, Tree = AbilityClassId.Arcanist, Tier = 2, RequiredTreePts = 5, MaxRank = 5,
                 DisplayName = "Arcane Brilliance",
                 Description = "Channel arcane energy to slash punch stamina drain.",
-                EffectPerRank = "-12% Punch Stamina Cost & +12% Max Stamina / rank"
+                EffectPerRank = "-14% Punch Stamina Cost & +15% Max Stamina / rank"
             },
             new AbilityNodeDef
             {
                 Id = ArcConjuredSatchel, Tree = AbilityClassId.Arcanist, Tier = 3, RequiredTreePts = 10, MaxRank = 5,
                 DisplayName = "Telekinetic Scoop",
                 Description = "Pull distant drops into your arms and multiply gathered yield.",
-                EffectPerRank = "+3.0m Scoop Radius & +35% All Yield / rank"
+                EffectPerRank = "+3.0m Scoop Radius & +18% All Yield / rank"
             },
             new AbilityNodeDef
             {
                 Id = ArcPyroblast, Tree = AbilityClassId.Arcanist, Tier = 4, RequiredTreePts = 15, MaxRank = 3,
                 DisplayName = "Pyroblast Overdrive",
                 Description = "CAPSTONE: Every single strike erupts in fiery AoE devastation!",
-                EffectPerRank = "Every punch triggers 5.5m AoE blast (x1.6 Dmg) & +50% Yield / rank"
+                EffectPerRank = "Every punch triggers 7m AoE blast (x1.6 Dmg) & +25% Yield / rank"
             },
 
             // ===== LIGHTKEEPER (PALADIN / CLERIC) =====
@@ -203,42 +203,42 @@ namespace Incremental.Progression
                 Id = LigBlessingMight, Tree = AbilityClassId.Lightkeeper, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Blessing of Might",
                 Description = "Sacred light bolsters both your blows and your harvest.",
-                EffectPerRank = "+12% Damage & +15% Resource Yield / rank"
+                EffectPerRank = "+12% Damage & +10% Resource Yield / rank"
             },
             new AbilityNodeDef
             {
                 Id = LigAuraVigor, Tree = AbilityClassId.Lightkeeper, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Aura of Vigor",
                 Description = "Regenerate Stamina passively anywhere in the wild!",
-                EffectPerRank = "+2.5 Passive Stamina/sec anywhere / rank"
+                EffectPerRank = "+3.0 Passive Stamina/sec anywhere / rank"
             },
             new AbilityNodeDef
             {
                 Id = LigGoldenBlessing, Tree = AbilityClassId.Lightkeeper, Tier = 2, RequiredTreePts = 5, MaxRank = 5,
                 DisplayName = "Golden Providence",
                 Description = "Bless wild herds with more Golden Boars and richer drops.",
-                EffectPerRank = "+2% Golden Boar Chance & +30% Golden Bonus / rank"
+                EffectPerRank = "+1.8% Golden Boar Chance & +20% Golden Bonus / rank"
             },
             new AbilityNodeDef
             {
                 Id = LigSwiftGrind, Tree = AbilityClassId.Lightkeeper, Tier = 2, RequiredTreePts = 5, MaxRank = 5,
                 DisplayName = "Hallowed Industry",
                 Description = "Supercharge your camp Meat Processor with tireless grace.",
-                EffectPerRank = "-12% Process Time & +1 Batch Slot / rank"
+                EffectPerRank = "-15% Process Time & +2 Batch Slots / rank"
             },
             new AbilityNodeDef
             {
                 Id = LigConsecrated, Tree = AbilityClassId.Lightkeeper, Tier = 3, RequiredTreePts = 10, MaxRank = 5,
                 DisplayName = "Consecrated Harvest",
                 Description = "Every slain boar, felled oak, and boulder overflows with bounty.",
-                EffectPerRank = "x1.35 All Resource Yield & x1.35 Boar XP / rank"
+                EffectPerRank = "x1.14 All Resource Yield & x1.22 Boar XP / rank"
             },
             new AbilityNodeDef
             {
                 Id = LigAscension, Tree = AbilityClassId.Lightkeeper, Tier = 4, RequiredTreePts = 15, MaxRank = 3,
                 DisplayName = "Crusader's Ascension",
                 Description = "CAPSTONE: Radiant mastery over stamina, golden herds, and bounty.",
-                EffectPerRank = "+15 Stamina/sec anywhere, +6% Golden Boar & x2.0 Yield / rank"
+                EffectPerRank = "+18 Stamina/sec, +3% Golden Boar, x1.24 Dmg & x1.28 Yield / rank"
             }
         };
 

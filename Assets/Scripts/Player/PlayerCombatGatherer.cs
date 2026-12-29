@@ -37,9 +37,10 @@ namespace Incremental.Player
         private int _swingCounter;
         private bool _menuOpen = true;
         private bool _devToolsOpen;
-        private readonly Collider[] _hitBuffer = new Collider[128];
-        private readonly List<(HitTargetBase target, float score)> _candidates = new List<(HitTargetBase, float)>(48);
+        private readonly Collider[] _hitBuffer = new Collider[384];
+        private readonly List<(HitTargetBase target, float score)> _candidates = new List<(HitTargetBase, float)>(128);
         private readonly HashSet<HitTargetBase> _seen = new HashSet<HitTargetBase>();
+        private readonly Collider[] _splashBuffer = new Collider[48];
 
         public float RecallCooldownRemaining => _recallCooldownRemaining;
         public bool IsCastingRecall => _isCastingRecall;
@@ -253,7 +254,7 @@ namespace Incremental.Player
             return true;
         }
 
-        private void ApplySingleHitToTarget(GameState state, HitTargetBase target, double extraMult)
+        private void ApplySingleHitToTarget(GameState state, HitTargetBase target, double extraMult, bool allowOverkillSplash = true)
         {
             double baseDmg = StatCalculator.GetDamageAgainst(state, target.Kind, out string usedGear) * extraMult;
             bool isCrit = Random.value < StatCalculator.GetCritChance(state);
@@ -261,10 +262,42 @@ namespace Incremental.Player
                 ? System.Math.Max(baseDmg + 1.0, System.Math.Round(baseDmg * StatCalculator.GetCritMultiplier(state)))
                 : System.Math.Max(1.0, System.Math.Round(baseDmg));
 
+            double hpBefore = target.CurrentHp;
             Vector3 knockDir = target.transform.position - transform.position;
             knockDir.y = 0f;
             knockDir = knockDir.sqrMagnitude > 0.001f ? knockDir.normalized : transform.forward;
             target.ApplyHit(finalDmg, isCrit, knockDir, usedGear);
+
+            // Overkill Cascade (CharExecutioner): excess killing-blow damage splashes onto neighboring targets!
+            if (allowOverkillSplash && !target.IsAlive && finalDmg > hpBefore + 0.5)
+            {
+                float splashFrac = StatCalculator.GetOverkillSplashFraction(state);
+                if (splashFrac > 0.01f)
+                {
+                    double splashDmg = System.Math.Round((finalDmg - hpBefore) * splashFrac);
+                    if (splashDmg >= 1.0)
+                        ApplyOverkillCascade(target.transform.position, target.Kind, splashDmg, usedGear);
+                }
+            }
+        }
+
+        private void ApplyOverkillCascade(Vector3 center, TargetKind matchKind, double splashDmg, string usedGear)
+        {
+            int count = Physics.OverlapSphereNonAlloc(center, 5.5f, _splashBuffer);
+            int splashed = 0;
+            for (int i = 0; i < count && splashed < 3; i++)
+            {
+                var col = _splashBuffer[i];
+                if (col == null) continue;
+                var other = col.GetComponentInParent<HitTargetBase>();
+                if (other == null || !other.IsAlive || other.Kind != matchKind) continue;
+
+                Vector3 dir = other.transform.position - center;
+                dir.y = 0f;
+                dir = dir.sqrMagnitude > 0.001f ? dir.normalized : transform.forward;
+                other.ApplyHit(splashDmg, false, dir, usedGear);
+                splashed++;
+            }
         }
 
         private void TriggerArcaneNova(GameState state, Vector3 center, float radius, double dmgMult)

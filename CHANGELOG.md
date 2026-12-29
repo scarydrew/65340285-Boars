@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.6.0] - 2026-12-29
+
+> **The 5,000-Run Monte Carlo Economy Overhaul & 75-Item / 13-Slot RPG Expansion** — Rebalances the entire game across 8,200+ simulated Monte Carlo playthroughs (10 player archetypes, 4 classes, 3 weapon styles) into a tight, dopamine-packed **4–6 hour** incremental arc (`100%` completion across all builds, `≤ 8%` class parity, `2.8%` weapon-style parity), expands gear from 27 → **75 unique tiered items across 13 decoupled Paperdoll slots**, adds 6 brand-new incremental Player & Settlement upgrades, scales Boar/Tree/Rock HP sharply at every Herd Evolution tier-up, and mathematically audits & aligns all 14 3D hand-held weapons and tools!
+
+| 13-Slot RPG 3D Paperdoll (`[I]`) | Weapon Smithy — 15 Clubs/Maces, Swords & Daggers |
+|---|---|
+| ![13-Slot 3D Paperdoll](docs/screenshots/v060_paperdoll_13slots.png) | ![Weapon Smithy](docs/screenshots/v060_weapon_smithy.png) |
+
+| Armor Forge — 30 Decoupled 6-Slot Armor Pieces |
+|---|
+| ![Armor Forge](docs/screenshots/v060_armor_forge.png) |
+
+### Added
+- **75 Unique Tiered RPG Items Across 13 Decoupled Paperdoll Slots (`GearCatalog.cs`, `GameState.cs`, `InventoryMenuController.cs`, `HeroEquipmentVisuals.cs`):**
+  - **Decoupled 6-Slot Armor Sets (`Armor Forge`, 30 items, T1–T5 each):** **Head (5)**, **Shoulders (5 — new slot!)**, **Chest (5)**, **Hands / Gloves (5 — decoupled from Chest!)**, **Legs (5)**, and **Feet / Boots (5 — decoupled from Legs!)**. Every armor slot toggles its own real 3D skinned meshes independently on your hero with 5 distinct visual tier finishes (Common Leather → Outrider Bronze → Stormguard Steel → Grand Marshal Gold → Legendary Boarslayer).
+  - **15 Weapons Across 3 Distinct Combat Styles (`Weapon Smithy`, T1–T5 each):** **5 Clubs & Maces** (crushing base damage & huge crit multiplier), **5 Swords** (wide cleave arcs & balanced power), and **5 Daggers** (blinding swing speed, high crit chance & crisp fast blade-flick audio).
+  - **15 Gathering Tools & Chained Backpacks (`Work Table`, T1–T5 each):** **5 Chained Backpacks** (*Woven → Leather → Stormguard → Runeforged → Titan's Dimensional Pack* at `950M`), **5 Wood Axes**, and **5 Mining Pickaxes**.
+  - **15 Rings & Amulets (`Jeweler's Bench`, T1–T5):** **10 Rings** (2 distinct options per tier: Combat vs. Harvest) and **5 Amulets** culminating in the `14B` *Amulet of the Eternal Grind*.
+  - Added **13-slot Paperdoll UI** (`[I]`) framing the rotatable 3D hero and **dynamic category filter tabs** in all 4 crafting stations (`All`, `Clubs & Maces`, `Swords`, `Daggers`, `Head/Shoulders/Chest/Hands/Legs/Feet`, `Rings/Amulets`, `Backpacks/Axes/Pickaxes`).
+- **6 New Incremental Breakthrough Upgrades (`UpgradeCatalog.cs`, `StatCalculator.cs`, `PlayerCombatGatherer.cs`, `WorldSpawner.cs`):**
+  - **Player Upgrades (`[U]`):** **Earthshaker Shockwave** (massive late-game AoE ground tremor + sweeping screen-clear reach), **Boar-Slayer's Frenzy** (kill-streak Damage, Swing Speed & Sprint momentum), and **Overkill Cascade** (excess killing-blow damage splashes onto neighboring targets in a domino chain).
+  - **Settlement Upgrades (`Frontier Inn`):** **Frontier Sawmill** (compounding Wood yield + Golden Oaks worth `5×` Wood), **Stormguard Quarry Derrick** (compounding Stone yield + Golden Ore Boulders worth `5×` Stone), and **Frontier War Banner** (compounding global Damage & Boar XP).
+- **Herd-Evolution Tier-Gated Workstations (`TentMenuController.cs`, `GameState.cs`):**
+  - Work Table, Weapon Smithy, Armor Forge, and Jeweler's Bench Ranks `Lv 1–5` unlock in lockstep with Herd Evolution Tiers `1–5`, ensuring every tier-up simultaneously ramps world toughness AND unlocks 15 fresh pieces of Tier gear!
+
+### Changed & Fixed
+- **5-Tier Combat Sawtooth & Tier-Scaled Boar/Tree/Rock HP (`BoarEvolution.cs`, `ResourceNode.cs`, `WorldSpawner.cs`, #39):**
+  - Rebalanced the 5 Herd Evolution breakpoints across the exact `1,000,000` physical boars (`1K → 20.8K → 215.8K → 564.2K → 1,000,000` = `65,000,000` exact credit!) with sharply scaling Boar, Tree, AND Rock HP (`T1: 80/72/72` → `T2: 1,350/960/960` → `T3: 135K/92K/92K` → `T4: 42M/28M/28M` → `T5: 2.6B/1.7B/1.7B`) so players hit a thrilling **6–10 hit** wall on every evolution before powering down to 1-shot + Overkill Cascade!
+- **Weighted Boar-Credit Next-Tier HUD Counter (`HUDController.cs`, #36):**
+  - Updated the Next-Tier milestone display beneath the main `X / 65,340,285` counter to track weighted boar credit (`+5` per T2 boar toward `100,000`, `+20` per T3 boar toward `4,000,000`, etc.) so both counters advance identically.
+- **Decoupled Bag Capacity vs. Wide Scoop (`StatCalculator.cs`, `UpgradeCatalog.cs`, #37):**
+  - Removed carry-capacity multiplication from **Wide Scoop & Harvest Net** (`CampWovenPack`) and curbed runaway early carry math (`T2` entry bag now ~`39` instead of `6.7M`).
+- **Turbo Meat Grinder Moved to Settlement Upgrades (`UpgradeCatalog.cs`, `GameState.cs`, #38):**
+  - Relocated Grinder speed & batch upgrades from `[U]` Player Upgrades into Frontier Inn Settlement Upgrades (`CampFastGrinder`), with automatic seamless save migration for existing v0.5.0 saves!
+- **Magnetic Satchel Charm Gated to Tier 3–4 (`UpgradeCatalog.cs`, `StatCalculator.cs`, #41):**
+  - Capped at **5 focused ranks** (`8m → 28m`) and gated behind **Work Table Lv 3** (`280K` base cost) so manual Wide Scoop stays exciting all through Tiers 1–3.
+- **Meat vs. Wood/Stone Resource Parity & Exponential Costs (`StatCalculator.cs`, `GearCatalog.cs`, #42, #43):**
+  - Balanced tier multipliers and new Sawmill/Quarry upgrades so `Meat : (Wood/Stone)` holds steady around `1.38×–2.04×` across Tiers 2–5, with endgame packs in hundreds of millions (`950M`) and T5 Legendaries scaling into billions (`3.4B–14B`).
+- **Cozy Backpack / Magnet Warp SFX (`ProceduralAudio.cs`, #40):**
+  - Replaced the sharp sword-like cast sound on Backpack & Auto-Magnet pickups with a soft, warm magical satchel-tuck pop & leather rustle.
+- **All 14 Hand-Held 3D Weapons & Tools Audited & Aligned (`SceneBuilder.cs`):**
+  - Mathematically audited every mounted weapon & tool mesh in Play Mode Idle pose and visually verified all 14 models in a close-up grip sheet—fixing backwards/sideways swords, downward-pointing daggers, flipped axe blades, sideways warhammer heads, and palm-grip positions so every handle sits snugly in the hero's palm pointing cleanly forward.
+
+---
+
 ## [0.5.0] - 2026-12-28
 
 > **The Living Frontier Settlement, Hero & Lush Meadow Overhaul** — Transforms Starter Camp into a 32m **Living Frontier Inn & Settlement** with 6 fully crafted workstations (including an overhauled **Master Jeweler's Atelier**, **Open-Air Meat Grinder**, and **Campfire Spit-Roasted Boar with Apple**), upgrades the player to a **4K Stylized Humanoid Warrior** with 3-hit combos and skeleton-agnostic **Humanoid Hand IK** carrying & single-arm punching, adds **132m GPU-instanced opaque wind-swaying grass**, sunlit ferns, wildflowers, mushrooms, soaring birds, and smart Meat Grinder interaction priority!

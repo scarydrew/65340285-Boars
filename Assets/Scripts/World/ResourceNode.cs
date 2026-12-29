@@ -1,4 +1,5 @@
 using Incremental.Core;
+using Incremental.Progression;
 using UnityEngine;
 
 namespace Incremental.World
@@ -26,9 +27,17 @@ namespace Incremental.World
         public void SetNodeKind(TargetKind nodeKind)
         {
             kind = nodeKind;
-            maxHp = 80.0;
+            maxHp = 72.0;
             respawnSeconds = 0f;
             popupHeight = nodeKind == TargetKind.Tree ? 3.2f : 1.6f;
+            CurrentHp = maxHp;
+        }
+
+        public void ApplyEvolutionTier(BoarEvolutionTier tier)
+        {
+            double targetHp = kind == TargetKind.Tree ? tier.TreeHp : tier.RockHp;
+            if (targetHp <= 0.0) targetHp = 72.0;
+            maxHp = targetHp;
             CurrentHp = maxHp;
         }
 

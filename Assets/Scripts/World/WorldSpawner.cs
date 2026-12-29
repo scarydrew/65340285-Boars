@@ -366,13 +366,17 @@ namespace Incremental.World
 
         private void HandleCampUpgraded(string id)
         {
-            if (id == UpgradeCatalog.CampBoarLure || id == AbilityCatalog.LigGoldenBlessing || id == AbilityCatalog.LigAscension)
+            if (id == UpgradeCatalog.CampBoarLure || id == UpgradeCatalog.CampLumberMill ||
+                id == UpgradeCatalog.CampQuarryRig || id == AbilityCatalog.LigGoldenBlessing ||
+                id == AbilityCatalog.LigAscension)
+            {
                 ReloadAllChunks();
+            }
         }
 
         private void HandleHerdEvolved(int tierIndex, string tierName, long creditPerKill)
         {
-            // Instantly evolve every currently streamed live boar on screen!
+            // Instantly evolve every currently streamed live Boar, Tree, AND Rock on screen (#39)!
             var tier = BoarEvolution.Tiers[Mathf.Clamp(tierIndex - 1, 0, BoarEvolution.Tiers.Length - 1)];
             foreach (var kv in _activeChunks)
             {
@@ -384,6 +388,16 @@ namespace Incremental.World
                     var boar = go.GetComponent<BoarEntity>();
                     if (boar != null && boar.IsAlive)
                         boar.ApplyEvolutionTier(tier);
+                }
+
+                var envList = kv.Value.EnvObjects;
+                for (int i = 0; i < envList.Count; i++)
+                {
+                    var go = envList[i];
+                    if (go == null || !go.activeInHierarchy) continue;
+                    var node = go.GetComponent<ResourceNode>();
+                    if (node != null && node.IsAlive)
+                        node.ApplyEvolutionTier(tier);
                 }
             }
         }
@@ -485,6 +499,8 @@ namespace Incremental.World
 
             int treeVariantCount = treePrefabs != null && treePrefabs.Length > 0 ? treePrefabs.Length : 1;
             int rockVariantCount = rockPrefabs != null && rockPrefabs.Length > 0 ? rockPrefabs.Length : 1;
+            float goldenTreeChance = StatCalculator.GetGoldenTreeChance(state);
+            float goldenRockChance = StatCalculator.GetGoldenRockChance(state);
 
             for (int i = 0; i < treesPerChunk; i++)
             {
@@ -493,12 +509,13 @@ namespace Incremental.World
                 float yaw = (float)rng.NextDouble() * 360f;
                 float scale = 0.86f + (float)rng.NextDouble() * 0.42f;
                 int treeVariant = rng.Next(treeVariantCount); // Exact uniform 33.3% mix across T2, T7, T10 trees!
+                float goldRoll = (float)rng.NextDouble();
                 if (x * x + z * z < treeClearSq) continue;
                 if (state != null && state.IsNodeCleared(TargetKind.Tree, chunkIdx, i)) continue;
 
                 long treeKey = PackBoarKey(chunkIdx, i);
                 chunk.Obstacles.Add(new ObstacleCircle { X = x, Z = z, Radius = 1.25f * scale, Key = treeKey });
-                SpawnPooledTarget(chunk.EnvObjects, TargetKind.Tree, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, treeKey, treeVariant);
+                SpawnPooledTarget(chunk.EnvObjects, TargetKind.Tree, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, goldRoll < goldenTreeChance, treeKey, treeVariant);
             }
 
             for (int i = 0; i < rocksPerChunk; i++)
@@ -508,12 +525,13 @@ namespace Incremental.World
                 float yaw = (float)rng.NextDouble() * 360f;
                 float scale = 0.82f + (float)rng.NextDouble() * 0.46f;
                 int rockVariant = rng.Next(rockVariantCount);
+                float goldRoll = (float)rng.NextDouble();
                 if (x * x + z * z < treeClearSq - 25f) continue;
                 if (state != null && state.IsNodeCleared(TargetKind.Stone, chunkIdx, i)) continue;
 
                 long rockKey = PackBoarKey(chunkIdx, i);
                 chunk.Obstacles.Add(new ObstacleCircle { X = x, Z = z, Radius = 2.45f * scale, Key = rockKey });
-                SpawnPooledTarget(chunk.EnvObjects, TargetKind.Stone, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, false, rockKey, rockVariant);
+                SpawnPooledTarget(chunk.EnvObjects, TargetKind.Stone, new Vector3(x, SampleGroundHeight(x, z), z), yaw, scale, goldRoll < goldenRockChance, rockKey, rockVariant);
             }
 
             return chunk;
@@ -629,11 +647,12 @@ namespace Incremental.World
             {
                 target.PoolVariantIndex = variantIndex;
                 target.ResetForPoolSpawn(pos, Quaternion.Euler(0f, yaw, 0f), isGolden, true, packedKey);
+                long physSlain = GameState.Instance != null ? GameState.Instance.DefeatedBoarCount : 0L;
+                var curTier = BoarEvolution.GetCurrentTier(physSlain);
                 if (kind == TargetKind.Boar && target is BoarEntity boar)
-                {
-                    long physSlain = GameState.Instance != null ? GameState.Instance.DefeatedBoarCount : 0L;
-                    boar.ApplyEvolutionTier(BoarEvolution.GetCurrentTier(physSlain));
-                }
+                    boar.ApplyEvolutionTier(curTier);
+                else if (target is ResourceNode node)
+                    node.ApplyEvolutionTier(curTier);
             }
             else
                 go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));

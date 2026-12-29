@@ -86,8 +86,11 @@ namespace Incremental.Core
         public const string SlotWoodTool   = "WoodTool";
         public const string SlotMiningTool = "MiningTool";
         public const string SlotHead       = "Head";
+        public const string SlotShoulders  = "Shoulders";
         public const string SlotChest      = "Chest";
+        public const string SlotHands      = "Hands";
         public const string SlotLegs       = "Legs";
+        public const string SlotFeet       = "Feet";
         public const string SlotBackpack   = "Backpack";
         public const string SlotRing1      = "Ring1";
         public const string SlotRing2      = "Ring2";
@@ -95,7 +98,8 @@ namespace Incremental.Core
 
         public static readonly string[] AllEquipSlotKeys =
         {
-            SlotHead, SlotNecklace, SlotChest, SlotBackpack, SlotLegs,
+            SlotHead, SlotShoulders, SlotNecklace, SlotChest, SlotHands,
+            SlotBackpack, SlotLegs, SlotFeet,
             SlotRing1, SlotRing2, SlotWeapon, SlotWoodTool, SlotMiningTool
         };
 
@@ -200,7 +204,7 @@ namespace Incremental.Core
         }
 
         public static double CalculateXpToNext(int level) =>
-            Math.Round(60.0 * Math.Pow(1.42, Math.Max(0, level - 1)));
+            Math.Round(60.0 * Math.Pow(1.40, Math.Max(0, level - 1)));
 
         public bool IsChunkClearedAny(int chunkIdx) => _exploredClearedChunks.Contains(chunkIdx);
 
@@ -355,6 +359,14 @@ namespace Incremental.Core
                 if (_data.campUpgradeRanks != null)
                     foreach (var p in _data.campUpgradeRanks)
                         if (!string.IsNullOrEmpty(p.key) && p.value > 0) _campRanks[p.key] = p.value;
+
+                // Seamless v0.5 -> v0.6 migration: move legacy Player Grinder ranks into Settlement CampFastGrinder!
+                if (_charRanks.TryGetValue(UpgradeCatalog.LegacyCharFastGrinder, out int legacyGrinderRank) && legacyGrinderRank > 0)
+                {
+                    int cur = _campRanks.TryGetValue(UpgradeCatalog.CampFastGrinder, out int existing) ? existing : 0;
+                    _campRanks[UpgradeCatalog.CampFastGrinder] = Math.Max(cur, legacyGrinderRank);
+                    _charRanks.Remove(UpgradeCatalog.LegacyCharFastGrinder);
+                }
 
                 if (_data.abilityRanks != null)
                     foreach (var p in _data.abilityRanks)
@@ -647,12 +659,26 @@ namespace Incremental.Core
 
         public bool IsCampUpgradeUnlocked(string id) => GetCampUpgradeRank(id) > 0;
 
+        public int GetCurrentHerdTierIndex() =>
+            BoarEvolution.GetCurrentTier(DefeatedBoarCount).TierIndex;
+
+        public bool IsCampUpgradeTierLocked(CampUpgradeDef def, out int requiredTier)
+        {
+            requiredTier = 1;
+            if (def == null || !def.TierGatedRanks) return false;
+            int nextRank = GetCampUpgradeRank(def.Id) + 1;
+            if (nextRank > def.MaxRank) return false;
+            requiredTier = nextRank;
+            return GetCurrentHerdTierIndex() < requiredTier;
+        }
+
         public bool TryBuyCampUpgrade(string id)
         {
             var def = UpgradeCatalog.GetCampUpgrade(id);
             if (def == null) return false;
             int rank = GetCampUpgradeRank(id);
             if (rank >= def.MaxRank) return false;
+            if (IsCampUpgradeTierLocked(def, out _)) return false;
             if (!string.IsNullOrEmpty(def.PrerequisiteId) && GetCampUpgradeRank(def.PrerequisiteId) < def.PrerequisiteRank)
                 return false;
             if (!Spend(def.GetCostForRank(rank))) return false;
@@ -836,8 +862,11 @@ namespace Incremental.Core
             GearSlot.WoodTool => SlotWoodTool,
             GearSlot.MiningTool => SlotMiningTool,
             GearSlot.Head => SlotHead,
+            GearSlot.Shoulders => SlotShoulders,
             GearSlot.Chest => SlotChest,
+            GearSlot.Hands => SlotHands,
             GearSlot.Legs => SlotLegs,
+            GearSlot.Feet => SlotFeet,
             GearSlot.Backpack => SlotBackpack,
             GearSlot.Ring => SlotRing1,
             _ => SlotNecklace
