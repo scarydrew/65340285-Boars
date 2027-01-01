@@ -14,10 +14,15 @@ namespace Incremental.World
     {
         [SerializeField] private float despawnSeconds = 120f;
 
+        private static MaterialPropertyBlock _sharedMpb;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
         private bool _isGolden;
         private float _age;
         private bool _consumed;
         private bool _wasThrown;
+        private bool _countedAsThrown;
         private bool _settled;
         private bool _culled;
         private Rigidbody _rb;
@@ -55,7 +60,7 @@ namespace Incremental.World
             _isGolden = isGolden;
             _age = 0f;
             _consumed = false;
-            _wasThrown = thrown;
+            SetThrownFlag(thrown);
             _settled = false;
             SetVisualCulled(false);
             transform.position = worldPos;
@@ -72,14 +77,30 @@ namespace Incremental.World
             if (_renderers == null || _renderers.Length == 0)
                 _renderers = GetComponentsInChildren<Renderer>(true);
 
-            var mpb = new MaterialPropertyBlock();
+            var mpb = _sharedMpb ??= new MaterialPropertyBlock();
+            mpb.Clear();
             if (isGolden)
             {
-                mpb.SetColor("_BaseColor", Palette.GoldenBoar);
-                mpb.SetColor("_EmissionColor", Palette.GoldenBoar * 0.35f);
+                mpb.SetColor(BaseColorId, Palette.GoldenBoar);
+                mpb.SetColor(EmissionColorId, Palette.GoldenBoar * 0.35f);
             }
             for (int i = 0; i < _renderers.Length; i++)
                 if (_renderers[i] != null) _renderers[i].SetPropertyBlock(mpb);
+        }
+
+        private void SetThrownFlag(bool thrown)
+        {
+            _wasThrown = thrown;
+            if (thrown && !_countedAsThrown)
+            {
+                _countedAsThrown = true;
+                WorldDropManager.AdjustThrownCarcassCount(1);
+            }
+            else if (!thrown && _countedAsThrown)
+            {
+                _countedAsThrown = false;
+                WorldDropManager.AdjustThrownCarcassCount(-1);
+            }
         }
 
         public void SetVisualCulled(bool culled)
@@ -114,16 +135,17 @@ namespace Incremental.World
         {
             if (_consumed) return;
             _consumed = true;
+            SetThrownFlag(false);
             if (WorldDropManager.Instance != null)
                 WorldDropManager.Instance.ReturnCarcass(this);
             else
                 Destroy(gameObject);
         }
 
-        private void Update()
+        internal void TickDrop(float dt)
         {
             if (_consumed) return;
-            _age += Time.deltaTime;
+            _age += dt;
             if (_age >= despawnSeconds)
             {
                 RecycleSilently();
@@ -133,10 +155,11 @@ namespace Incremental.World
             if (_settled) return;
 
             // Clamp safely above terrain and freeze Rigidbody once settled to eliminate PhysX overhead!
-            float floorY = WorldSpawner.SampleGroundHeight(transform.position.x, transform.position.z) + 0.28f;
-            if (transform.position.y < floorY)
+            Vector3 pos = transform.position;
+            float floorY = WorldSpawner.SampleGroundHeight(pos.x, pos.z) + 0.28f;
+            if (pos.y < floorY)
             {
-                transform.position = new Vector3(transform.position.x, floorY, transform.position.z);
+                transform.position = new Vector3(pos.x, floorY, pos.z);
                 if (_rb != null && _rb.linearVelocity.y < 0f)
                 {
                     var v = _rb.linearVelocity;
@@ -158,7 +181,7 @@ namespace Incremental.World
             else if (_age >= 2.2f && _wasThrown)
             {
                 // Thrown carcasses that missed the hopper settle cleanly as regular pickable drops
-                _wasThrown = false;
+                SetThrownFlag(false);
             }
         }
 

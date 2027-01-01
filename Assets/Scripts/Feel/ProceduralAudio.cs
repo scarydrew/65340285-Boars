@@ -190,6 +190,21 @@ namespace Incremental.Feel
         private float _lastSplitPopSfxTime = -10f;
         private float _footstepTimer;
         private ThirdPersonController _playerCtrl;
+        private readonly System.Collections.Generic.List<AudioClip> _ownedRuntimeClips =
+            new System.Collections.Generic.List<AudioClip>(64);
+
+        private void OnDestroy()
+        {
+            for (int i = 0; i < _ownedRuntimeClips.Count; i++)
+                if (_ownedRuntimeClips[i] != null) Destroy(_ownedRuntimeClips[i]);
+            _ownedRuntimeClips.Clear();
+        }
+
+        private AudioClip TrackOwned(AudioClip clip)
+        {
+            if (clip != null) _ownedRuntimeClips.Add(clip);
+            return clip;
+        }
 
         private const int SampleRate = 44100;
         private const float CampZoneRadius = 21f;
@@ -221,62 +236,67 @@ namespace Incremental.Feel
 
         public void BuildMasteredClips()
         {
-            MasteredAmbience    = AutoMasterToTarget(forestAmbienceClip, targetRawRmsDb: -21.0f, ceilingDb: -3.0f);
-            MasteredFistBoarHit = AutoMasterToTarget(fistBoarHitClip,    targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredClubHit     = AutoMasterToTarget(clubHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredMaceHit     = AutoMasterToTarget(maceHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredBoarHit     = AutoMasterToTarget(boarHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredFistWoodHit = AutoMasterToTarget(fistWoodHitClip,    targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
-            MasteredWoodHit     = AutoMasterToTarget(woodHitClip,        targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
-            MasteredFistRockHit = AutoMasterToTarget(fistRockHitClip,    targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
-            MasteredRockHit     = AutoMasterToTarget(rockHitClip,        targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
-            MasteredPlayerHurt  = AutoMasterToTarget(playerHurtClip != null ? playerHurtClip : fistBoarHitClip, targetRawRmsDb: -14.8f, ceilingDb: -1.6f);
-            MasteredSpellCast   = AutoMasterToTarget(spellCastClip != null ? spellCastClip : backpackWarpClip, targetRawRmsDb: -15.2f, ceilingDb: -1.8f);
-            MasteredChestOpen   = AutoMasterToTarget(depositChestClip,   targetRawRmsDb: -17.0f, ceilingDb: -2.2f);
-            MasteredBagRustle   = AutoMasterToTarget(bagRustleClip,      targetRawRmsDb: -18.5f, ceilingDb: -2.8f);
-            MasteredDeposit     = AutoMasterToTarget(depositSackClip != null ? depositSackClip : depositChestClip, targetRawRmsDb: -16.5f, ceilingDb: -2.0f);
-            MasteredUpgrade     = AutoMasterToTarget(upgradeCoinBagClip != null ? upgradeCoinBagClip : depositSackClip, targetRawRmsDb: -16.0f, ceilingDb: -2.0f);
-            MasteredPickup      = AutoMasterToTarget(pickupItemClip,     targetRawRmsDb: -17.0f, ceilingDb: -2.2f);
+            MasteredAmbience    = MasterTracked(forestAmbienceClip, targetRawRmsDb: -21.0f, ceilingDb: -3.0f);
+            MasteredFistBoarHit = MasterTracked(fistBoarHitClip,    targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
+            MasteredClubHit     = MasterTracked(clubHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
+            MasteredMaceHit     = MasterTracked(maceHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
+            MasteredBoarHit     = MasterTracked(boarHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
+            MasteredFistWoodHit = MasterTracked(fistWoodHitClip,    targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
+            MasteredWoodHit     = MasterTracked(woodHitClip,        targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
+            MasteredFistRockHit = MasterTracked(fistRockHitClip,    targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
+            MasteredRockHit     = MasterTracked(rockHitClip,        targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
+            MasteredPlayerHurt  = MasterTracked(playerHurtClip != null ? playerHurtClip : fistBoarHitClip, targetRawRmsDb: -14.8f, ceilingDb: -1.6f);
+            MasteredSpellCast   = MasterTracked(spellCastClip != null ? spellCastClip : backpackWarpClip, targetRawRmsDb: -15.2f, ceilingDb: -1.8f);
+            MasteredChestOpen   = MasterTracked(depositChestClip,   targetRawRmsDb: -17.0f, ceilingDb: -2.2f);
+            MasteredBagRustle   = MasterTracked(bagRustleClip,      targetRawRmsDb: -18.5f, ceilingDb: -2.8f);
+            MasteredDeposit     = MasterTracked(depositSackClip != null ? depositSackClip : depositChestClip, targetRawRmsDb: -16.5f, ceilingDb: -2.0f);
+            MasteredUpgrade     = MasterTracked(upgradeCoinBagClip != null ? upgradeCoinBagClip : depositSackClip, targetRawRmsDb: -16.0f, ceilingDb: -2.0f);
+            MasteredPickup      = MasterTracked(pickupItemClip,     targetRawRmsDb: -17.0f, ceilingDb: -2.2f);
             MasteredWarp        = _satchelWarpPop != null ? _satchelWarpPop : MasteredBagRustle;
-            MasteredToss        = AutoMasterToTarget(tossWhooshClip,     targetRawRmsDb: -17.5f, ceilingDb: -2.2f);
-            MasteredEquip       = AutoMasterToTarget(equipGearClip != null ? equipGearClip : bagRustleClip, targetRawRmsDb: -16.5f, ceilingDb: -2.0f);
-            MasteredForgeAnvil  = AutoMasterToTarget(forgeAnvilClip,     targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredRecall      = AutoMasterToTarget(recallTeleportClip, targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredLevelUp     = AutoMasterToTarget(levelUpClip,        targetRawRmsDb: -13.5f, ceilingDb: -1.5f);
-            MasteredVictory     = AutoMasterToTarget(victoryFanfareClip, targetRawRmsDb: -16.5f, ceilingDb: -2.2f);
-            MasteredCoinSparkle = AutoMasterToTarget(coinSparkleClip,    targetRawRmsDb: -20.5f, ceilingDb: -4.0f);
-            MasteredUiClick     = AutoMasterToTarget(uiClickClip,        targetRawRmsDb: -19.5f, ceilingDb: -4.0f);
+            MasteredToss        = MasterTracked(tossWhooshClip,     targetRawRmsDb: -17.5f, ceilingDb: -2.2f);
+            MasteredEquip       = MasterTracked(equipGearClip != null ? equipGearClip : bagRustleClip, targetRawRmsDb: -16.5f, ceilingDb: -2.0f);
+            MasteredForgeAnvil  = MasterTracked(forgeAnvilClip,     targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
+            MasteredRecall      = MasterTracked(recallTeleportClip, targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
+            MasteredLevelUp     = MasterTracked(levelUpClip,        targetRawRmsDb: -13.5f, ceilingDb: -1.5f);
+            MasteredVictory     = MasterTracked(victoryFanfareClip, targetRawRmsDb: -16.5f, ceilingDb: -2.2f);
+            MasteredCoinSparkle = MasterTracked(coinSparkleClip,    targetRawRmsDb: -20.5f, ceilingDb: -4.0f);
+            MasteredUiClick     = MasterTracked(uiClickClip,        targetRawRmsDb: -19.5f, ceilingDb: -4.0f);
 
             // Studio Sound Pack Auto-Mastering (gracefully null if Assets/PaidAssets absent)
             _mBoarGrunts        = AutoMasterArray(boarGruntClips, -17.0f, -2.0f);
-            _mBoarSqueal        = AutoMasterToTarget(boarDeepSquealClip, -17.0f, -2.0f);
+            _mBoarSqueal        = MasterTracked(boarDeepSquealClip, -17.0f, -2.0f);
             _mMonsterRoars      = AutoMasterArray(monsterRoarClips, -14.0f, -1.6f);
-            _mMonsterHurt       = AutoMasterToTarget(monsterHurtClip, -16.0f, -2.0f);
+            _mMonsterHurt       = MasterTracked(monsterHurtClip, -16.0f, -2.0f);
             _mPlayerHurtVoices  = AutoMasterArray(playerHurtVoiceClips, -15.5f, -1.8f);
-            _mPlayerCollapse    = AutoMasterToTarget(playerCollapseClip, -14.5f, -1.6f);
+            _mPlayerCollapse    = MasterTracked(playerCollapseClip, -14.5f, -1.6f);
             _mFireSpells        = AutoMasterArray(fireSpellCastClips, -15.0f, -1.8f);
-            _mAoeExplosion      = AutoMasterToTarget(aoeExplosionClip, -13.8f, -1.5f);
-            _mAoeImpact         = AutoMasterToTarget(aoeImpactClip, -14.5f, -1.6f);
-            _mBossChargeWhoosh  = AutoMasterToTarget(bossChargeWhooshClip, -15.0f, -1.8f);
-            _mSwordGore         = AutoMasterToTarget(swordGoreHitClip, -15.5f, -1.6f);
-            _mArmorDeflect      = AutoMasterToTarget(armorDeflectClip, -17.5f, -2.2f);
+            _mAoeExplosion      = MasterTracked(aoeExplosionClip, -13.8f, -1.5f);
+            _mAoeImpact         = MasterTracked(aoeImpactClip, -14.5f, -1.6f);
+            _mBossChargeWhoosh  = MasterTracked(bossChargeWhooshClip, -15.0f, -1.8f);
+            _mSwordGore         = MasterTracked(swordGoreHitClip, -15.5f, -1.6f);
+            _mArmorDeflect      = MasterTracked(armorDeflectClip, -17.5f, -2.2f);
             _mFootsteps         = AutoMasterArray(footstepClips, -24.5f, -6.0f);
-            _mTreasureCoins     = AutoMasterToTarget(treasureCoinsClip, -16.5f, -2.2f);
-            _mChestOpenStudio   = AutoMasterToTarget(chestOpenStudioClip, -16.5f, -2.2f);
-            _mOrchestraLevelUp  = AutoMasterToTarget(orchestraLevelUpClip, -14.0f, -1.6f);
-            _mWorldWinFanfare   = AutoMasterToTarget(worldWinFanfareClip, -13.5f, -1.5f);
-            _mBossSiegeBrass    = AutoMasterToTarget(bossSiegeBrassClip, -14.0f, -1.6f);
-            _mWorldBossBlessing = AutoMasterToTarget(worldBossBlessingClip, -14.0f, -1.6f);
+            _mTreasureCoins     = MasterTracked(treasureCoinsClip, -16.5f, -2.2f);
+            _mChestOpenStudio   = MasterTracked(chestOpenStudioClip, -16.5f, -2.2f);
+            _mOrchestraLevelUp  = MasterTracked(orchestraLevelUpClip, -14.0f, -1.6f);
+            _mWorldWinFanfare   = MasterTracked(worldWinFanfareClip, -13.5f, -1.5f);
+            _mBossSiegeBrass    = MasterTracked(bossSiegeBrassClip, -14.0f, -1.6f);
+            _mWorldBossBlessing = MasterTracked(worldBossBlessingClip, -14.0f, -1.6f);
         }
 
-        private static AudioClip[] AutoMasterArray(AudioClip[] src, float rmsDb, float ceilDb)
+        private AudioClip MasterTracked(AudioClip src, float targetRawRmsDb, float ceilingDb)
+        {
+            return TrackIfNew(src, AutoMasterToTarget(src, targetRawRmsDb, ceilingDb));
+        }
+
+        private AudioClip[] AutoMasterArray(AudioClip[] src, float rmsDb, float ceilDb)
         {
             if (src == null || src.Length == 0) return null;
             var list = new System.Collections.Generic.List<AudioClip>(src.Length);
             for (int i = 0; i < src.Length; i++)
             {
                 if (src[i] == null) continue;
-                var m = AutoMasterToTarget(src[i], rmsDb, ceilDb);
+                var m = MasterTracked(src[i], rmsDb, ceilDb);
                 if (m != null) list.Add(m);
             }
             return list.Count > 0 ? list.ToArray() : null;
@@ -332,6 +352,12 @@ namespace Incremental.Feel
             var mastered = AudioClip.Create(src.name + "_Mastered", src.samples, src.channels, src.frequency, false);
             mastered.SetData(data, 0);
             return mastered;
+        }
+
+        private AudioClip TrackIfNew(AudioClip orig, AudioClip result)
+        {
+            if (result != null && result != orig) _ownedRuntimeClips.Add(result);
+            return result;
         }
 
         private void OnApplicationFocus(bool hasFocus)
@@ -416,7 +442,6 @@ namespace Incremental.Feel
             {
                 _bossMusicSource.clip = bossTrack;
                 _bossMusicSource.volume = 0f;
-                _bossMusicSource.Play();
             }
 
             AudioClip amb = MasteredAmbience != null ? MasteredAmbience : (forestAmbienceClip != null ? forestAmbienceClip : _fallbackAmbient);
@@ -433,7 +458,7 @@ namespace Incremental.Feel
                 var fireSrc = campfire.GetComponent<AudioSource>();
                 if (fireSrc != null && fireSrc.clip != null)
                 {
-                    MasteredCampfire = AutoMasterToTarget(fireSrc.clip, targetRawRmsDb: -24.0f, ceilingDb: -2.0f);
+                    MasteredCampfire = MasterTracked(fireSrc.clip, targetRawRmsDb: -24.0f, ceilingDb: -2.0f);
                     fireSrc.clip = MasteredCampfire;
                     fireSrc.volume = 0.65f * AmbientGain / 0.45f;
                     if (!fireSrc.isPlaying) fireSrc.Play();
@@ -546,7 +571,8 @@ namespace Incremental.Feel
             if (chosen != null && _forestMusicSource != null && _forestMusicSource.clip != chosen)
             {
                 _forestMusicSource.clip = chosen;
-                _forestMusicSource.Play();
+                if (_campMix < 0.999f && _bossMix < 0.999f)
+                    _forestMusicSource.Play();
             }
         }
 
@@ -558,6 +584,25 @@ namespace Incremental.Feel
             _ => forestMusicTrim
         };
 
+        private static void SetMusicSourceVolumeAndActive(AudioSource src, float volume)
+        {
+            if (src == null || src.clip == null) return;
+            if (volume <= 0.0005f)
+            {
+                src.volume = 0f;
+                if (src.isPlaying) src.Pause();
+            }
+            else
+            {
+                src.volume = volume;
+                if (!src.isPlaying)
+                {
+                    if (src.time > 0f) src.UnPause();
+                    else src.Play();
+                }
+            }
+        }
+
         private void ApplyCurrentMusicMix()
         {
             float campWeight = Mathf.Sin(_campMix * Mathf.PI * 0.5f);
@@ -566,12 +611,9 @@ namespace Incremental.Feel
             float nonBossWeight = Mathf.Cos(_bossMix * Mathf.PI * 0.5f);
             float uiDuck = _inCampMenu ? 0.82f : 1.0f;
 
-            if (_campMusicSource != null)
-                _campMusicSource.volume = MusicGain * campMusicTrim * campWeight * nonBossWeight * uiDuck;
-            if (_forestMusicSource != null)
-                _forestMusicSource.volume = MusicGain * GetCurrentForestTrim() * forestWeight * nonBossWeight * uiDuck;
-            if (_bossMusicSource != null)
-                _bossMusicSource.volume = MusicGain * gloryMusicTrim * bossWeight * uiDuck;
+            SetMusicSourceVolumeAndActive(_campMusicSource,   MusicGain * campMusicTrim * campWeight * nonBossWeight * uiDuck);
+            SetMusicSourceVolumeAndActive(_forestMusicSource, MusicGain * GetCurrentForestTrim() * forestWeight * nonBossWeight * uiDuck);
+            SetMusicSourceVolumeAndActive(_bossMusicSource,   MusicGain * gloryMusicTrim * bossWeight * uiDuck);
         }
 
         private void HandleMenuStateChanged(ActiveMenu menu)
@@ -864,18 +906,18 @@ namespace Incremental.Feel
 
         private void GenerateSupplementaryClips()
         {
-            _critHit           = CreateSweepClip("CritHit", 0.14f, 520f, 880f, 0.30f, noiseMix: 0.14f);
-            _exhaustedThud     = CreateSweepClip("Exhausted", 0.14f, 130f, 75f, 0.28f, noiseMix: 0.15f);
-            _abilityChime      = CreateTriadClip("AbilityChime", new[] { 440f, 554.37f, 659.25f, 880f }, 0.09f, 0.28f);
-            _fallbackAmbient   = CreateAmbientBed("FallbackForestBed", 4.0f);
-            _satchelWarpPop    = CreateSatchelWarpClip("SatchelWarpPop");
-            _boarSnortClip     = CreateBoarSnortClip("BoarSnort");
-            _bossHornClip      = CreateBossHornClip("BossSiegeHorn");
-            _bossRoarClip      = CreateBossRoarClip("BossPhaseRoar");
-            _bossExplosionClip = CreateExplosionClip("BossAoeBlast");
-            _collapseClip      = CreateCollapseClip("PlayerCollapse");
-            _splitPopClip      = CreateSweepClip("SplitPop", 0.13f, 260f, 680f, 0.32f, noiseMix: 0.12f);
-            _footstepClip      = CreateFootstepClip("SoftFootstep");
+            _critHit           = TrackOwned(CreateSweepClip("CritHit", 0.14f, 520f, 880f, 0.30f, noiseMix: 0.14f));
+            _exhaustedThud     = TrackOwned(CreateSweepClip("Exhausted", 0.14f, 130f, 75f, 0.28f, noiseMix: 0.15f));
+            _abilityChime      = TrackOwned(CreateTriadClip("AbilityChime", new[] { 440f, 554.37f, 659.25f, 880f }, 0.09f, 0.28f));
+            _fallbackAmbient   = TrackOwned(CreateAmbientBed("FallbackForestBed", 4.0f));
+            _satchelWarpPop    = TrackOwned(CreateSatchelWarpClip("SatchelWarpPop"));
+            _boarSnortClip     = TrackOwned(CreateBoarSnortClip("BoarSnort"));
+            _bossHornClip      = TrackOwned(CreateBossHornClip("BossSiegeHorn"));
+            _bossRoarClip      = TrackOwned(CreateBossRoarClip("BossPhaseRoar"));
+            _bossExplosionClip = TrackOwned(CreateExplosionClip("BossAoeBlast"));
+            _collapseClip      = TrackOwned(CreateCollapseClip("PlayerCollapse"));
+            _splitPopClip      = TrackOwned(CreateSweepClip("SplitPop", 0.13f, 260f, 680f, 0.32f, noiseMix: 0.12f));
+            _footstepClip      = TrackOwned(CreateFootstepClip("SoftFootstep"));
         }
 
         private static AudioClip CreateBoarSnortClip(string name)

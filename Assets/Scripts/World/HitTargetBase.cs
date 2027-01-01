@@ -1,5 +1,5 @@
 using System;
-using System.Collections;
+using System.Collections.Generic;
 using Incremental.Core;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -8,12 +8,15 @@ namespace Incremental.World
 {
     /// <summary>
     /// Base class for punchable targets (Finite Boars, Respawning Ghibli Trees, Respawning Granite Stones).
-    /// Supports double-precision HP/damage, MaterialPropertyBlock hit flash, wobble,
-    /// chunk-pooled recycling on 50x terrain, optional non-respawning permanence, and custom drop hooks.
+    /// Supports double-precision HP/damage, zero-allocation MaterialPropertyBlock hit flash, wobble & death tween
+    /// driven from a single centralized active-FX list (zero per-hit Coroutine/WaitForSeconds/lambda GC!).
     /// </summary>
     [NoAutoStaticsCleanup]
     public abstract class HitTargetBase : MonoBehaviour
     {
+        private static readonly List<HitTargetBase> ActiveFxTargets = new List<HitTargetBase>(64);
+        private static MaterialPropertyBlock _sharedMpb;
+        private static MaterialPropertyBlock SharedMpb => _sharedMpb ??= new MaterialPropertyBlock();
         [Header("Target Stats")]
         [SerializeField] protected TargetKind kind = TargetKind.Boar;
         [SerializeField] protected double maxHp = 80.0;
@@ -42,12 +45,62 @@ namespace Incremental.World
         protected Renderer[] Renderers => _renderers;
         private Renderer[] _renderers;
         private Collider[] _colliders;
-        private MaterialPropertyBlock _mpb;
-        private Coroutine _flashRoutine;
-        private Coroutine _wobbleRoutine;
-        private Coroutine _deathRoutine;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
+        // Zero-allocation centralized FX state (replaces per-hit Coroutines & WaitForSeconds!)
+        private int _fxListIndex = -1;
+        private float _flashRemaining;
+        private bool _wobbleActive;
+        private float _wobbleElapsed;
+        private float _wobbleAmp;
+        private byte _deathPhase; // 0=None, 1=Shrinking/Falling, 2=WaitingRespawn, 3=PopInRespawn
+        private float _deathElapsed;
+        private float _respawnWait;
+        private Quaternion _deathStartRot;
+        private Quaternion _deathEndRot;
+
+        public static void TickAllActiveFx(float dt)
+        {
+            for (int i = ActiveFxTargets.Count - 1; i >= 0; i--)
+            {
+                var t = ActiveFxTargets[i];
+                if (t == null || !t.gameObject.activeInHierarchy)
+                {
+                    RemoveFxAt(i);
+                    continue;
+                }
+                if (!t.TickLocalFx(dt))
+                    RemoveFxAt(i);
+            }
+        }
+
+        private void EnsureRegisteredForFx()
+        {
+            if (_fxListIndex >= 0) return;
+            _fxListIndex = ActiveFxTargets.Count;
+            ActiveFxTargets.Add(this);
+        }
+
+        private void UnregisterFromFx()
+        {
+            if (_fxListIndex < 0) return;
+            RemoveFxAt(_fxListIndex);
+        }
+
+        private static void RemoveFxAt(int idx)
+        {
+            int last = ActiveFxTargets.Count - 1;
+            var removed = ActiveFxTargets[idx];
+            if (removed != null) removed._fxListIndex = -1;
+            if (idx < last)
+            {
+                var swapped = ActiveFxTargets[last];
+                ActiveFxTargets[idx] = swapped;
+                if (swapped != null) swapped._fxListIndex = idx;
+            }
+            ActiveFxTargets.RemoveAt(last);
+        }
 
         protected virtual void Awake()
         {
@@ -56,7 +109,6 @@ namespace Incremental.World
             HomePosition = transform.position;
             _renderers = GetComponentsInChildren<Renderer>(true);
             _colliders = GetComponentsInChildren<Collider>(true);
-            _mpb = new MaterialPropertyBlock();
             CurrentHp = maxHp;
         }
 
@@ -76,7 +128,6 @@ namespace Incremental.World
             HomePosition = transform.position;
             _renderers = GetComponentsInChildren<Renderer>(true);
             _colliders = GetComponentsInChildren<Collider>(true);
-            if (_mpb == null) _mpb = new MaterialPropertyBlock();
             CurrentHp = maxHp;
             IsAlive = true;
         }
@@ -132,11 +183,12 @@ namespace Incremental.World
 
             if (gameObject.activeInHierarchy)
             {
-                if (_flashRoutine != null) StopCoroutine(_flashRoutine);
-                _flashRoutine = StartCoroutine(HitFlashRoutine());
-
-                if (_wobbleRoutine != null) StopCoroutine(_wobbleRoutine);
-                _wobbleRoutine = StartCoroutine(HitWobbleRoutine(hitDirection, isCrit));
+                ApplyTintOverride(Palette.HitFlash);
+                _flashRemaining = 0.08f;
+                _wobbleActive = true;
+                _wobbleElapsed = 0f;
+                _wobbleAmp = isCrit ? 0.22f : 0.12f;
+                EnsureRegisteredForFx();
             }
 
             OnDamaged(damage, isCrit, hitDirection);
@@ -185,8 +237,16 @@ namespace Incremental.World
 
             if (gameObject.activeInHierarchy)
             {
-                if (_deathRoutine != null) StopCoroutine(_deathRoutine);
-                _deathRoutine = StartCoroutine(DeathAndRespawnRoutine(hitDirection));
+                _wobbleActive = false;
+                _deathStartRot = visualRoot != null ? visualRoot.localRotation : Quaternion.identity;
+                Vector3 fallAxis = Vector3.Cross(Vector3.up, hitDirection.sqrMagnitude > 0.01f ? hitDirection.normalized : Vector3.forward);
+                if (fallAxis.sqrMagnitude < 0.01f) fallAxis = Vector3.right;
+                _deathEndRot = kind == TargetKind.Tree
+                    ? Quaternion.AngleAxis(82f, fallAxis) * _deathStartRot
+                    : _deathStartRot;
+                _deathPhase = 1;
+                _deathElapsed = 0f;
+                EnsureRegisteredForFx();
             }
         }
 
@@ -236,30 +296,32 @@ namespace Incremental.World
 
         protected void ApplyTintOverride(Color? tintColor)
         {
-            if (_renderers == null || _mpb == null) return;
+            if (_renderers == null) return;
+            var mpb = SharedMpb;
             for (int i = 0; i < _renderers.Length; i++)
             {
                 var r = _renderers[i];
                 if (r == null) continue;
-                r.GetPropertyBlock(_mpb);
+                r.GetPropertyBlock(mpb);
                 if (tintColor.HasValue)
                 {
-                    _mpb.SetColor(BaseColorId, tintColor.Value);
-                    _mpb.SetColor(EmissionColorId, tintColor.Value * 0.35f);
+                    mpb.SetColor(BaseColorId, tintColor.Value);
+                    mpb.SetColor(EmissionColorId, tintColor.Value * 0.35f);
                 }
                 else
                 {
-                    _mpb.Clear();
+                    mpb.Clear();
                 }
-                r.SetPropertyBlock(_mpb);
+                r.SetPropertyBlock(mpb);
             }
         }
 
         private void StopAllLocalRoutines()
         {
-            if (_flashRoutine != null) { StopCoroutine(_flashRoutine); _flashRoutine = null; }
-            if (_wobbleRoutine != null) { StopCoroutine(_wobbleRoutine); _wobbleRoutine = null; }
-            if (_deathRoutine != null) { StopCoroutine(_deathRoutine); _deathRoutine = null; }
+            _flashRemaining = 0f;
+            _wobbleActive = false;
+            _deathPhase = 0;
+            UnregisterFromFx();
         }
 
         protected virtual void RestoreRestingVisuals()
@@ -270,88 +332,117 @@ namespace Incremental.World
                 ApplyTintOverride(null);
         }
 
-        private IEnumerator HitFlashRoutine()
+        private bool TickLocalFx(float dt)
         {
-            ApplyTintOverride(Palette.HitFlash);
-            yield return new WaitForSeconds(0.08f);
-            RestoreRestingVisuals();
-            _flashRoutine = null;
-        }
+            bool anyActive = false;
 
-        private IEnumerator HitWobbleRoutine(Vector3 hitDir, bool isCrit)
-        {
-            float amp = isCrit ? 0.22f : 0.12f;
-            float elapsed = 0f;
-            const float dur = 0.16f;
-            while (elapsed < dur)
+            if (_flashRemaining > 0f)
             {
-                elapsed += Time.deltaTime;
-                float p = elapsed / dur;
-                float s = Mathf.Sin(p * Mathf.PI);
+                _flashRemaining -= dt;
+                if (_flashRemaining <= 0f)
+                {
+                    _flashRemaining = 0f;
+                    RestoreRestingVisuals();
+                }
+                else
+                {
+                    anyActive = true;
+                }
+            }
+
+            if (_wobbleActive)
+            {
+                const float dur = 0.16f;
+                _wobbleElapsed += dt;
+                if (_wobbleElapsed < dur)
+                {
+                    float s = Mathf.Sin((_wobbleElapsed / dur) * Mathf.PI);
+                    if (visualRoot != null)
+                    {
+                        visualRoot.localScale = new Vector3(
+                            BaseVisualScale.x * (1f + _wobbleAmp * s),
+                            BaseVisualScale.y * (1f - _wobbleAmp * 0.85f * s),
+                            BaseVisualScale.z * (1f + _wobbleAmp * s));
+                    }
+                    anyActive = true;
+                }
+                else
+                {
+                    _wobbleActive = false;
+                    if (visualRoot != null && _deathPhase == 0)
+                        visualRoot.localScale = BaseVisualScale;
+                }
+            }
+
+            if (_deathPhase == 1)
+            {
+                const float dur = 0.28f;
+                _deathElapsed += dt;
+                float rawT = Mathf.Clamp01(_deathElapsed / dur);
+                float t = Ease.OutCubic(rawT);
                 if (visualRoot != null)
                 {
-                    visualRoot.localScale = new Vector3(
-                        BaseVisualScale.x * (1f + amp * s),
-                        BaseVisualScale.y * (1f - amp * 0.85f * s),
-                        BaseVisualScale.z * (1f + amp * s));
+                    visualRoot.localRotation = Quaternion.Slerp(_deathStartRot, _deathEndRot, t);
+                    visualRoot.localScale = Vector3.Lerp(BaseVisualScale, BaseVisualScale * 0.05f, t);
                 }
-                yield return null;
+
+                if (rawT >= 1f)
+                {
+                    SetVisualVisible(false);
+                    if (!AllowRespawn)
+                    {
+                        _deathPhase = 0;
+                    }
+                    else
+                    {
+                        _deathPhase = 2;
+                        _respawnWait = GetEffectiveRespawnTime();
+                        anyActive = true;
+                    }
+                }
+                else
+                {
+                    anyActive = true;
+                }
             }
-            if (visualRoot != null)
-                visualRoot.localScale = BaseVisualScale;
-            _wobbleRoutine = null;
-        }
-
-        private IEnumerator DeathAndRespawnRoutine(Vector3 hitDirection)
-        {
-            Quaternion startRot = visualRoot.localRotation;
-            Vector3 fallAxis = Vector3.Cross(Vector3.up, hitDirection.sqrMagnitude > 0.01f ? hitDirection.normalized : Vector3.forward);
-            if (fallAxis.sqrMagnitude < 0.01f) fallAxis = Vector3.right;
-            Quaternion endRot = kind == TargetKind.Tree
-                ? Quaternion.AngleAxis(82f, fallAxis) * startRot
-                : startRot;
-
-            yield return Ease.Tween(0.28f, t =>
+            else if (_deathPhase == 2)
             {
-                if (visualRoot == null) return;
-                visualRoot.localRotation = Quaternion.Slerp(startRot, endRot, t);
-                visualRoot.localScale = Vector3.Lerp(BaseVisualScale, BaseVisualScale * 0.05f, t);
-            }, Ease.OutCubic, unscaled: false);
+                _respawnWait -= dt;
+                if (_respawnWait <= 0f)
+                {
+                    transform.position = WorldSpawner.SampleGroundPosition(HomePosition);
+                    CurrentHp = maxHp;
+                    IsAlive = true;
+                    OnRespawned();
 
-            SetVisualVisible(false);
-
-            if (!AllowRespawn)
-            {
-                _deathRoutine = null;
-                yield break;
+                    if (visualRoot != null)
+                    {
+                        visualRoot.localRotation = Quaternion.identity;
+                        visualRoot.localScale = Vector3.zero;
+                    }
+                    SetVisualVisible(true);
+                    SetCollidersEnabled(true);
+                    _deathPhase = 3;
+                    _deathElapsed = 0f;
+                }
+                anyActive = true;
             }
-
-            yield return new WaitForSeconds(GetEffectiveRespawnTime());
-
-            // Respawn flush on terrain with OutBack pop!
-            transform.position = WorldSpawner.SampleGroundPosition(HomePosition);
-            CurrentHp = maxHp;
-            IsAlive = true;
-            OnRespawned();
-
-            if (visualRoot != null)
+            else if (_deathPhase == 3)
             {
-                visualRoot.localRotation = Quaternion.identity;
-                visualRoot.localScale = Vector3.zero;
-            }
-            SetVisualVisible(true);
-            SetCollidersEnabled(true);
-
-            yield return Ease.Tween(0.28f, t =>
-            {
+                const float dur = 0.28f;
+                _deathElapsed += dt;
+                float rawT = Mathf.Clamp01(_deathElapsed / dur);
+                float t = Ease.OutBack(rawT);
                 if (visualRoot != null)
-                    visualRoot.localScale = BaseVisualScale * t;
-            }, Ease.OutBack, unscaled: false);
+                    visualRoot.localScale = rawT >= 1f ? BaseVisualScale : BaseVisualScale * t;
 
-            if (visualRoot != null)
-                visualRoot.localScale = BaseVisualScale;
+                if (rawT >= 1f)
+                    _deathPhase = 0;
+                else
+                    anyActive = true;
+            }
 
-            _deathRoutine = null;
+            return anyActive;
         }
     }
 }

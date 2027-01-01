@@ -127,11 +127,18 @@ namespace Incremental.Progression
             }
         };
 
+        private static System.Collections.Generic.Dictionary<string, WorldBossDef> _bossById;
+
         public static WorldBossDef GetBoss(string id)
         {
-            for (int i = 0; i < AllBosses.Length; i++)
-                if (AllBosses[i].Id == id) return AllBosses[i];
-            return null;
+            if (string.IsNullOrEmpty(id)) return null;
+            if (_bossById == null)
+            {
+                _bossById = new System.Collections.Generic.Dictionary<string, WorldBossDef>(AllBosses.Length);
+                for (int i = 0; i < AllBosses.Length; i++)
+                    _bossById[AllBosses[i].Id] = AllBosses[i];
+            }
+            return _bossById.TryGetValue(id, out var def) ? def : null;
         }
     }
 }

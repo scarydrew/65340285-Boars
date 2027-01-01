@@ -19,6 +19,51 @@
                     <ui:Label name="lbl-dev-boars" text="Remaining: 65,340,285  ·  Live: 0" class="dev-telemetry-sub" />
                 </ui:VisualElement>
 
+                <!-- Boss Fight Quick-Test Suite -->
+                <ui:Label text="BOSS FIGHT TEST SUITE" class="dev-section" />
+                <ui:VisualElement class="dev-row">
+                    <ui:Label text="Auto-Gear for Boss" class="dev-label" />
+                    <ui:Toggle name="tgl-dev-boss-gear" value="true" class="dev-toggle" />
+                    <ui:Label text="Tier Kit" class="dev-val" />
+                </ui:VisualElement>
+                <ui:Label text="JUMP TO WORLD BOSSES (AUTO-RESPAWNS IF SLAIN)" class="dev-mini-header" />
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-tp-wb1" text="Boss 1: Wolf" class="dev-mini-btn dev-boss-btn" />
+                    <ui:Button name="btn-tp-wb2" text="Boss 2: Orc" class="dev-mini-btn dev-boss-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-tp-wb3" text="Boss 3: Cyclops" class="dev-mini-btn dev-boss-btn" />
+                    <ui:Button name="btn-tp-wb4" text="Boss 4: Hydra" class="dev-mini-btn dev-boss-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-tp-wb5" text="Boss 5: Demon Lord" class="dev-mini-btn dev-boss-btn" />
+                    <ui:Button name="btn-dev-respawn-wbs" text="Respawn All 5" class="dev-mini-btn" />
+                </ui:VisualElement>
+
+                <ui:Label text="FINAL BOSS &amp; BOAR COUNT TRIGGERS" class="dev-mini-header" />
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-dev-kill-all-boars" text="Kill All -> Final Boss" class="dev-mini-btn dev-boss-btn" />
+                    <ui:Button name="btn-dev-one-boar-left" text="999,999 (1 Left!)" class="dev-mini-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-dev-spawn-boss" text="Spawn Final Boss" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-boss-phase" text="Next Boss Phase" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-slay-boss" text="Trigger Split" class="dev-mini-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-dev-heal-full" text="Full HP/Stam" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-dmg-player" text="-35% Player HP" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-collapse" text="Test Collapse" class="dev-mini-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-dev-t1" text="T1" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-t2" text="T2" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-t3" text="T3" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-t4" text="T4" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-t5" text="T5" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-split-k" text="Split K: 3" class="dev-mini-btn" />
+                </ui:VisualElement>
+
                 <!-- Levels, Skill Points & Progression -->
                 <ui:Label text="CHARACTER, LEVELS &amp; SKILL POINTS" class="dev-section" />
                 <ui:Label name="lbl-dev-char" text="Level 1 · Unspent AP: 0" class="dev-telemetry-sub" />
@@ -163,34 +208,6 @@
                 <ui:VisualElement class="dev-btn-row">
                     <ui:Button name="btn-clear-nearby" text="Clear 25m Boars" class="dev-mini-btn" />
                     <ui:Button name="btn-cycle-music" text="Next Music Track" class="dev-mini-btn" />
-                </ui:VisualElement>
-
-                <!-- Evolution Tier Preview & Final Boss Testing -->
-                <ui:Label text="EVOLUTION TIERS &amp; FINAL BOSS" class="dev-section" />
-                <ui:VisualElement class="dev-btn-row">
-                    <ui:Button name="btn-dev-t1" text="T1" class="dev-mini-btn" />
-                    <ui:Button name="btn-dev-t2" text="T2" class="dev-mini-btn" />
-                    <ui:Button name="btn-dev-t3" text="T3" class="dev-mini-btn" />
-                    <ui:Button name="btn-dev-t4" text="T4" class="dev-mini-btn" />
-                    <ui:Button name="btn-dev-t5" text="T5" class="dev-mini-btn" />
-                </ui:VisualElement>
-                <ui:VisualElement class="dev-btn-row">
-                    <ui:Button name="btn-dev-spawn-boss" text="Spawn Final Boss" class="dev-mini-btn" />
-                    <ui:Button name="btn-dev-boss-phase" text="Next Boss Phase" class="dev-mini-btn" />
-                    <ui:Button name="btn-dev-slay-boss" text="Trigger Split" class="dev-mini-btn" />
-                </ui:VisualElement>
-                <ui:VisualElement class="dev-btn-row">
-                    <ui:Button name="btn-dev-dmg-player" text="-35% Player HP" class="dev-mini-btn" />
-                    <ui:Button name="btn-dev-collapse" text="Test Collapse" class="dev-mini-btn" />
-                    <ui:Button name="btn-dev-split-k" text="Split K: 3" class="dev-mini-btn" />
-                </ui:VisualElement>
-                <ui:Label text="TELEPORT TO WORLD BOSSES (T1–T5)" class="dev-mini-header" />
-                <ui:VisualElement class="dev-btn-row">
-                    <ui:Button name="btn-tp-wb1" text="T1 Wolf" class="dev-mini-btn" />
-                    <ui:Button name="btn-tp-wb2" text="T2 Orc" class="dev-mini-btn" />
-                    <ui:Button name="btn-tp-wb3" text="T3 Cyc" class="dev-mini-btn" />
-                    <ui:Button name="btn-tp-wb4" text="T4 Hyd" class="dev-mini-btn" />
-                    <ui:Button name="btn-tp-wb5" text="T5 Dem" class="dev-mini-btn" />
                 </ui:VisualElement>
             </ui:ScrollView>
         </ui:VisualElement>

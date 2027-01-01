@@ -45,6 +45,9 @@ namespace Incremental.World
             public bool IsGliding;
         }
 
+        private static readonly int HashFly   = Animator.StringToHash("Fly");
+        private static readonly int HashGlide = Animator.StringToHash("Glide");
+
         private readonly List<ActiveBird> _active = new List<ActiveBird>(12);
         private readonly Stack<GameObject> _ravenPool = new Stack<GameObject>(8);
         private readonly Stack<GameObject> _pigeonPool = new Stack<GameObject>(8);
@@ -109,8 +112,7 @@ namespace Incremental.World
                     if (wantGlide != b.IsGliding)
                     {
                         b.IsGliding = wantGlide;
-                        string state = wantGlide ? "Glide" : "Fly";
-                        int h = Animator.StringToHash(state);
+                        int h = wantGlide ? HashGlide : HashFly;
                         if (b.Anim.HasState(0, h))
                             b.Anim.CrossFade(h, 0.25f);
                     }
@@ -161,9 +163,8 @@ namespace Incremental.World
                 {
                     anim.enabled = true;
                     anim.speed = Random.Range(0.90f, 1.18f);
-                    int flyHash = Animator.StringToHash("Fly");
-                    if (anim.HasState(0, flyHash))
-                        anim.Play(flyHash, 0, Random.value);
+                    if (anim.HasState(0, HashFly))
+                        anim.Play(HashFly, 0, Random.value);
                 }
 
                 float s = (useRaven ? 2.1f : 2.35f) * Random.Range(0.88f, 1.15f);

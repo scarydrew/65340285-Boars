@@ -115,6 +115,14 @@ namespace Incremental.World
         private static readonly int SpecColorId  = Shader.PropertyToID("_SpecColor");
         private static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
 
+        private static readonly int HashIdle       = Animator.StringToHash("Idle");
+        private static readonly int HashWalking    = Animator.StringToHash("Walking");
+        private static readonly int HashRun        = Animator.StringToHash("Run");
+        private static readonly int HashGetHit     = Animator.StringToHash("Get_Hit");
+        private static readonly int HashDying      = Animator.StringToHash("Dying");
+        private static readonly int HashChargeGore = Animator.StringToHash("Attack_Charge_Gore");
+        private static readonly int HashBiteLunge  = Animator.StringToHash("Attack_Bite_Forward_Lunge_Tear");
+
         public int CurrentPhase => _currentPhase;
         public IReadOnlyList<CampObstacleRect> CampObstacles => _campObstacles;
 
@@ -642,6 +650,11 @@ namespace Incremental.World
         {
             ClearChargeTelegraph();
             ClearAllProjectilesAndAoe();
+            if (_bossMat != null)
+            {
+                Destroy(_bossMat);
+                _bossMat = null;
+            }
         }
 
         private void Update()
@@ -873,14 +886,14 @@ namespace Incremental.World
                     Vector3 candidate = ResolveCampArenaPosition(transform.position + dir * (speed * dt), GetBossBodyRadius());
                     transform.position = WorldSpawner.SampleGroundPosition(candidate);
                     FacePointPlanar(player.position, dt * 4.2f);
-                    if (_animator != null && !_animator.GetCurrentAnimatorStateInfo(0).IsName("Walking"))
-                        _animator.CrossFade("Walking", 0.16f);
+                    if (_animator != null && _animator.GetCurrentAnimatorStateInfo(0).shortNameHash != HashWalking)
+                        _animator.CrossFade(HashWalking, 0.16f);
                 }
                 else
                 {
                     FacePointPlanar(player.position, dt * 5.0f);
-                    if (_animator != null && !_animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"))
-                        _animator.CrossFade("Idle", 0.18f);
+                    if (_animator != null && _animator.GetCurrentAnimatorStateInfo(0).shortNameHash != HashIdle)
+                        _animator.CrossFade(HashIdle, 0.18f);
                 }
                 return;
             }
@@ -897,8 +910,8 @@ namespace Incremental.World
                 Vector3 next = ResolveCampArenaPosition(transform.position + dir * (2.2f * dt), GetBossBodyRadius());
                 transform.position = WorldSpawner.SampleGroundPosition(next);
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir, Vector3.up), dt * 2.5f);
-                if (_animator != null && !_animator.GetCurrentAnimatorStateInfo(0).IsName("Walking"))
-                    _animator.CrossFade("Walking", 0.20f);
+                if (_animator != null && _animator.GetCurrentAnimatorStateInfo(0).shortNameHash != HashWalking)
+                    _animator.CrossFade(HashWalking, 0.20f);
             }
         }
 

@@ -66,6 +66,31 @@ namespace Incremental.Core
 
         private static bool _appliedStartupDisplay;
         private static bool _applyingPreset;
+        private static bool _hotCacheInit;
+        private static bool _cShowFpsCounter;
+        private static bool _cShowFloatingNumbers;
+        private static float _cFloatingTextScale;
+        private static float _cScreenShakeIntensity;
+        private static bool _cHitStopEnabled;
+        private static bool _cMuteWhenUnfocused;
+        private static bool _cShowCompass;
+        private static int _cDrawDistanceLevel;
+        private static int _cQualityPreset;
+
+        private static void EnsureHotCache()
+        {
+            if (_hotCacheInit) return;
+            _hotCacheInit = true;
+            _cShowFpsCounter      = PlayerPrefs.GetInt(KShowFps, 0) == 1;
+            _cShowFloatingNumbers = PlayerPrefs.GetInt(KFloatNums, 1) == 1;
+            _cFloatingTextScale   = PlayerPrefs.GetFloat(KFloatScale, 1.0f);
+            _cScreenShakeIntensity = PlayerPrefs.GetFloat(KShake, 1.0f);
+            _cHitStopEnabled      = PlayerPrefs.GetInt(KHitStop, 1) == 1;
+            _cMuteWhenUnfocused   = PlayerPrefs.GetInt(KMuteUnfocus, 1) == 1;
+            _cShowCompass         = PlayerPrefs.GetInt(KShowCompass, 1) == 1;
+            _cDrawDistanceLevel   = PlayerPrefs.GetInt(KDrawDist, 1);
+            _cQualityPreset       = PlayerPrefs.GetInt(KQualityPre, 2);
+        }
 
         // ===== AUDIO =====
         public static float MasterVolume
@@ -95,8 +120,8 @@ namespace Incremental.Core
         }
         public static bool MuteWhenUnfocused
         {
-            get => PlayerPrefs.GetInt(KMuteUnfocus, 1) == 1;
-            set { PlayerPrefs.SetInt(KMuteUnfocus, value ? 1 : 0); ApplyAudio(); }
+            get { EnsureHotCache(); return _cMuteWhenUnfocused; }
+            set { _cMuteWhenUnfocused = value; PlayerPrefs.SetInt(KMuteUnfocus, value ? 1 : 0); ApplyAudio(); }
         }
 
         // ===== DISPLAY =====
@@ -271,18 +296,19 @@ namespace Incremental.Core
         }
         public static bool ShowFpsCounter
         {
-            get => PlayerPrefs.GetInt(KShowFps, 0) == 1;
-            set { PlayerPrefs.SetInt(KShowFps, value ? 1 : 0); GameEvents.RaiseSettingsChanged(); }
+            get { EnsureHotCache(); return _cShowFpsCounter; }
+            set { _cShowFpsCounter = value; PlayerPrefs.SetInt(KShowFps, value ? 1 : 0); GameEvents.RaiseSettingsChanged(); }
         }
 
         // ===== GRAPHICS =====
         // 0=Low, 1=Medium, 2=High (default), 3=Ultra, 4=Custom
         public static int QualityPreset
         {
-            get => PlayerPrefs.GetInt(KQualityPre, 2);
+            get { EnsureHotCache(); return _cQualityPreset; }
             set
             {
                 int v = Mathf.Clamp(value, 0, 4);
+                _cQualityPreset = v;
                 PlayerPrefs.SetInt(KQualityPre, v);
                 if (v < 4) ApplyQualityPreset(v);
             }
@@ -293,7 +319,9 @@ namespace Incremental.Core
             _applyingPreset = true;
             try
             {
-                PlayerPrefs.SetInt(KQualityPre, Mathf.Clamp(preset, 0, 3));
+                int clampedPreset = Mathf.Clamp(preset, 0, 3);
+                _cQualityPreset = clampedPreset;
+                PlayerPrefs.SetInt(KQualityPre, clampedPreset);
                 switch (preset)
                 {
                     case 0: // Low
@@ -348,7 +376,10 @@ namespace Incremental.Core
         private static void MarkCustomGraphicsIfManual()
         {
             if (!_applyingPreset)
+            {
+                _cQualityPreset = 4;
                 PlayerPrefs.SetInt(KQualityPre, 4);
+            }
         }
 
         public static float RenderScale
@@ -376,8 +407,8 @@ namespace Incremental.Core
         // 0=Standard, 1=Far (default), 2=Ultra
         public static int DrawDistanceLevel
         {
-            get => PlayerPrefs.GetInt(KDrawDist, 1);
-            set { MarkCustomGraphicsIfManual(); PlayerPrefs.SetInt(KDrawDist, Mathf.Clamp(value, 0, 2)); ApplyGraphics(); }
+            get { EnsureHotCache(); return _cDrawDistanceLevel; }
+            set { MarkCustomGraphicsIfManual(); _cDrawDistanceLevel = Mathf.Clamp(value, 0, 2); PlayerPrefs.SetInt(KDrawDist, _cDrawDistanceLevel); ApplyGraphics(); }
         }
         // 0=Off, 1=Per-Texture, 2=Forced On
         public static int AnisoLevel
@@ -424,13 +455,13 @@ namespace Incremental.Core
         }
         public static float ScreenShakeIntensity
         {
-            get => PlayerPrefs.GetFloat(KShake, 1.0f);
-            set { PlayerPrefs.SetFloat(KShake, Mathf.Clamp(value, 0f, 1.5f)); }
+            get { EnsureHotCache(); return _cScreenShakeIntensity; }
+            set { _cScreenShakeIntensity = Mathf.Clamp(value, 0f, 1.5f); PlayerPrefs.SetFloat(KShake, _cScreenShakeIntensity); }
         }
         public static bool HitStopEnabled
         {
-            get => PlayerPrefs.GetInt(KHitStop, 1) == 1;
-            set { PlayerPrefs.SetInt(KHitStop, value ? 1 : 0); }
+            get { EnsureHotCache(); return _cHitStopEnabled; }
+            set { _cHitStopEnabled = value; PlayerPrefs.SetInt(KHitStop, value ? 1 : 0); }
         }
 
         // ===== INTERFACE & ACCESSIBILITY =====
@@ -466,23 +497,24 @@ namespace Incremental.Core
         }
         public static float FloatingTextScale
         {
-            get => PlayerPrefs.GetFloat(KFloatScale, 1.0f);
+            get { EnsureHotCache(); return _cFloatingTextScale; }
             set
             {
                 float snapped = Mathf.Round(Mathf.Clamp(value, 0.75f, 1.60f) * 20f) / 20f;
+                _cFloatingTextScale = snapped;
                 PlayerPrefs.SetFloat(KFloatScale, snapped);
                 GameEvents.RaiseSettingsChanged();
             }
         }
         public static bool ShowFloatingNumbers
         {
-            get => PlayerPrefs.GetInt(KFloatNums, 1) == 1;
-            set { PlayerPrefs.SetInt(KFloatNums, value ? 1 : 0); GameEvents.RaiseSettingsChanged(); }
+            get { EnsureHotCache(); return _cShowFloatingNumbers; }
+            set { _cShowFloatingNumbers = value; PlayerPrefs.SetInt(KFloatNums, value ? 1 : 0); GameEvents.RaiseSettingsChanged(); }
         }
         public static bool ShowCompass
         {
-            get => PlayerPrefs.GetInt(KShowCompass, 1) == 1;
-            set { PlayerPrefs.SetInt(KShowCompass, value ? 1 : 0); GameEvents.RaiseSettingsChanged(); }
+            get { EnsureHotCache(); return _cShowCompass; }
+            set { _cShowCompass = value; PlayerPrefs.SetInt(KShowCompass, value ? 1 : 0); GameEvents.RaiseSettingsChanged(); }
         }
 
         public static void ResetToDefaults()
@@ -497,6 +529,7 @@ namespace Incremental.Core
             };
             for (int i = 0; i < keys.Length; i++) PlayerPrefs.DeleteKey(keys[i]);
             PlayerPrefs.Save();
+            _hotCacheInit = false;
             _appliedStartupDisplay = false;
             ApplyAll();
         }
@@ -689,6 +722,7 @@ namespace Incremental.Core
 
             ApplyCamera();
             WorldSpawner.Instance?.ApplyDrawDistancePreset(DrawDistanceLevel);
+            AmbientFoliageRenderer.Instance?.ApplyQualityScale(QualityPreset, DrawDistanceLevel);
         }
 
 #if UNITY_EDITOR

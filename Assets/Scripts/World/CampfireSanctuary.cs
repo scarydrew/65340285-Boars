@@ -24,6 +24,8 @@ namespace Incremental.World
         private float _baseLightIntensity = 3.2f;
         private float _flickerSeed;
         private bool _playerInside;
+        private bool _hasSpitUpgrade;
+        private float _campfireRadiusSq = 6.5f * 6.5f;
 
         public float NightBoostMultiplier { get; set; } = 1.0f;
 
@@ -56,9 +58,7 @@ namespace Incremental.World
             if (fireLight != null)
             {
                 float wave = Mathf.PerlinNoise(Time.time * 4.5f, _flickerSeed);
-                bool upgraded = GameState.Instance != null &&
-                                GameState.Instance.IsCampUpgradeUnlocked(UpgradeCatalog.CampRoastingSpit);
-                float mult = (upgraded ? 1.25f : 1f) * NightBoostMultiplier;
+                float mult = (_hasSpitUpgrade ? 1.25f : 1f) * NightBoostMultiplier;
                 fireLight.intensity = _baseLightIntensity * mult * Mathf.Lerp(0.84f, 1.18f, wave);
             }
 
@@ -69,20 +69,19 @@ namespace Incremental.World
                 flameVisual.Rotate(0f, 45f * Time.deltaTime, 0f, Space.World);
             }
 
-            if (roastingSpitRotisserie != null && roastingSpitVisual != null && roastingSpitVisual.activeSelf)
+            if (roastingSpitRotisserie != null && _hasSpitUpgrade)
             {
                 roastingSpitRotisserie.Rotate(34f * Time.deltaTime, 0f, 0f, Space.Self);
             }
 
             if (_vitals == null)
-                _vitals = FindAnyObjectByType<PlayerVitals>();
+                _vitals = PlayerVitals.Instance;
 
             if (_vitals == null) return;
 
-            float radius = StatCalculator.GetCampfireRadius(GameState.Instance);
             Vector3 diff = _vitals.transform.position - transform.position;
             diff.y = 0f;
-            bool inside = diff.sqrMagnitude <= radius * radius;
+            bool inside = diff.sqrMagnitude <= _campfireRadiusSq;
 
             if (inside != _playerInside)
             {
@@ -96,17 +95,17 @@ namespace Incremental.World
 
         private void RefreshCampfireUpgrades(string _)
         {
-            bool hasSpit = GameState.Instance != null &&
-                           GameState.Instance.IsCampUpgradeUnlocked(UpgradeCatalog.CampRoastingSpit);
+            _hasSpitUpgrade = GameState.Instance != null &&
+                              GameState.Instance.IsCampUpgradeUnlocked(UpgradeCatalog.CampRoastingSpit);
 
             if (roastingSpitVisual != null)
-                roastingSpitVisual.SetActive(hasSpit);
+                roastingSpitVisual.SetActive(_hasSpitUpgrade);
+
+            float radius = StatCalculator.GetCampfireRadius(GameState.Instance);
+            _campfireRadiusSq = radius * radius;
 
             if (auraRing != null)
-            {
-                float radius = StatCalculator.GetCampfireRadius(GameState.Instance);
                 auraRing.localScale = new Vector3(radius * 2f, 0.03f, radius * 2f);
-            }
         }
     }
 }

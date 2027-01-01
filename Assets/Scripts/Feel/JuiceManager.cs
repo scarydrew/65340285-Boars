@@ -17,7 +17,9 @@ namespace Incremental.Feel
         [SerializeField] private Material particleMaterial;
 
         private ParticleSystem _burstPs;
-        private Coroutine _hitstopRoutine;
+        private float _hitstopRemaining;
+        private bool _hitstopActive;
+        private Incremental.World.CampWorkTable _cachedWorkTable;
 
         private void Awake()
         {
@@ -133,8 +135,8 @@ namespace Incremental.Feel
             if (impulseSource != null)
                 impulseSource.GenerateImpulseWithVelocity(Vector3.up * 0.25f);
 
-            var player = FindAnyObjectByType<Incremental.Player.ThirdPersonController>();
-            Vector3 pos = player != null ? player.transform.position + Vector3.up * 1.4f : Vector3.up * 1.4f;
+            var player = Incremental.World.WorldSpawner.PlayerTransform;
+            Vector3 pos = player != null ? player.position + Vector3.up * 1.4f : Vector3.up * 1.4f;
             EmitBurst(pos, Palette.XpGold, 32, 6.2f);
             EmitBurst(pos, Palette.CampfireFlame, 18, 5.2f);
         }
@@ -142,25 +144,30 @@ namespace Incremental.Feel
         private void HandleCampUpgraded(string id)
         {
             if (string.IsNullOrEmpty(id)) return;
-            var table = FindAnyObjectByType<Incremental.World.CampWorkTable>();
-            Vector3 pos = table != null ? table.transform.position + Vector3.up * 0.8f : Vector3.up;
+            if (_cachedWorkTable == null) _cachedWorkTable = FindAnyObjectByType<Incremental.World.CampWorkTable>();
+            Vector3 pos = _cachedWorkTable != null ? _cachedWorkTable.transform.position + Vector3.up * 0.8f : Vector3.up;
             EmitBurst(pos, Palette.XpGold, 24, 5.0f);
             EmitBurst(pos, Palette.WorkTableWood, 16, 4.2f);
         }
 
-        private void TriggerHitstop(float durationUnscaled)
+        private void Update()
         {
-            if (_hitstopRoutine != null)
-                StopCoroutine(_hitstopRoutine);
-            _hitstopRoutine = StartCoroutine(HitstopRoutine(durationUnscaled));
+            if (!_hitstopActive) return;
+            _hitstopRemaining -= Time.unscaledDeltaTime;
+            if (_hitstopRemaining <= 0f)
+            {
+                _hitstopActive = false;
+                if (Time.timeScale > 0.001f) // Don't unpause if a modal/pause menu froze time!
+                    Time.timeScale = 1f;
+            }
         }
 
-        private IEnumerator HitstopRoutine(float duration)
+        private void TriggerHitstop(float durationUnscaled)
         {
+            if (Time.timeScale <= 0.001f) return;
+            _hitstopActive = true;
+            _hitstopRemaining = durationUnscaled;
             Time.timeScale = 0.08f;
-            yield return new WaitForSecondsRealtime(duration);
-            Time.timeScale = 1f;
-            _hitstopRoutine = null;
         }
 
         private void EmitBurst(Vector3 pos, Color color, int count, float speed)

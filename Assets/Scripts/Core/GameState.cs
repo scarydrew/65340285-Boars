@@ -119,6 +119,20 @@ namespace Incremental.Core
         private readonly HashSet<string> _craftedGear = new HashSet<string>();
         private readonly Dictionary<string, string> _equippedSlots = new Dictionary<string, string>();
         private readonly HashSet<string> _defeatedWorldBosses = new HashSet<string>();
+        private readonly List<GearDef> _cachedEquippedGear = new List<GearDef>(13);
+        private bool _equippedGearCacheDirty = true;
+        private int _cachedSpentAbilityPoints;
+        private bool _spentApCacheDirty = true;
+        private ThirdPersonController _cachedPlayerCtrl;
+
+        public int StatVersion { get; private set; }
+
+        private void InvalidateStats(bool equipmentChanged = false, bool abilitiesChanged = false)
+        {
+            StatVersion++;
+            if (equipmentChanged) _equippedGearCacheDirty = true;
+            if (abilitiesChanged) _spentApCacheDirty = true;
+        }
 
         private readonly BoarClearRegistry _boarRegistry = new BoarClearRegistry();
         private readonly BoarClearRegistry _treeRegistry = new BoarClearRegistry();
@@ -161,9 +175,14 @@ namespace Incremental.Core
         {
             get
             {
-                int sum = 0;
-                foreach (var kv in _abilityRanks) sum += kv.Value;
-                return sum;
+                if (_spentApCacheDirty)
+                {
+                    int sum = 0;
+                    foreach (var kv in _abilityRanks) sum += kv.Value;
+                    _cachedSpentAbilityPoints = sum;
+                    _spentApCacheDirty = false;
+                }
+                return _cachedSpentAbilityPoints;
             }
         }
         public int UnspentAbilityPoints => Math.Max(0, TotalAbilityPoints - SpentAbilityPoints);
@@ -315,6 +334,7 @@ namespace Incremental.Core
             _rockRegistry.Clear();
             _exploredClearedChunks.Clear();
             _boarsDirty = _treesDirty = _rocksDirty = true;
+            InvalidateStats(equipmentChanged: true, abilitiesChanged: true);
 
             ResetWorldRuntimeToSpawn(new Vector3(0f, 0.08f, -4.6f), 10.5f);
             SaveNow();
@@ -449,6 +469,7 @@ namespace Incremental.Core
                 : new Vector3(0f, 0.08f, -4.6f);
 
             ResetWorldRuntimeToSpawn(spawnPos, _data.timeOfDay > 0.01f ? _data.timeOfDay : 10.5f);
+            InvalidateStats(equipmentChanged: true, abilitiesChanged: true);
             if (migratedFromLegacy) SaveNow();
             BroadcastAll();
             GameEvents.RaiseCampUpgraded(string.Empty);
@@ -567,7 +588,10 @@ namespace Incremental.Core
 
                 var newTier = BoarEvolution.GetCurrentTier(_data.physicalBoarsSlain);
                 if (newTier.TierIndex > prevTier.TierIndex)
+                {
+                    InvalidateStats();
                     GameEvents.RaiseHerdEvolved(newTier.TierIndex, newTier.DisplayName, newTier.CreditPerKill);
+                }
 
                 // The moment the 1,000,000th regular boar falls, summon the building-sized Final Boss Boar attacking Camp!
                 if (_data.physicalBoarsSlain >= BoarEvolution.TotalPhysicalFrontierBoars &&
@@ -592,10 +616,113 @@ namespace Incremental.Core
         {
             if (string.IsNullOrEmpty(bossId) || !_defeatedWorldBosses.Add(bossId))
                 return false;
+            InvalidateStats();
             MarkDirty();
             GameEvents.RaiseCharacterUpgraded(bossId);
             if (IsSessionActive) SaveNow();
             return true;
+        }
+
+        public void DevResetWorldBosses()
+        {
+            _defeatedWorldBosses.Clear();
+            InvalidateStats();
+            MarkDirty();
+            WorldSpawner.Instance?.RespawnAllWorldBosses();
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
+        }
+
+        public void DevSetOneBoarBeforeFinalBoss()
+        {
+            _data.physicalBoarsSlain = BoarEvolution.TotalPhysicalFrontierBoars - 1L;
+            _data.finalBossSpawned = false;
+            _data.finalBossDefeated = false;
+            _data.boarsSlain = BoarEvolution.CalculateTotalCredit(_data.physicalBoarsSlain);
+            InvalidateStats();
+            MarkDirty();
+            WorldSpawner.Instance?.DespawnFinalBoss();
+            WorldSpawner.Instance?.ReapplyActiveTierToStreamedWorld(BoarEvolution.GetTierByIndex(5));
+            WorldSpawner.Instance?.BroadcastBoarPopulation();
+        }
+
+        public void DevEquipTierLoadout(int tierIndex)
+        {
+            int targetTier = Mathf.Clamp(tierIndex, 1, 5);
+            int targetLevel = targetTier switch { 1 => 6, 2 => 16, 3 => 30, 4 => 48, _ => 70 };
+            if (_data.level < targetLevel)
+            {
+                _data.level = targetLevel;
+                _data.xp = 0;
+            }
+
+            // Ensure crafting stations match target tier so station multipliers & gear feel realistic
+            string[] stations =
+            {
+                UpgradeCatalog.CampWorkTable,
+                UpgradeCatalog.CampWeaponSmithy,
+                UpgradeCatalog.CampArmorForge,
+                UpgradeCatalog.CampJewelerBench
+            };
+            for (int i = 0; i < stations.Length; i++)
+            {
+                int cur = GetCampUpgradeRank(stations[i]);
+                if (cur < targetTier) _campRanks[stations[i]] = targetTier;
+            }
+
+            // Scale core combat character upgrades sensibly for the tier
+            int charTarget = targetTier switch { 1 => 2, 2 => 5, 3 => 9, 4 => 14, _ => 20 };
+            string[] combatUps =
+            {
+                UpgradeCatalog.CharIronKnuckles,
+                UpgradeCatalog.CharIronVitality,
+                UpgradeCatalog.CharQuickHands,
+                UpgradeCatalog.CharBoarCrit,
+                UpgradeCatalog.CharWideCleave,
+                UpgradeCatalog.CharHeartyEndurance
+            };
+            for (int i = 0; i < combatUps.Length; i++)
+            {
+                var def = UpgradeCatalog.GetCharacterUpgrade(combatUps[i]);
+                if (def == null) continue;
+                int want = Math.Min(def.MaxRank, charTarget);
+                if (GetCharacterUpgradeRank(combatUps[i]) < want)
+                    _charRanks[combatUps[i]] = want;
+            }
+
+            // Craft & equip one best-in-tier piece for every slot (prefers Swords for Weapon)
+            GearDef bestRing1 = null;
+            GearDef bestRing2 = null;
+            for (int i = 0; i < GearCatalog.AllGear.Length; i++)
+            {
+                var g = GearCatalog.AllGear[i];
+                if (g.RequiredStationRank != targetTier) continue;
+                if (g.Slot == GearSlot.Weapon && g.WeaponStyle != WeaponStyle.Sword) continue;
+
+                _craftedGear.Add(g.Id);
+                if (g.Slot == GearSlot.Ring)
+                {
+                    if (bestRing1 == null) bestRing1 = g;
+                    else if (bestRing2 == null) bestRing2 = g;
+                }
+                else
+                {
+                    string slotKey = ResolveSlotKey(g);
+                    _equippedSlots[slotKey] = g.Id;
+                    if (g.Slot == GearSlot.Weapon)
+                        _data.equippedGearId = g.Id;
+                }
+            }
+            if (bestRing1 != null) _equippedSlots[SlotRing1] = bestRing1.Id;
+            if (bestRing2 != null) _equippedSlots[SlotRing2] = bestRing2.Id;
+
+            InvalidateStats(equipmentChanged: true, abilitiesChanged: true);
+            MarkDirty();
+            PlayerVitals.Instance?.RefillFull();
+            GameEvents.RaiseXpChanged(_data.xp, XpToNextLevel, _data.level);
+            GameEvents.RaiseToolEquipped(_data.equippedGearId ?? string.Empty);
+            GameEvents.RaiseEquipmentChanged();
+            GameEvents.RaiseCampUpgraded(string.Empty);
+            GameEvents.RaiseCharacterUpgraded(string.Empty);
         }
 
         public void MarkFinalBossDefeated()
@@ -614,6 +741,7 @@ namespace Incremental.Core
             _data.finalBossSpawned = false;
             _data.finalBossDefeated = false;
             _data.boarsSlain = BoarEvolution.CalculateTotalCredit(_data.physicalBoarsSlain);
+            InvalidateStats();
             MarkDirty();
             WorldSpawner.Instance?.DespawnFinalBoss();
             WorldSpawner.Instance?.ReapplyActiveTierToStreamedWorld(tier);
@@ -626,6 +754,7 @@ namespace Incremental.Core
             _data.finalBossSpawned = true;
             _data.finalBossDefeated = false;
             _data.boarsSlain = BoarEvolution.RegularFrontierCreditTotal;
+            InvalidateStats();
             MarkDirty();
             WorldSpawner.Instance?.ReapplyActiveTierToStreamedWorld(BoarEvolution.GetTierByIndex(5));
             WorldSpawner.Instance?.BroadcastBoarPopulation();
@@ -737,6 +866,7 @@ namespace Incremental.Core
             GameEvents.RaiseXpChanged(_data.xp, XpToNextLevel, _data.level);
             if (leveled)
             {
+                InvalidateStats();
                 // Fire ONE level-up event with the final level so multi-level XP bursts never stack 20 audio blasts!
                 GameEvents.RaiseLevelUp(_data.level);
                 GameEvents.RaiseAbilityChanged(string.Empty);
@@ -774,6 +904,7 @@ namespace Incremental.Core
             if (!Spend(def.GetCostForRank(rank))) return false;
 
             _charRanks[id] = rank + 1;
+            InvalidateStats();
             MarkDirty();
             GameEvents.RaiseCharacterUpgraded(id);
             if (IsSessionActive) SaveNow();
@@ -810,6 +941,7 @@ namespace Incremental.Core
             if (!Spend(def.GetCostForRank(rank))) return false;
 
             _campRanks[id] = rank + 1;
+            InvalidateStats();
             MarkDirty();
             GameEvents.RaiseCampUpgraded(id);
             if (IsSessionActive) SaveNow();
@@ -842,6 +974,7 @@ namespace Incremental.Core
         {
             if (!CanUpgradeAbility(abilityId)) return false;
             _abilityRanks[abilityId] = GetAbilityRank(abilityId) + 1;
+            InvalidateStats(abilitiesChanged: true);
             MarkDirty();
             GameEvents.RaiseAbilityChanged(abilityId);
             GameEvents.RaiseCharacterUpgraded(abilityId);
@@ -853,6 +986,7 @@ namespace Incremental.Core
         {
             if (_abilityRanks.Count == 0) return;
             _abilityRanks.Clear();
+            InvalidateStats(abilitiesChanged: true);
             MarkDirty();
             GameEvents.RaiseAbilityChanged(string.Empty);
             GameEvents.RaiseCharacterUpgraded(string.Empty);
@@ -876,13 +1010,17 @@ namespace Incremental.Core
 
         public List<GearDef> GetAllEquippedGear()
         {
-            var list = new List<GearDef>(9);
-            foreach (var kv in _equippedSlots)
+            if (_equippedGearCacheDirty)
             {
-                var def = GearCatalog.GetGear(kv.Value);
-                if (def != null) list.Add(def);
+                _cachedEquippedGear.Clear();
+                foreach (var kv in _equippedSlots)
+                {
+                    var def = GearCatalog.GetGear(kv.Value);
+                    if (def != null) _cachedEquippedGear.Add(def);
+                }
+                _equippedGearCacheDirty = false;
             }
-            return list;
+            return _cachedEquippedGear;
         }
 
         public bool TryCraftGear(string id)
@@ -915,6 +1053,7 @@ namespace Incremental.Core
             if (string.IsNullOrEmpty(id))
             {
                 _data.equippedGearId = string.Empty;
+                InvalidateStats(equipmentChanged: true);
                 MarkDirty();
                 GameEvents.RaiseToolEquipped(string.Empty);
                 return;
@@ -945,6 +1084,7 @@ namespace Incremental.Core
             }
 
             _equippedSlots[slotKey] = id;
+            InvalidateStats(equipmentChanged: true);
 
             // Update active in-hand visual for weapons/tools
             if (def.Slot == GearSlot.Weapon || def.Slot == GearSlot.WoodTool || def.Slot == GearSlot.MiningTool)
@@ -963,6 +1103,7 @@ namespace Incremental.Core
             if (!_equippedSlots.ContainsKey(slotKey)) return;
             string removed = _equippedSlots[slotKey];
             _equippedSlots.Remove(slotKey);
+            InvalidateStats(equipmentChanged: true);
             if (_data.equippedGearId == removed)
             {
                 _data.equippedGearId = string.Empty;
@@ -1005,6 +1146,7 @@ namespace Incremental.Core
             int prev = _data.level;
             _data.level = targetLevel;
             _data.xp = 0;
+            InvalidateStats();
             MarkDirty();
             GameEvents.RaiseXpChanged(_data.xp, XpToNextLevel, _data.level);
             if (targetLevel > prev) GameEvents.RaiseLevelUp(_data.level);
@@ -1022,6 +1164,7 @@ namespace Incremental.Core
         {
             foreach (var up in UpgradeCatalog.CampUpgrades)
                 _campRanks[up.Id] = up.MaxRank;
+            InvalidateStats();
             MarkDirty();
             GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampWorkTable);
             GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampWeaponSmithy);
@@ -1036,6 +1179,7 @@ namespace Incremental.Core
         {
             foreach (var g in GearCatalog.AllGear)
                 _craftedGear.Add(g.Id);
+            InvalidateStats(equipmentChanged: true);
             MarkDirty();
             GameEvents.RaiseEquipmentChanged();
             GameEvents.RaiseCharacterUpgraded(string.Empty);
@@ -1053,6 +1197,7 @@ namespace Incremental.Core
             if (fromLevel + DevBonusAbilityPoints < needed)
                 DevBonusAbilityPoints = needed - fromLevel;
 
+            InvalidateStats(abilitiesChanged: true);
             MarkDirty();
             GameEvents.RaiseAbilityChanged(string.Empty);
             GameEvents.RaiseCharacterUpgraded(string.Empty);
@@ -1063,6 +1208,7 @@ namespace Incremental.Core
         {
             foreach (var up in UpgradeCatalog.CharacterUpgrades)
                 _charRanks[up.Id] = up.MaxRank;
+            InvalidateStats();
             MarkDirty();
             GameEvents.RaiseCharacterUpgraded(string.Empty);
             if (IsSessionActive) SaveNow();
@@ -1072,6 +1218,7 @@ namespace Incremental.Core
         {
             _data.level = 1;
             _data.xp = 0;
+            InvalidateStats();
             MarkDirty();
             GameEvents.RaiseXpChanged(_data.xp, XpToNextLevel, _data.level);
             GameEvents.RaiseAbilityChanged(string.Empty);
@@ -1083,6 +1230,7 @@ namespace Incremental.Core
         {
             _abilityRanks.Clear();
             DevBonusAbilityPoints = 0;
+            InvalidateStats(abilitiesChanged: true);
             MarkDirty();
             GameEvents.RaiseAbilityChanged(string.Empty);
             GameEvents.RaiseCharacterUpgraded(string.Empty);
@@ -1092,6 +1240,7 @@ namespace Incremental.Core
         public void DevResetCharacterUpgradesToZero()
         {
             _charRanks.Clear();
+            InvalidateStats();
             MarkDirty();
             GameEvents.RaiseCharacterUpgraded(string.Empty);
             if (IsSessionActive) SaveNow();
@@ -1100,6 +1249,7 @@ namespace Incremental.Core
         public void DevResetCampUpgradesToZero()
         {
             _campRanks.Clear();
+            InvalidateStats();
             MarkDirty();
             GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampWorkTable);
             GameEvents.RaiseCampUpgraded(UpgradeCatalog.CampWeaponSmithy);
@@ -1115,6 +1265,7 @@ namespace Incremental.Core
             _craftedGear.Clear();
             _equippedSlots.Clear();
             _data.equippedGearId = string.Empty;
+            InvalidateStats(equipmentChanged: true);
             MarkDirty();
             GameEvents.RaiseToolEquipped(string.Empty);
             GameEvents.RaiseEquipmentChanged();
@@ -1128,6 +1279,7 @@ namespace Incremental.Core
             _data.physicalBoarsSlain = 0L;
             _data.boarsSlain = 0L;
             _boarsDirty = true;
+            InvalidateStats();
             WorldDropManager.Instance?.ClearAllActiveDrops();
             MarkDirty();
             WorldSpawner.Instance?.ReloadAllChunks();
@@ -1161,10 +1313,11 @@ namespace Incremental.Core
             _data.slotIndex = ActiveSlot;
             _data.lastSavedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
 
-            var tpc = FindAnyObjectByType<ThirdPersonController>();
-            if (tpc != null)
+            if (_cachedPlayerCtrl == null)
+                _cachedPlayerCtrl = FindAnyObjectByType<ThirdPersonController>();
+            if (_cachedPlayerCtrl != null)
             {
-                Vector3 p = tpc.transform.position;
+                Vector3 p = _cachedPlayerCtrl.transform.position;
                 _data.playerX = p.x;
                 _data.playerY = p.y;
                 _data.playerZ = p.z;

@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using Incremental.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -7,14 +10,16 @@ namespace Incremental.World
     /// <summary>
     /// AAA-Style Ultra-Fast Long-Range GPU-Instanced Foliage Renderer (130m Grass / 100m Wildflowers!):
     /// - 2-Tier Opaque Grass LOD: 42-tri lush arching tufts up close (0-56m) seamlessly handing off
-    ///   to 9-tri broad meadow tufts across rolling hills (40-130m), with GPU-side smooth distance
+    ///   to 15-tri broad meadow tufts across rolling hills (40-130m), with GPU-side smooth distance
     ///   scaling so there is ZERO cutoff line and ZERO pop-in!
     /// - Incremental 16m x 16m Ring Cache (Dictionary + pooled CachedCells) only generates thin newly
     ///   entered edge cells when walking — ZERO full-circle rebuild spikes and ZERO GC churn!
-    /// - Per-cell Camera Frustum Culling (~65% GPU savings) + distance ring culling.
+    /// - Per-cell Camera Frustum Culling (~65% GPU savings), Array.Copy batching, and Quality/DrawDistance scaling.
     /// </summary>
-    public sealed class AmbientFoliageRenderer : MonoBehaviour
+    [AutoStaticsCleanup]
+    public sealed partial class AmbientFoliageRenderer : MonoBehaviour
     {
+        public static AmbientFoliageRenderer Instance { get; private set; }
         [System.Serializable]
         public sealed class FoliageLayer
         {
@@ -70,17 +75,47 @@ namespace Incremental.World
             public int LastCellZ = int.MinValue;
         }
 
-        private readonly List<RuntimeLayer> _runtimeLayers = new List<RuntimeLayer>(8);
+        private readonly List<RuntimeLayer> _runtimeLayers = new List<RuntimeLayer>(16);
         private readonly Plane[] _frustumPlanes = new Plane[6];
         private Camera _mainCam;
         private bool _initialized;
+        private float _radiusScale = 1.0f;
+        private float _densityScale = 1.0f;
 
         public int LastFrameInstancesDrawn { get; private set; }
         public int LastFrameDrawCalls { get; private set; }
 
+        private void Awake()
+        {
+            Instance = this;
+        }
+
         private void Start()
         {
             InitializeLayers();
+            ApplyQualityScale(GameSettings.QualityPreset, GameSettings.DrawDistanceLevel);
+        }
+
+        public void ApplyQualityScale(int qualityPreset, int drawDistanceLevel)
+        {
+            float newRad = drawDistanceLevel switch { 0 => 0.72f, 2 => 1.0f, _ => 1.0f };
+            float newDen = qualityPreset switch { 0 => 0.50f, 1 => 0.75f, _ => 1.0f };
+            if (Mathf.Approximately(newRad, _radiusScale) && Mathf.Approximately(newDen, _densityScale))
+                return;
+
+            _radiusScale = newRad;
+            _densityScale = newDen;
+            // Invalidate cell cache so density & radius changes take effect smoothly
+            for (int i = 0; i < _runtimeLayers.Count; i++)
+            {
+                var rl = _runtimeLayers[i];
+                foreach (var kv in rl.CellMap)
+                    rl.CellPool.Push(kv.Value);
+                rl.CellMap.Clear();
+                rl.ActiveCells.Clear();
+                rl.LastCellX = int.MinValue;
+                rl.LastCellZ = int.MinValue;
+            }
         }
 
         private void InitializeLayers()
@@ -150,8 +185,10 @@ namespace Incremental.World
         private void UpdateLayerRingCache(RuntimeLayer rl, int centerCx, int centerCz)
         {
             var cfg = rl.Config;
-            int cellRad = Mathf.CeilToInt(cfg.maxRadius / cellSize) + 1;
-            float maxCellDistSq = (cfg.maxRadius + cellSize * 1.25f) * (cfg.maxRadius + cellSize * 1.25f);
+            float effMaxRad = cfg.maxRadius * _radiusScale;
+            int effCountPerCell = Mathf.Max(1, Mathf.RoundToInt(cfg.countPerCell * _densityScale));
+            int cellRad = Mathf.CeilToInt(effMaxRad / cellSize) + 1;
+            float maxCellDistSq = (effMaxRad + cellSize * 1.25f) * (effMaxRad + cellSize * 1.25f);
             float centerWorldX = (centerCx + 0.5f) * cellSize;
             float centerWorldZ = (centerCz + 0.5f) * cellSize;
 
@@ -181,6 +218,7 @@ namespace Incremental.World
             float outerRad = cfg.customCampOuterRadius >= 0f ? cfg.customCampOuterRadius : campClearOuterRadius;
             float innerSq = innerRad * innerRad;
             float outerSq = outerRad * outerRad;
+            float invEdgeSpan = 1f / Mathf.Max(0.1f, outerRad - innerRad);
 
             for (int dz = -cellRad; dz <= cellRad; dz++)
             {
@@ -205,10 +243,10 @@ namespace Incremental.World
                         continue;
 
                     var cell = rl.CellPool.Count > 0 ? rl.CellPool.Pop() : new CachedCell();
-                    if (cell.Matrices == null || cell.Matrices.Length < cfg.countPerCell)
-                        cell.Matrices = new Matrix4x4[cfg.countPerCell];
+                    if (cell.Matrices == null || cell.Matrices.Length < effCountPerCell)
+                        cell.Matrices = new Matrix4x4[effCountPerCell];
 
-                    PopulateCell(cell, cfg, cx, cz, cellCenterX, cellCenterZ, innerSq, outerSq);
+                    PopulateCell(cell, cfg, effCountPerCell, cx, cz, cellCenterX, cellCenterZ, innerRad, innerSq, outerSq, invEdgeSpan);
                     rl.CellMap[key] = cell;
                 }
             }
@@ -225,12 +263,15 @@ namespace Incremental.World
         private void PopulateCell(
             CachedCell cell,
             FoliageLayer cfg,
+            int countPerCell,
             int cx,
             int cz,
             float cellCenterX,
             float cellCenterZ,
+            float innerR,
             float innerSq,
-            float outerSq)
+            float outerSq,
+            float invEdgeSpan)
         {
             cell.Cx = cx;
             cell.Cz = cz;
@@ -241,8 +282,9 @@ namespace Incremental.World
             var mats = cell.Matrices;
             int count = 0;
             float minY = float.MaxValue, maxY = float.MinValue;
+            float heightMult = cfg.heightMultiplier > 0.01f ? cfg.heightMultiplier : 1f;
 
-            for (int n = 0; n < cfg.countPerCell; n++)
+            for (int n = 0; n < countPerCell; n++)
             {
                 uint h1 = NextHash(baseHash ^ (uint)(n * 747796405));
                 uint h2 = NextHash(h1);
@@ -267,9 +309,7 @@ namespace Incremental.World
                 if (campDistSq < innerSq) continue;
                 if (campDistSq < outerSq)
                 {
-                    float innerR = Mathf.Sqrt(innerSq);
-                    float outerR = Mathf.Sqrt(outerSq);
-                    float edgeT = (Mathf.Sqrt(campDistSq) - innerR) / Mathf.Max(0.1f, outerR - innerR);
+                    float edgeT = (Mathf.Sqrt(campDistSq) - innerR) * invEdgeSpan;
                     if (Hash01(h4) > edgeT * edgeT) continue;
                 }
 
@@ -283,7 +323,7 @@ namespace Incremental.World
                 float yaw = Hash01(h3) * 360f;
                 Quaternion rot = Quaternion.FromToRotation(Vector3.up, tiltedUp) * Quaternion.Euler(0f, yaw, 0f);
                 float s = Mathf.Lerp(cfg.minScale, cfg.maxScale, Hash01(h4));
-                float sy = s * (cfg.heightMultiplier > 0.01f ? cfg.heightMultiplier : 1f);
+                float sy = s * heightMult;
 
                 mats[count++] = Matrix4x4.TRS(new Vector3(wx, wy, wz), rot, new Vector3(s, sy, s));
             }
@@ -306,18 +346,21 @@ namespace Incremental.World
             ref int totalDrawn,
             ref int totalCalls)
         {
+            int activeCellCount = rl.ActiveCells.Count;
+            if (activeCellCount == 0) return;
+
             var cfg = rl.Config;
             int subCount = Mathf.Min(cfg.mesh.subMeshCount, cfg.materials.Length);
             var buf = rl.DrawBuffer;
             int buffered = 0;
 
             float halfDiag = cellSize * 0.72f;
-            float maxCellDist = cfg.maxRadius + halfDiag;
+            float maxCellDist = cfg.maxRadius * _radiusScale + halfDiag;
             float maxCellDistSq = maxCellDist * maxCellDist;
             float minCellDist = Mathf.Max(0f, cfg.minRadius - halfDiag);
             float minCellDistSq = minCellDist * minCellDist;
 
-            for (int c = 0; c < rl.ActiveCells.Count; c++)
+            for (int c = 0; c < activeCellCount; c++)
             {
                 var cell = rl.ActiveCells[c];
 
@@ -332,10 +375,17 @@ namespace Incremental.World
                     continue;
 
                 var src = cell.Matrices;
-                int cnt = cell.Count;
-                for (int k = 0; k < cnt; k++)
+                int remaining = cell.Count;
+                int srcOffset = 0;
+                while (remaining > 0)
                 {
-                    buf[buffered++] = src[k];
+                    int space = MaxBatch - buffered;
+                    int copyCount = remaining < space ? remaining : space;
+                    Array.Copy(src, srcOffset, buf, buffered, copyCount);
+                    buffered += copyCount;
+                    srcOffset += copyCount;
+                    remaining -= copyCount;
+
                     if (buffered >= MaxBatch)
                     {
                         FlushBatch(cfg, subCount, buf, buffered, ref totalDrawn, ref totalCalls);

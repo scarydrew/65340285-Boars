@@ -451,18 +451,31 @@ namespace Incremental.Progression
             }
         };
 
+        private static System.Collections.Generic.Dictionary<string, CharacterUpgradeDef> _charById;
+        private static System.Collections.Generic.Dictionary<string, CampUpgradeDef> _campById;
+
         public static CharacterUpgradeDef GetCharacterUpgrade(string id)
         {
-            foreach (var def in CharacterUpgrades)
-                if (def.Id == id) return def;
-            return null;
+            if (string.IsNullOrEmpty(id)) return null;
+            if (_charById == null)
+            {
+                _charById = new System.Collections.Generic.Dictionary<string, CharacterUpgradeDef>(CharacterUpgrades.Length);
+                for (int i = 0; i < CharacterUpgrades.Length; i++)
+                    _charById[CharacterUpgrades[i].Id] = CharacterUpgrades[i];
+            }
+            return _charById.TryGetValue(id, out var def) ? def : null;
         }
 
         public static CampUpgradeDef GetCampUpgrade(string id)
         {
-            foreach (var def in CampUpgrades)
-                if (def.Id == id) return def;
-            return null;
+            if (string.IsNullOrEmpty(id)) return null;
+            if (_campById == null)
+            {
+                _campById = new System.Collections.Generic.Dictionary<string, CampUpgradeDef>(CampUpgrades.Length);
+                for (int i = 0; i < CampUpgrades.Length; i++)
+                    _campById[CampUpgrades[i].Id] = CampUpgrades[i];
+            }
+            return _campById.TryGetValue(id, out var def) ? def : null;
         }
     }
 }

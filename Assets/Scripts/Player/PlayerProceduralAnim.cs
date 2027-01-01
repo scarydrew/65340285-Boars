@@ -43,11 +43,22 @@ namespace Incremental.Player
         private Vector3 _bodyBaseLocalPos;
         private bool _restCaptured;
 
+        private static readonly int HashIdle         = Animator.StringToHash("Idle");
+        private static readonly int HashWalk         = Animator.StringToHash("Walk");
+        private static readonly int HashRun          = Animator.StringToHash("Run");
+        private static readonly int HashSprint       = Animator.StringToHash("Sprint");
+        private static readonly int HashJump         = Animator.StringToHash("Jump");
+        private static readonly int HashWeaponSwing1 = Animator.StringToHash("WeaponSwing1");
+        private static readonly int HashWeaponSwing2 = Animator.StringToHash("WeaponSwing2");
+        private static readonly int HashWeaponSwing3 = Animator.StringToHash("WeaponSwing3");
+
         private float _gaitPhase;
         private float _gaitBlend;
         private float _carryBlend;
         private bool _isCarrying;
-        private string _currentAnimState = string.Empty;
+        private int _currentAnimHash;
+        private bool _checkedHasSwing3;
+        private bool _hasSwing3;
 
         // Bare-handed jab-cross punch state
         private float _punchTimer;
@@ -105,7 +116,7 @@ namespace Incremental.Player
                 var relay = characterAnimator.GetComponent<HeroHandIKRelay>();
                 if (relay == null) relay = characterAnimator.gameObject.AddComponent<HeroHandIKRelay>();
                 relay.owner = this;
-                CrossFadeLocomotion("Idle", 0.05f);
+                CrossFadeLocomotion(HashIdle, 0.05f);
             }
 
             if (GameState.Instance != null)
@@ -135,18 +146,22 @@ namespace Incremental.Player
                 characterAnimator.runtimeAnimatorController != null)
             {
                 _punchTimer = 0f;
-                int swingCount = characterAnimator.HasState(0, Animator.StringToHash("WeaponSwing3")) ? 3 : 2;
+                if (!_checkedHasSwing3)
+                {
+                    _checkedHasSwing3 = true;
+                    _hasSwing3 = characterAnimator.HasState(0, HashWeaponSwing3);
+                }
+                int swingCount = _hasSwing3 ? 3 : 2;
                 _weaponSwingComboIndex = (_weaponSwingComboIndex + 1) % swingCount;
-                string stateName = _weaponSwingComboIndex == 0 ? "WeaponSwing1"
-                                 : (_weaponSwingComboIndex == 1 ? "WeaponSwing2" : "WeaponSwing3");
-                int hash = Animator.StringToHash(stateName);
+                int hash = _weaponSwingComboIndex == 0 ? HashWeaponSwing1
+                         : (_weaponSwingComboIndex == 1 ? HashWeaponSwing2 : HashWeaponSwing3);
                 if (characterAnimator.HasState(0, hash))
                 {
                     float baseClipLen = _weaponSwingComboIndex == 2 ? 0.87f : 0.83f;
                     float targetDur = Mathf.Clamp(cooldown * 0.92f, 0.22f, 0.58f);
                     characterAnimator.speed = Mathf.Clamp(baseClipLen / targetDur, 1.0f, 3.2f);
                     characterAnimator.CrossFade(hash, 0.05f, 0, 0f);
-                    _currentAnimState = stateName;
+                    _currentAnimHash = hash;
                     _weaponAnimTimer = targetDur;
                     return;
                 }
@@ -187,7 +202,7 @@ namespace Incremental.Player
                 else
                 {
                     if (characterAnimator != null) characterAnimator.speed = 1f;
-                    _currentAnimState = string.Empty;
+                    _currentAnimHash = 0;
                 }
             }
 
@@ -197,15 +212,15 @@ namespace Incremental.Player
             {
                 characterAnimator.speed = 1f;
                 if (!isGrounded)
-                    CrossFadeLocomotion("Jump", 0.08f);
+                    CrossFadeLocomotion(HashJump, 0.08f);
                 else if (normalizedSpeed > 1.08f)
-                    CrossFadeLocomotion("Sprint", 0.12f);
+                    CrossFadeLocomotion(HashSprint, 0.12f);
                 else if (normalizedSpeed > 0.55f)
-                    CrossFadeLocomotion("Run", 0.12f);
+                    CrossFadeLocomotion(HashRun, 0.12f);
                 else if (normalizedSpeed > 0.06f)
-                    CrossFadeLocomotion("Walk", 0.12f);
+                    CrossFadeLocomotion(HashWalk, 0.12f);
                 else
-                    CrossFadeLocomotion("Idle", 0.15f);
+                    CrossFadeLocomotion(HashIdle, 0.15f);
             }
 
             // Precompute clean IK weights for OnAnimatorIK
@@ -407,13 +422,12 @@ namespace Incremental.Player
             anim.SetIKHintPositionWeight(AvatarIKHint.RightElbow, 0f);
         }
 
-        private void CrossFadeLocomotion(string stateName, float fadeDuration)
+        private void CrossFadeLocomotion(int stateHash, float fadeDuration)
         {
-            if (_currentAnimState == stateName || characterAnimator == null) return;
-            int hash = Animator.StringToHash(stateName);
-            if (!characterAnimator.HasState(0, hash)) return;
-            _currentAnimState = stateName;
-            characterAnimator.CrossFade(hash, fadeDuration);
+            if (_currentAnimHash == stateHash || characterAnimator == null) return;
+            if (!characterAnimator.HasState(0, stateHash)) return;
+            _currentAnimHash = stateHash;
+            characterAnimator.CrossFade(stateHash, fadeDuration);
         }
     }
 }

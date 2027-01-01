@@ -258,19 +258,38 @@ namespace Incremental.Progression
             _ => "Passive stamina regen anywhere, golden herds & massive yield."
         };
 
+        private static Dictionary<string, AbilityNodeDef> _abilityById;
+        private static Dictionary<AbilityClassId, List<AbilityNodeDef>> _abilitiesByTree;
+
+        private static void EnsureCaches()
+        {
+            if (_abilityById != null) return;
+            _abilityById = new Dictionary<string, AbilityNodeDef>(AllAbilities.Length);
+            _abilitiesByTree = new Dictionary<AbilityClassId, List<AbilityNodeDef>>(4);
+            for (int i = 0; i < AllAbilities.Length; i++)
+            {
+                var ab = AllAbilities[i];
+                _abilityById[ab.Id] = ab;
+                if (!_abilitiesByTree.TryGetValue(ab.Tree, out var list))
+                {
+                    list = new List<AbilityNodeDef>(6);
+                    _abilitiesByTree[ab.Tree] = list;
+                }
+                list.Add(ab);
+            }
+        }
+
         public static AbilityNodeDef GetAbility(string id)
         {
-            for (int i = 0; i < AllAbilities.Length; i++)
-                if (AllAbilities[i].Id == id) return AllAbilities[i];
-            return null;
+            if (string.IsNullOrEmpty(id)) return null;
+            EnsureCaches();
+            return _abilityById.TryGetValue(id, out var def) ? def : null;
         }
 
         public static List<AbilityNodeDef> GetAbilitiesForTree(AbilityClassId tree)
         {
-            var list = new List<AbilityNodeDef>(6);
-            for (int i = 0; i < AllAbilities.Length; i++)
-                if (AllAbilities[i].Tree == tree) list.Add(AllAbilities[i]);
-            return list;
+            EnsureCaches();
+            return _abilitiesByTree.TryGetValue(tree, out var list) ? list : new List<AbilityNodeDef>(0);
         }
     }
 }

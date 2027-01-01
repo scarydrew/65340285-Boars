@@ -15,24 +15,125 @@ namespace Incremental.Core
     [AutoStaticsCleanup]
     public static partial class StatCalculator
     {
+        private static float _devDamageMultiplier = 1f;
+        private static float _devSwingSpeedMultiplier = 1f;
+        private static float _devYieldMultiplier = 1f;
+        private static int _devCarryOverride = 0;
+        private static float _devCritChanceOverride = -1f;
+        private static bool _devZeroRecallCooldown = false;
+        private static int _devVersion = 1;
+
         // Live Dev Tools Stat Overrides (defaults = neutral)
-        public static float DevDamageMultiplier { get; set; } = 1f;
-        public static float DevSwingSpeedMultiplier { get; set; } = 1f;
-        public static float DevYieldMultiplier { get; set; } = 1f;
-        public static int DevCarryOverride { get; set; } = 0;        // 0 = disabled
-        public static float DevCritChanceOverride { get; set; } = -1f; // <0 = disabled
-        public static bool DevZeroRecallCooldown { get; set; } = false;
+        public static float DevDamageMultiplier
+        {
+            get => _devDamageMultiplier;
+            set { if (!Mathf.Approximately(_devDamageMultiplier, value)) { _devDamageMultiplier = value; _devVersion++; } }
+        }
+        public static float DevSwingSpeedMultiplier
+        {
+            get => _devSwingSpeedMultiplier;
+            set { if (!Mathf.Approximately(_devSwingSpeedMultiplier, value)) { _devSwingSpeedMultiplier = value; _devVersion++; } }
+        }
+        public static float DevYieldMultiplier
+        {
+            get => _devYieldMultiplier;
+            set { if (!Mathf.Approximately(_devYieldMultiplier, value)) { _devYieldMultiplier = value; _devVersion++; } }
+        }
+        public static int DevCarryOverride
+        {
+            get => _devCarryOverride;
+            set { if (_devCarryOverride != value) { _devCarryOverride = value; _devVersion++; } }
+        }
+        public static float DevCritChanceOverride
+        {
+            get => _devCritChanceOverride;
+            set { if (!Mathf.Approximately(_devCritChanceOverride, value)) { _devCritChanceOverride = value; _devVersion++; } }
+        }
+        public static bool DevZeroRecallCooldown
+        {
+            get => _devZeroRecallCooldown;
+            set { if (_devZeroRecallCooldown != value) { _devZeroRecallCooldown = value; _devVersion++; } }
+        }
         public static bool DevGodMode { get; set; } = false;
+
+        // Version-keyed zero-allocation hot-stat snapshot (recomputed ONLY when GameState.StatVersion, tier, or Dev overrides change!)
+        private static GameState _cacheState;
+        private static int _cacheStatVersion = -1;
+        private static int _cacheDevVersion = -1;
+        private static int _cacheTierIndex = -1;
+
+        private static double _cBaseDamage;
+        private static double _cDmgBoar, _cDmgTree, _cDmgStone;
+        private static string _cGearBoar, _cGearTree, _cGearStone;
+        private static int _cMaxCleave;
+        private static float _cCleaveReach;
+        private static float _cOverkillSplash;
+        private static float _cCritChance;
+        private static double _cCritMult;
+        private static float _cDoubleStrike;
+        private static float _cSwingCooldown;
+        private static float _cMoveSpeed;
+        private static float _cMaxStamina;
+        private static float _cPunchStaminaCost;
+        private static float _cPassiveStaminaRegen;
+        private static float _cCampfireStaminaRegen;
+        private static float _cCampfireRadius;
+        private static double _cMaxHealth;
+        private static double _cTotalDefense;
+        private static double _cCampfireHealthRegen;
+        private static double _cPassiveHealthRegen;
+        private static int _cMaxCarryCapacity;
+        private static float _cScoopRadius;
+        private static float _cAutoMagnetRadius;
+
+        private static void EnsureSnapshot(GameState state)
+        {
+            int sv = state.StatVersion;
+            int tierIdx = BoarEvolution.GetCurrentTier(state.DefeatedBoarCount).TierIndex;
+            if (_cacheState == state && _cacheStatVersion == sv && _cacheDevVersion == _devVersion && _cacheTierIndex == tierIdx)
+                return;
+
+            _cacheState = state;
+            _cacheStatVersion = sv;
+            _cacheDevVersion = _devVersion;
+            _cacheTierIndex = tierIdx;
+
+            _cBaseDamage = ComputeBaseDamage(state);
+            _cDmgBoar  = ComputeDamageAgainst(state, TargetKind.Boar,  _cBaseDamage, out _cGearBoar);
+            _cDmgTree  = ComputeDamageAgainst(state, TargetKind.Tree,  _cBaseDamage, out _cGearTree);
+            _cDmgStone = ComputeDamageAgainst(state, TargetKind.Stone, _cBaseDamage, out _cGearStone);
+            _cMaxCleave = ComputeMaxCleaveTargets(state);
+            _cCleaveReach = ComputeCleaveReachRadius(state);
+            _cOverkillSplash = ComputeOverkillSplashFraction(state);
+            _cCritChance = ComputeCritChance(state);
+            _cCritMult = ComputeCritMultiplier(state);
+            _cDoubleStrike = ComputeDoubleStrikeChance(state);
+            _cSwingCooldown = ComputeSwingCooldown(state);
+            _cMoveSpeed = ComputeMoveSpeed(state);
+            _cMaxStamina = ComputeMaxStamina(state);
+            _cPunchStaminaCost = ComputePunchStaminaCost(state);
+            _cPassiveStaminaRegen = ComputePassiveStaminaRegenPerSec(state);
+            _cCampfireStaminaRegen = ComputeCampfireStaminaRegenPerSec(state, _cMaxStamina);
+            _cCampfireRadius = ComputeCampfireRadius(state);
+            _cMaxHealth = ComputeMaxHealth(state);
+            _cTotalDefense = ComputeTotalDefense(state);
+            _cCampfireHealthRegen = ComputeCampfireHealthRegenPerSec(state, _cMaxHealth);
+            _cPassiveHealthRegen = ComputePassiveHealthRegenPerSec(state, _cMaxHealth);
+            _cMaxCarryCapacity = ComputeMaxCarryCapacity(state);
+            _cScoopRadius = ComputeScoopRadius(state);
+            _cAutoMagnetRadius = ComputeAutoMagnetRadius(state);
+        }
 
         public static void ResetDevOverrides()
         {
-            DevDamageMultiplier = 1f;
-            DevSwingSpeedMultiplier = 1f;
-            DevYieldMultiplier = 1f;
-            DevCarryOverride = 0;
-            DevCritChanceOverride = -1f;
-            DevZeroRecallCooldown = false;
+            _devDamageMultiplier = 1f;
+            _devSwingSpeedMultiplier = 1f;
+            _devYieldMultiplier = 1f;
+            _devCarryOverride = 0;
+            _devCritChanceOverride = -1f;
+            _devZeroRecallCooldown = false;
             DevGodMode = false;
+            _devVersion++;
         }
 
         private static double GetStationGearMult(GameState state, CraftingStationKind station)
@@ -59,14 +160,24 @@ namespace Incremental.Core
         public static double GetBaseDamage(GameState state)
         {
             if (state == null) return 10.0;
+            EnsureSnapshot(state);
+            return _cBaseDamage;
+        }
+
+        private static double ComputeBaseDamage(GameState state)
+        {
             int knuckles = state.GetCharacterUpgradeRank(UpgradeCatalog.CharIronKnuckles);
             double linear = 10.0 + Math.Min(knuckles, 3) * 2.0 + Math.Max(0, state.Level - 1) * 1.0;
             double expMult = knuckles > 3 ? Math.Pow(1.12, knuckles - 3) : 1.0;
 
             double gearGeneral = 0.0;
-            foreach (var g in state.GetAllEquippedGear())
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
+            {
+                var g = equipped[i];
                 if (g.GeneralDamageBonus > 0.0)
                     gearGeneral += g.GeneralDamageBonus * GetStationGearMult(state, g.Station);
+            }
 
             double frenzyMult = 1.0 + state.GetCharacterUpgradeRank(UpgradeCatalog.CharBloodlust) * 0.12;
             double bannerMult = Math.Pow(1.10, state.GetCampUpgradeRank(UpgradeCatalog.CampWarBanner));
@@ -89,14 +200,27 @@ namespace Incremental.Core
 
         public static double GetDamageAgainst(GameState state, TargetKind target, out string usedGearId)
         {
-            usedGearId = state != null ? state.EquippedGearId : string.Empty;
-            double dmg = GetBaseDamage(state);
-            if (state == null) return dmg;
+            if (state == null) { usedGearId = string.Empty; return 10.0; }
+            EnsureSnapshot(state);
+            switch (target)
+            {
+                case TargetKind.Boar:  usedGearId = _cGearBoar;  return _cDmgBoar;
+                case TargetKind.Tree:  usedGearId = _cGearTree;  return _cDmgTree;
+                default:               usedGearId = _cGearStone; return _cDmgStone;
+            }
+        }
+
+        private static double ComputeDamageAgainst(GameState state, TargetKind target, double baseDmg, out string usedGearId)
+        {
+            usedGearId = state.EquippedGearId;
+            double dmg = baseDmg;
 
             GearDef bestSpec = null;
             double bestBonus = 0.0;
-            foreach (var g in state.GetAllEquippedGear())
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
             {
+                var g = equipped[i];
                 if (g.HasSpecialtyTarget && g.SpecialtyTarget == target)
                 {
                     double bonus = g.SpecialtyDamageBonus * GetStationGearMult(state, g.Station);
@@ -127,6 +251,12 @@ namespace Incremental.Core
         public static int GetMaxCleaveTargets(GameState state)
         {
             if (state == null) return 1;
+            EnsureSnapshot(state);
+            return _cMaxCleave;
+        }
+
+        private static int ComputeMaxCleaveTargets(GameState state)
+        {
             int total = 1 + state.GetCharacterUpgradeRank(UpgradeCatalog.CharWideCleave);
             total += state.GetAbilityRank(AbilityCatalog.VanBroadCleave);
             total += state.GetAbilityRank(AbilityCatalog.VanWhirlwind) * 3;
@@ -136,8 +266,9 @@ namespace Incremental.Core
             if (sw > 0)
                 total += (int)Math.Round(4.0 * sw + Math.Pow(1.38, sw));
 
-            foreach (var g in state.GetAllEquippedGear())
-                total += g.CleaveBonus;
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
+                total += equipped[i].CleaveBonus;
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT3Cyclops))
                 total += 3;
             return total;
@@ -146,6 +277,12 @@ namespace Incremental.Core
         public static float GetCleaveReachRadius(GameState state)
         {
             if (state == null) return 3.1f;
+            EnsureSnapshot(state);
+            return _cCleaveReach;
+        }
+
+        private static float ComputeCleaveReachRadius(GameState state)
+        {
             float r = 3.1f + state.GetCharacterUpgradeRank(UpgradeCatalog.CharWideCleave) * 0.45f;
             r += state.GetAbilityRank(AbilityCatalog.VanWhirlwind) * 1.20f;
             r += state.GetCharacterUpgradeRank(UpgradeCatalog.CharShockwave) * 1.55f;
@@ -157,6 +294,12 @@ namespace Incremental.Core
         public static float GetOverkillSplashFraction(GameState state)
         {
             if (state == null) return 0f;
+            EnsureSnapshot(state);
+            return _cOverkillSplash;
+        }
+
+        private static float ComputeOverkillSplashFraction(GameState state)
+        {
             int r = state.GetCharacterUpgradeRank(UpgradeCatalog.CharExecutioner);
             if (r <= 0) return 0f;
             return Mathf.Min(0.90f, 0.22f + (r - 1) * 0.06f);
@@ -166,11 +309,19 @@ namespace Incremental.Core
         {
             if (DevCritChanceOverride >= 0f) return Mathf.Clamp(DevCritChanceOverride, 0f, 1f);
             if (state == null) return 0.04f;
+            EnsureSnapshot(state);
+            return _cCritChance;
+        }
+
+        private static float ComputeCritChance(GameState state)
+        {
+            if (DevCritChanceOverride >= 0f) return Mathf.Clamp(DevCritChanceOverride, 0f, 1f);
             float chance = 0.04f + state.GetCharacterUpgradeRank(UpgradeCatalog.CharBoarCrit) * 0.03f;
             chance += state.GetAbilityRank(AbilityCatalog.ShaLethality) * 0.04f;
             chance += state.GetAbilityRank(AbilityCatalog.ShaBladeMastery) * 0.12f;
-            foreach (var g in state.GetAllEquippedGear())
-                chance += g.CritChanceBonus * (float)GetStationGearMult(state, g.Station);
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
+                chance += equipped[i].CritChanceBonus * (float)GetStationGearMult(state, equipped[i].Station);
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT4Hydra))
                 chance += 0.15f;
             return Mathf.Clamp(chance, 0f, 0.95f);
@@ -179,11 +330,18 @@ namespace Incremental.Core
         public static double GetCritMultiplier(GameState state)
         {
             if (state == null) return 1.8;
+            EnsureSnapshot(state);
+            return _cCritMult;
+        }
+
+        private static double ComputeCritMultiplier(GameState state)
+        {
             double mult = 1.8 + state.GetCharacterUpgradeRank(UpgradeCatalog.CharBoarCrit) * 0.20;
             mult += state.GetAbilityRank(AbilityCatalog.VanCrushingBlows) * 0.35;
             mult += state.GetAbilityRank(AbilityCatalog.ShaBladeMastery) * 0.90;
-            foreach (var g in state.GetAllEquippedGear())
-                mult += g.CritMultBonus * GetStationGearMult(state, g.Station);
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
+                mult += equipped[i].CritMultBonus * GetStationGearMult(state, equipped[i].Station);
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT4Hydra))
                 mult += 0.75;
             return mult;
@@ -192,6 +350,12 @@ namespace Incremental.Core
         public static float GetDoubleStrikeChance(GameState state)
         {
             if (state == null) return 0f;
+            EnsureSnapshot(state);
+            return _cDoubleStrike;
+        }
+
+        private static float ComputeDoubleStrikeChance(GameState state)
+        {
             float c = state.GetAbilityRank(AbilityCatalog.ShaShadowFlurry) * 0.16f
                     + state.GetAbilityRank(AbilityCatalog.ShaBladeMastery) * 0.36f;
             return Mathf.Clamp01(c);
@@ -227,12 +391,19 @@ namespace Incremental.Core
         public static float GetSwingCooldown(GameState state)
         {
             if (state == null) return 0.46f;
+            EnsureSnapshot(state);
+            return _cSwingCooldown;
+        }
+
+        private static float ComputeSwingCooldown(GameState state)
+        {
             int rank = state.GetCharacterUpgradeRank(UpgradeCatalog.CharQuickHands);
             float speedMult = 1f + rank * 0.08f + (rank > 5 ? (rank - 5) * 0.08f : 0f);
             speedMult += state.GetCharacterUpgradeRank(UpgradeCatalog.CharBloodlust) * 0.14f;
             speedMult += state.GetAbilityRank(AbilityCatalog.ShaSliceAndDice) * 0.11f;
-            foreach (var g in state.GetAllEquippedGear())
-                speedMult += g.SwingSpeedBonus * (float)GetStationGearMult(state, g.Station);
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
+                speedMult += equipped[i].SwingSpeedBonus * (float)GetStationGearMult(state, equipped[i].Station);
             speedMult *= Mathf.Max(0.1f, DevSwingSpeedMultiplier);
             return Mathf.Max(0.060f, 0.46f / speedMult);
         }
@@ -240,6 +411,12 @@ namespace Incremental.Core
         public static float GetMoveSpeed(GameState state)
         {
             if (state == null) return 6.6f;
+            EnsureSnapshot(state);
+            return _cMoveSpeed;
+        }
+
+        private static float ComputeMoveSpeed(GameState state)
+        {
             float mult = 1f + state.GetCharacterUpgradeRank(UpgradeCatalog.CharSwiftStride) * 0.10f;
             mult += state.GetCharacterUpgradeRank(UpgradeCatalog.CharBloodlust) * 0.12f;
             mult += state.GetAbilityRank(AbilityCatalog.ShaFleetfoot) * 0.11f;
@@ -247,8 +424,9 @@ namespace Incremental.Core
             mult += state.GetAbilityRank(AbilityCatalog.VanWhirlwind) * 0.07f;
             int harness = state.GetCampUpgradeRank(UpgradeCatalog.CampHaulersHarness);
             if (harness > 1) mult += (harness - 1) * 0.10f;
-            foreach (var g in state.GetAllEquippedGear())
-                mult += g.MoveSpeedBonus * (float)GetStationGearMult(state, g.Station);
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
+                mult += equipped[i].MoveSpeedBonus * (float)GetStationGearMult(state, equipped[i].Station);
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT1Werewolf))
                 mult += 0.15f;
             return Mathf.Min(36.0f, 6.6f * mult);
@@ -257,12 +435,19 @@ namespace Incremental.Core
         public static float GetMaxStamina(GameState state)
         {
             if (state == null) return 44f;
+            EnsureSnapshot(state);
+            return _cMaxStamina;
+        }
+
+        private static float ComputeMaxStamina(GameState state)
+        {
             int rank = state.GetCharacterUpgradeRank(UpgradeCatalog.CharHeartyEndurance);
             float baseStam = 44f + rank * 14f;
             if (rank > 4) baseStam *= Mathf.Pow(1.13f, rank - 4);
 
-            foreach (var g in state.GetAllEquippedGear())
-                baseStam += g.MaxStaminaBonus * (float)GetStationGearMult(state, g.Station);
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
+                baseStam += equipped[i].MaxStaminaBonus * (float)GetStationGearMult(state, equipped[i].Station);
 
             float mult = 1f + state.GetAbilityRank(AbilityCatalog.VanThickSkinned) * 0.22f
                             + state.GetAbilityRank(AbilityCatalog.ArcIntellect) * 0.15f;
@@ -272,6 +457,12 @@ namespace Incremental.Core
         public static float GetPunchStaminaCost(GameState state)
         {
             if (state == null) return 1.0f;
+            EnsureSnapshot(state);
+            return _cPunchStaminaCost;
+        }
+
+        private static float ComputePunchStaminaCost(GameState state)
+        {
             int rank = state.GetAbilityRank(AbilityCatalog.ArcIntellect);
             return Mathf.Max(0.25f, 1.0f * (1f - rank * 0.14f));
         }
@@ -279,21 +470,41 @@ namespace Incremental.Core
         public static float GetPassiveStaminaRegenPerSec(GameState state)
         {
             if (state == null) return 0f;
+            EnsureSnapshot(state);
+            return _cPassiveStaminaRegen;
+        }
+
+        private static float ComputePassiveStaminaRegenPerSec(GameState state)
+        {
             return state.GetAbilityRank(AbilityCatalog.LigAuraVigor) * 3.0f
                  + state.GetAbilityRank(AbilityCatalog.LigAscension) * 18.0f;
         }
 
         public static float GetCampfireStaminaRegenPerSec(GameState state)
         {
-            float baseRate = 24f + GetMaxStamina(state) * 0.24f;
-            int spit = state != null ? state.GetCampUpgradeRank(UpgradeCatalog.CampRoastingSpit) : 0;
+            if (state == null) return 34.56f;
+            EnsureSnapshot(state);
+            return _cCampfireStaminaRegen;
+        }
+
+        private static float ComputeCampfireStaminaRegenPerSec(GameState state, float maxStam)
+        {
+            float baseRate = 24f + maxStam * 0.24f;
+            int spit = state.GetCampUpgradeRank(UpgradeCatalog.CampRoastingSpit);
             if (spit > 0) baseRate *= (1f + spit * 0.35f);
             return baseRate;
         }
 
         public static float GetCampfireRadius(GameState state)
         {
-            int spit = state != null ? state.GetCampUpgradeRank(UpgradeCatalog.CampRoastingSpit) : 0;
+            if (state == null) return 6.5f;
+            EnsureSnapshot(state);
+            return _cCampfireRadius;
+        }
+
+        private static float ComputeCampfireRadius(GameState state)
+        {
+            int spit = state.GetCampUpgradeRank(UpgradeCatalog.CampRoastingSpit);
             return 6.5f + spit * 1.0f;
         }
 
@@ -301,14 +512,21 @@ namespace Incremental.Core
         public static double GetMaxHealth(GameState state)
         {
             if (state == null) return 100.0;
+            EnsureSnapshot(state);
+            return _cMaxHealth;
+        }
+
+        private static double ComputeMaxHealth(GameState state)
+        {
             int vitRank = state.GetCharacterUpgradeRank(UpgradeCatalog.CharIronVitality);
             double baseHp = 100.0 + Math.Max(0, state.Level - 1) * 18.0 + Math.Min(vitRank, 4) * 25.0;
             double expMult = vitRank > 4 ? Math.Pow(1.22, vitRank - 4) : 1.0;
 
             double gearHp = 0.0;
-            foreach (var g in state.GetAllEquippedGear())
-                if (g.MaxHealthBonus > 0.0)
-                    gearHp += g.MaxHealthBonus * GetStationGearMult(state, g.Station);
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
+                if (equipped[i].MaxHealthBonus > 0.0)
+                    gearHp += equipped[i].MaxHealthBonus * GetStationGearMult(state, equipped[i].Station);
 
             double abilityMult = (1.0 + state.GetAbilityRank(AbilityCatalog.VanThickSkinned) * 0.18)
                                * (1.0 + state.GetAbilityRank(AbilityCatalog.LigAuraVigor) * 0.12)
@@ -323,15 +541,22 @@ namespace Incremental.Core
         public static double GetTotalDefense(GameState state)
         {
             if (state == null) return 2.0;
+            EnsureSnapshot(state);
+            return _cTotalDefense;
+        }
+
+        private static double ComputeTotalDefense(GameState state)
+        {
             int vitRank = state.GetCharacterUpgradeRank(UpgradeCatalog.CharIronVitality);
             double baseDef = 2.0 + Math.Max(0, state.Level - 1) * 1.5 + vitRank * 4.0;
             if (vitRank > 4)
                 baseDef *= Math.Pow(1.16, vitRank - 4);
 
             double gearDef = 0.0;
-            foreach (var g in state.GetAllEquippedGear())
-                if (g.DefenseBonus > 0.0)
-                    gearDef += g.DefenseBonus * GetStationGearMult(state, g.Station);
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
+                if (equipped[i].DefenseBonus > 0.0)
+                    gearDef += equipped[i].DefenseBonus * GetStationGearMult(state, equipped[i].Station);
 
             double abilityMult = (1.0 + state.GetAbilityRank(AbilityCatalog.VanThickSkinned) * 0.16)
                                * (1.0 + state.GetAbilityRank(AbilityCatalog.LigAuraVigor) * 0.10);
@@ -357,15 +582,26 @@ namespace Incremental.Core
 
         public static double GetCampfireHealthRegenPerSec(GameState state)
         {
-            double maxHp = GetMaxHealth(state);
-            int spit = state != null ? state.GetCampUpgradeRank(UpgradeCatalog.CampRoastingSpit) : 0;
+            if (state == null) return 28.0;
+            EnsureSnapshot(state);
+            return _cCampfireHealthRegen;
+        }
+
+        private static double ComputeCampfireHealthRegenPerSec(GameState state, double maxHp)
+        {
+            int spit = state.GetCampUpgradeRank(UpgradeCatalog.CampRoastingSpit);
             return maxHp * (0.28 + spit * 0.06);
         }
 
         public static double GetPassiveHealthRegenPerSec(GameState state)
         {
             if (state == null) return 2.0;
-            double maxHp = GetMaxHealth(state);
+            EnsureSnapshot(state);
+            return _cPassiveHealthRegen;
+        }
+
+        private static double ComputePassiveHealthRegenPerSec(GameState state, double maxHp)
+        {
             int vitRank = state.GetCharacterUpgradeRank(UpgradeCatalog.CharIronVitality);
             int ligAura = state.GetAbilityRank(AbilityCatalog.LigAuraVigor);
             double frac = 0.020 + vitRank * 0.0025 + ligAura * 0.008;
@@ -427,7 +663,15 @@ namespace Incremental.Core
         public static int GetMaxCarryCapacity(GameState state)
         {
             if (DevCarryOverride > 0) return DevCarryOverride;
-            int rank = state != null ? state.GetCharacterUpgradeRank(UpgradeCatalog.CharStrongBack) : 0;
+            if (state == null) return 1;
+            EnsureSnapshot(state);
+            return _cMaxCarryCapacity;
+        }
+
+        private static int ComputeMaxCarryCapacity(GameState state)
+        {
+            if (DevCarryOverride > 0) return DevCarryOverride;
+            int rank = state.GetCharacterUpgradeRank(UpgradeCatalog.CharStrongBack);
             float baseCap = rank switch
             {
                 0 => 1f,
@@ -439,26 +683,22 @@ namespace Incremental.Core
             };
 
             float gearCarryMult = 1f;
-            if (state != null)
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
             {
-                foreach (var g in state.GetAllEquippedGear())
-                {
-                    baseCap += g.CarryFlatBonus * (float)GetStationGearMult(state, g.Station);
-                    if (g.CarryMultiplier > 1f) gearCarryMult *= g.CarryMultiplier;
-                }
+                var g = equipped[i];
+                baseCap += g.CarryFlatBonus * (float)GetStationGearMult(state, g.Station);
+                if (g.CarryMultiplier > 1f) gearCarryMult *= g.CarryMultiplier;
             }
 
             float mult = gearCarryMult;
-            if (state != null)
-            {
-                int harness = state.GetCampUpgradeRank(UpgradeCatalog.CampHaulersHarness);
-                if (harness > 0) mult *= 1.30f + (harness - 1) * 0.30f;
+            int harness = state.GetCampUpgradeRank(UpgradeCatalog.CampHaulersHarness);
+            if (harness > 0) mult *= 1.30f + (harness - 1) * 0.30f;
 
-                int titan = state.GetCampUpgradeRank(UpgradeCatalog.CampGathererStash);
-                if (titan > 0) mult *= 1.30f + (titan - 1) * 0.30f;
+            int titan = state.GetCampUpgradeRank(UpgradeCatalog.CampGathererStash);
+            if (titan > 0) mult *= 1.30f + (titan - 1) * 0.30f;
 
-                mult *= 1f + state.GetAbilityRank(AbilityCatalog.ShaPickpocketHaul) * 0.22f;
-            }
+            mult *= 1f + state.GetAbilityRank(AbilityCatalog.ShaPickpocketHaul) * 0.22f;
 
             return Mathf.Max(1, Mathf.RoundToInt(baseCap * mult));
         }
@@ -466,9 +706,16 @@ namespace Incremental.Core
         public static float GetScoopRadius(GameState state)
         {
             if (state == null) return 0f;
+            EnsureSnapshot(state);
+            return _cScoopRadius;
+        }
+
+        private static float ComputeScoopRadius(GameState state)
+        {
             float r = 0f;
-            foreach (var g in state.GetAllEquippedGear())
-                if (g.ScoopRadiusBonus > r) r = g.ScoopRadiusBonus;
+            var equipped = state.GetAllEquippedGear();
+            for (int i = 0; i < equipped.Count; i++)
+                if (equipped[i].ScoopRadiusBonus > r) r = equipped[i].ScoopRadiusBonus;
 
             int woven = state.GetCampUpgradeRank(UpgradeCatalog.CampWovenPack);
             if (woven > 0) r = Mathf.Max(r, 4.5f + (woven - 1) * 1.6f);
@@ -489,6 +736,12 @@ namespace Incremental.Core
         public static float GetAutoMagnetRadius(GameState state)
         {
             if (state == null) return 0f;
+            EnsureSnapshot(state);
+            return _cAutoMagnetRadius;
+        }
+
+        private static float ComputeAutoMagnetRadius(GameState state)
+        {
             int rank = state.GetCampUpgradeRank(UpgradeCatalog.CampLootMagnet);
             if (rank <= 0) return 0f;
             return 8.0f + (rank - 1) * 5.0f;

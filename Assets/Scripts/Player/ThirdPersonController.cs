@@ -36,6 +36,7 @@ namespace Incremental.Player
 
         private CharacterController _cc;
         private Camera _mainCam;
+        private CinemachineCamera _vcam;
         private CinemachineOrbitalFollow _orbital;
         private float _verticalVelocity;
         private bool _wasGrounded = true;
@@ -73,6 +74,7 @@ namespace Incremental.Player
             _mainCam = Camera.main;
             if (cameraInputAxis == null)
                 cameraInputAxis = FindAnyObjectByType<CinemachineInputAxisController>();
+            _vcam = FindAnyObjectByType<CinemachineCamera>();
             _orbital = FindAnyObjectByType<CinemachineOrbitalFollow>();
 
             SyncCursorAndCameraLock();
@@ -193,11 +195,11 @@ namespace Incremental.Player
             _cc.enabled = true;
 
             // Instantly warp Cinemachine so teleports & save-slot loads never fly through empty space!
-            var vcam = FindAnyObjectByType<CinemachineCamera>();
-            if (vcam != null)
+            if (_vcam == null) _vcam = FindAnyObjectByType<CinemachineCamera>();
+            if (_vcam != null)
             {
                 Transform target = cameraFollowTarget != null ? cameraFollowTarget : transform;
-                vcam.OnTargetObjectWarped(target, worldPos - prevPos);
+                _vcam.OnTargetObjectWarped(target, worldPos - prevPos);
             }
 
             WorldSpawner.Instance?.ForceRefreshAtCurrentPosition();

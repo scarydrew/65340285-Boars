@@ -108,6 +108,7 @@ namespace Incremental.World
 
         private void Update()
         {
+            if (WorldDropManager.ActiveThrownResourceCount <= 0) return;
             var list = WorldDropManager.ActiveResources;
             if (list.Count == 0) return;
 

@@ -36,6 +36,11 @@ namespace Incremental.World
         private ColorAdjustments _colorAdjustments;
         private Bloom _bloom;
         private Material _runtimeSkybox;
+        private bool _skyHasExposure;
+        private bool _skyHasTint;
+        private float _autoCycleApplyTimer;
+        private static readonly int ExposureId = Shader.PropertyToID("_Exposure");
+        private static readonly int TintId     = Shader.PropertyToID("_Tint");
         private float _baseFireIntensity = 4.6f;
 
         public float TimeOfDay => timeOfDay;
@@ -70,18 +75,36 @@ namespace Incremental.World
             if (RenderSettings.skybox != null)
             {
                 _runtimeSkybox = new Material(RenderSettings.skybox);
+                _skyHasExposure = _runtimeSkybox.HasProperty(ExposureId);
+                _skyHasTint = _runtimeSkybox.HasProperty(TintId);
                 RenderSettings.skybox = _runtimeSkybox;
             }
 
             ApplyLighting();
         }
 
+        private void OnDestroy()
+        {
+            if (_runtimeSkybox != null)
+            {
+                Destroy(_runtimeSkybox);
+                _runtimeSkybox = null;
+            }
+        }
+
         private void Update()
         {
             if (autoCycle && Time.timeScale > 0.001f)
             {
-                timeOfDay = (timeOfDay + Time.deltaTime * baseHoursPerSecond * cycleSpeedMultiplier) % 24f;
-                ApplyLighting();
+                float dt = Time.deltaTime;
+                timeOfDay = (timeOfDay + dt * baseHoursPerSecond * cycleSpeedMultiplier) % 24f;
+                // Throttle smooth 24-minute cycle lighting writes to ~15 Hz (manual sliders still apply immediately!)
+                _autoCycleApplyTimer += dt;
+                if (_autoCycleApplyTimer >= 0.066f)
+                {
+                    _autoCycleApplyTimer = 0f;
+                    ApplyLighting();
+                }
             }
         }
 
@@ -169,13 +192,13 @@ namespace Incremental.World
             // Runtime Skybox exposure & tint
             if (_runtimeSkybox != null)
             {
-                if (_runtimeSkybox.HasProperty("_Exposure"))
-                    _runtimeSkybox.SetFloat("_Exposure", Mathf.Lerp(0.28f, 1.12f, dayFactor) * Mathf.Pow(2f, exposureOffset * 0.5f));
-                if (_runtimeSkybox.HasProperty("_Tint"))
+                if (_skyHasExposure)
+                    _runtimeSkybox.SetFloat(ExposureId, Mathf.Lerp(0.28f, 1.12f, dayFactor) * Mathf.Pow(2f, exposureOffset * 0.5f));
+                if (_skyHasTint)
                 {
                     Color tint = Color.Lerp(new Color(0.28f, 0.34f, 0.54f), new Color(0.55f, 0.55f, 0.55f), dayFactor);
                     tint = Color.Lerp(tint, new Color(0.76f, 0.52f, 0.40f), goldenHour * 0.55f);
-                    _runtimeSkybox.SetColor("_Tint", tint);
+                    _runtimeSkybox.SetColor(TintId, tint);
                 }
             }
 

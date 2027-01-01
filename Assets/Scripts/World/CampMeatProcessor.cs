@@ -29,6 +29,8 @@ namespace Incremental.World
         private bool _isProcessing;
         private float _processElapsed;
         private float _currentDuration = 3.8f;
+        private float _hudBroadcastTimer;
+        private bool _grinderAtRest = true;
         private Vector3 _grinderBaseLocalPos;
 
         public Vector3 HopperCenter => hopperCenter != null ? hopperCenter.position : transform.position + Vector3.up * 1.4f;
@@ -92,7 +94,8 @@ namespace Incremental.World
         {
             float dt = Time.deltaTime;
 
-            CatchThrownBoars();
+            if (WorldDropManager.ActiveThrownCarcassCount > 0)
+                CatchThrownBoars();
 
             if (!_isProcessing && _boarQueue.Count > 0)
             {
@@ -102,7 +105,9 @@ namespace Incremental.World
                     _activeBatch.Add(_boarQueue.Dequeue());
 
                 _isProcessing = true;
+                _grinderAtRest = false;
                 _processElapsed = 0f;
+                _hudBroadcastTimer = 0f;
                 _currentDuration = StatCalculator.GetMeatProcessDuration(GameState.Instance);
                 BroadcastState();
             }
@@ -113,15 +118,32 @@ namespace Incremental.World
                 float p = Mathf.Clamp01(_processElapsed / Mathf.Max(0.1f, _currentDuration));
                 UpdateProgressBar(p);
                 AnimateMachine(dt);
-                BroadcastState();
+
+                _hudBroadcastTimer += dt;
+                if (_hudBroadcastTimer >= 0.10f)
+                {
+                    _hudBroadcastTimer = 0f;
+                    BroadcastState();
+                }
 
                 if (_processElapsed >= _currentDuration)
                     FinishBatchAndSpitMeat();
             }
-            else
+            else if (!_grinderAtRest)
             {
                 if (grinderBody != null)
+                {
                     grinderBody.localPosition = Vector3.Lerp(grinderBody.localPosition, _grinderBaseLocalPos, dt * 10f);
+                    if ((grinderBody.localPosition - _grinderBaseLocalPos).sqrMagnitude < 0.00001f)
+                    {
+                        grinderBody.localPosition = _grinderBaseLocalPos;
+                        _grinderAtRest = true;
+                    }
+                }
+                else
+                {
+                    _grinderAtRest = true;
+                }
                 UpdateProgressBar(0f);
             }
         }

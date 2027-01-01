@@ -35,6 +35,10 @@ namespace Incremental.World
         private float _attackCooldown = 1.6f;
         private float _slamCooldown = 6.0f;
         private bool _hudBroadcastActive;
+        private double _lastHudHp = -1.0;
+        private int _lastHudPlayerTier = -1;
+        private string _cachedHudSubtitle;
+        private Material _auraMat;
         private bool _hitApplied;
         private bool _deathTriggered;
 
@@ -125,10 +129,10 @@ namespace Incremental.World
             var mr = ring.GetComponent<MeshRenderer>();
             if (mr != null && unlit != null)
             {
-                var m = new Material(unlit);
-                m.color = new Color(auraColor.r, auraColor.g, auraColor.b, 0.36f);
-                m.renderQueue = 3020;
-                mr.sharedMaterial = m;
+                _auraMat = new Material(unlit);
+                _auraMat.color = new Color(auraColor.r, auraColor.g, auraColor.b, 0.36f);
+                _auraMat.renderQueue = 3020;
+                mr.sharedMaterial = _auraMat;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
@@ -185,6 +189,11 @@ namespace Incremental.World
         private void OnDestroy()
         {
             ClearSlamVisual();
+            if (_auraMat != null)
+            {
+                Destroy(_auraMat);
+                _auraMat = null;
+            }
             if (_hudBroadcastActive)
             {
                 _hudBroadcastActive = false;
@@ -222,19 +231,29 @@ namespace Incremental.World
                 PlayAnim(_hashIdle, 0.05f, force: true);
             }
 
-            // Broadcast Boss HUD Bar when player is within 38m (and Final Boss isn't active)
+            // Broadcast Boss HUD Bar only when visibility, tier, or HP changes (eliminates per-frame string GC!)
             bool shouldShowHud = distToPlayer <= 38f &&
                                  (WorldSpawner.Instance == null || WorldSpawner.Instance.ActiveFinalBoss == null);
             if (shouldShowHud)
             {
-                _hudBroadcastActive = true;
                 int playerTier = GameState.Instance != null ? GameState.Instance.GetCurrentHerdTierIndex() : 1;
-                string dangerTag = _def.Tier > playerTier ? $" · ⚠ DANGER (T{_def.Tier} BOSS!)" : $" · REWARD: {_def.RewardTitle.ToUpperInvariant()}";
-                GameEvents.RaiseWorldBossHudChanged(true, _def.DisplayName, $"TIER {_def.Tier} WORLD BOSS{dangerTag}", _def.Tier, CurrentHp, MaxHp);
+                if (!_hudBroadcastActive || playerTier != _lastHudPlayerTier || System.Math.Abs(CurrentHp - _lastHudHp) > 0.5)
+                {
+                    if (playerTier != _lastHudPlayerTier || string.IsNullOrEmpty(_cachedHudSubtitle))
+                    {
+                        _lastHudPlayerTier = playerTier;
+                        string dangerTag = _def.Tier > playerTier ? $" · ⚠ DANGER (T{_def.Tier} BOSS!)" : $" · REWARD: {_def.RewardTitle.ToUpperInvariant()}";
+                        _cachedHudSubtitle = $"TIER {_def.Tier} WORLD BOSS{dangerTag}";
+                    }
+                    _hudBroadcastActive = true;
+                    _lastHudHp = CurrentHp;
+                    GameEvents.RaiseWorldBossHudChanged(true, _def.DisplayName, _cachedHudSubtitle, _def.Tier, CurrentHp, MaxHp);
+                }
             }
             else if (_hudBroadcastActive)
             {
                 _hudBroadcastActive = false;
+                _lastHudHp = -1.0;
                 GameEvents.RaiseWorldBossHudChanged(false, string.Empty, string.Empty, _def.Tier, 0, 1);
             }
 

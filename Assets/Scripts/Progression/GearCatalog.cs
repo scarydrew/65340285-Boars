@@ -955,19 +955,38 @@ namespace Incremental.Progression
             }
         };
 
+        private static Dictionary<string, GearDef> _gearById;
+        private static Dictionary<CraftingStationKind, List<GearDef>> _gearByStation;
+
+        private static void EnsureCaches()
+        {
+            if (_gearById != null) return;
+            _gearById = new Dictionary<string, GearDef>(AllGear.Length);
+            _gearByStation = new Dictionary<CraftingStationKind, List<GearDef>>(4);
+            for (int i = 0; i < AllGear.Length; i++)
+            {
+                var g = AllGear[i];
+                _gearById[g.Id] = g;
+                if (!_gearByStation.TryGetValue(g.Station, out var list))
+                {
+                    list = new List<GearDef>(32);
+                    _gearByStation[g.Station] = list;
+                }
+                list.Add(g);
+            }
+        }
+
         public static GearDef GetGear(string id)
         {
-            for (int i = 0; i < AllGear.Length; i++)
-                if (AllGear[i].Id == id) return AllGear[i];
-            return null;
+            if (string.IsNullOrEmpty(id)) return null;
+            EnsureCaches();
+            return _gearById.TryGetValue(id, out var def) ? def : null;
         }
 
         public static List<GearDef> GetGearForStation(CraftingStationKind station)
         {
-            var list = new List<GearDef>(32);
-            for (int i = 0; i < AllGear.Length; i++)
-                if (AllGear[i].Station == station) list.Add(AllGear[i]);
-            return list;
+            EnsureCaches();
+            return _gearByStation.TryGetValue(station, out var list) ? list : new List<GearDef>(0);
         }
 
         public static string GetRarityClass(GearRarity rarity) => rarity switch

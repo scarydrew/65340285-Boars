@@ -22,6 +22,8 @@ namespace Incremental.Player
         private string _lastPrompt = string.Empty;
         private ActiveMenu _activeMenu = ActiveMenu.Title;
         private bool _devToolsOpen;
+        private float _scanTimer;
+        private DevToolsController _cachedDevTools;
 
         private void OnEnable()
         {
@@ -54,7 +56,8 @@ namespace Incremental.Player
             {
                 if (_devToolsOpen)
                 {
-                    FindAnyObjectByType<DevToolsController>()?.SetOpen(false);
+                    if (_cachedDevTools == null) _cachedDevTools = FindAnyObjectByType<DevToolsController>();
+                    _cachedDevTools?.SetOpen(false);
                     return;
                 }
 
@@ -135,13 +138,20 @@ namespace Incremental.Player
                 }
             }
 
-            _current = FindNearestInteractable();
-            UpdatePrompt(_current != null ? _current.PromptText : string.Empty);
+            bool ePressed = kb != null && kb.eKey.wasPressedThisFrame;
+            _scanTimer += Time.deltaTime;
+            if (ePressed || _scanTimer >= 0.06f)
+            {
+                _scanTimer = 0f;
+                _current = FindNearestInteractable();
+                UpdatePrompt(_current != null ? _current.PromptText : string.Empty);
+            }
 
-            if (_current != null && kb != null && kb.eKey.wasPressedThisFrame)
+            if (_current != null && ePressed)
             {
                 GameEvents.RaiseUiClick();
                 _current.Interact();
+                _scanTimer = 0.06f; // Refresh prompt immediately on next frame after interaction
             }
         }
 

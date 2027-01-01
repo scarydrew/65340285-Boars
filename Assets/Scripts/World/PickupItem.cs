@@ -9,6 +9,10 @@ namespace Incremental.World
     /// </summary>
     public sealed class PickupItem : MonoBehaviour
     {
+        private static MaterialPropertyBlock _sharedMpb;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
         private ResourceType _resourceType;
         private double _amount = 1.0;
         private Vector3 _velocity;
@@ -31,16 +35,21 @@ namespace Incremental.World
             _renderer = GetComponentInChildren<Renderer>();
             if (_renderer != null)
             {
-                var mpb = new MaterialPropertyBlock();
+                var mpb = _sharedMpb ??= new MaterialPropertyBlock();
+                mpb.Clear();
                 Color c = GetColorFor(type);
-                mpb.SetColor("_BaseColor", c);
-                mpb.SetColor("_EmissionColor", c * 0.55f);
+                mpb.SetColor(BaseColorId, c);
+                mpb.SetColor(EmissionColorId, c * 0.55f);
                 _renderer.SetPropertyBlock(mpb);
             }
 
-            var playerCtrl = FindAnyObjectByType<ThirdPersonController>();
-            if (playerCtrl != null)
-                _player = playerCtrl.transform;
+            _player = WorldSpawner.PlayerTransform;
+            if (_player == null)
+            {
+                var playerCtrl = FindAnyObjectByType<ThirdPersonController>();
+                if (playerCtrl != null)
+                    _player = playerCtrl.transform;
+            }
         }
 
         private void Update()

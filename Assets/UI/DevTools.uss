@@ -156,6 +156,16 @@
     border-color: var(--accent-gold);
 }
 
+.dev-boss-btn {
+    background-color: rgba(76, 30, 24, 0.94);
+    border-color: rgba(224, 112, 72, 0.85);
+}
+
+.dev-boss-btn:hover {
+    background-color: rgba(118, 42, 30, 0.98);
+    border-color: var(--accent-gold);
+}
+
 .dev-wide-btn {
     height: 34px;
     margin-top: 2px;

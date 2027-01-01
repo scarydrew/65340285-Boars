@@ -18,6 +18,7 @@ namespace Incremental.World
         public static DeathLootPile ActivePile { get; private set; }
 
         private readonly List<CarriedEntry> _entries = new List<CarriedEntry>(64);
+        private readonly List<Material> _runtimeMats = new List<Material>(4);
         private Transform _satchelVisual;
         private Transform _beaconBeam;
         private Light _beaconLight;
@@ -80,6 +81,9 @@ namespace Incremental.World
             InteractableRegistry.Unregister(this);
             if (ActivePile == this)
                 ActivePile = null;
+            for (int i = 0; i < _runtimeMats.Count; i++)
+                if (_runtimeMats[i] != null) Destroy(_runtimeMats[i]);
+            _runtimeMats.Clear();
         }
 
         private void DestroySilently()
@@ -162,8 +166,10 @@ namespace Incremental.World
 
             var leatherMat = new Material(litShader);
             leatherMat.color = new Color(0.55f, 0.28f, 0.14f);
+            _runtimeMats.Add(leatherMat);
             var goldMat = new Material(litShader);
             goldMat.color = new Color(1.0f, 0.80f, 0.20f);
+            _runtimeMats.Add(goldMat);
             if (goldMat.HasProperty("_EmissionColor"))
             {
                 goldMat.EnableKeyword("_EMISSION");
@@ -199,6 +205,7 @@ namespace Incremental.World
             ring.transform.localScale = new Vector3(2.2f, 0.02f, 2.2f);
             var ringMat = new Material(unlitShader);
             ringMat.color = new Color(1.0f, 0.35f, 0.22f, 0.42f);
+            _runtimeMats.Add(ringMat);
             ring.GetComponent<Renderer>().sharedMaterial = ringMat;
 
             // Tall translucent crimson-gold skyward spirit beacon visible from afar!
@@ -210,6 +217,7 @@ namespace Incremental.World
             beam.transform.localScale = new Vector3(0.45f, 26f, 0.45f);
             var beamMat = new Material(unlitShader);
             beamMat.color = new Color(1.0f, 0.44f, 0.22f, 0.28f);
+            _runtimeMats.Add(beamMat);
             beam.GetComponent<Renderer>().sharedMaterial = beamMat;
             beam.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _beaconBeam = beam.transform;

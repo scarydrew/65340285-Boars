@@ -27,13 +27,16 @@ namespace Incremental.UI
         private VisualElement _drawerRoot;
         private Label _lblTelemetry, _lblBoars, _lblChar;
 
-        private Toggle _tglAutoCycle, _tglGodMode, _tglStamina, _tglZeroCd;
+        private Toggle _tglAutoCycle, _tglGodMode, _tglStamina, _tglZeroCd, _tglBossGear;
         private Label _valClock, _valTime, _valCycleSpeed, _valSun, _valFog, _valExposure, _valShadow;
         private Label _valDmg, _valSwing, _valYield, _valSpeed, _valTimeScale;
         private Slider _sldTime, _sldCycleSpeed, _sldSun, _sldFog, _sldExposure, _sldShadow;
         private Slider _sldDmg, _sldSwing, _sldYield, _sldSpeed, _sldTimeScale;
         private Button _btnCarryOvr, _btnCritOvr, _btnSplitK;
 
+        private bool _autoGearForBoss = true;
+        private ThirdPersonController _cachedPlayer;
+        private ProceduralAudio _cachedAudio;
         private bool _syncing;
         private float _telemetryTimer;
 
@@ -76,6 +79,7 @@ namespace Incremental.UI
             _tglGodMode    = Root.Q<Toggle>("tgl-dev-godmode");
             _tglStamina    = Root.Q<Toggle>("tgl-dev-stamina");
             _tglZeroCd     = Root.Q<Toggle>("tgl-dev-zerocd");
+            _tglBossGear   = Root.Q<Toggle>("tgl-dev-boss-gear");
             _sldDmg        = Root.Q<Slider>("sld-dev-dmg");
             _valDmg        = Root.Q<Label>("val-dev-dmg");
             _sldSwing      = Root.Q<Slider>("sld-dev-swing");
@@ -254,7 +258,59 @@ namespace Incremental.UI
             Root.Q<Button>("btn-tp-deep")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, 450f)));
             Root.Q<Button>("btn-tp-far")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, 1200f)));
             Root.Q<Button>("btn-clear-nearby")?.RegisterCallback<ClickEvent>(_ => ClearNearbyBoars(25f));
-            Root.Q<Button>("btn-cycle-music")?.RegisterCallback<ClickEvent>(_ => FindAnyObjectByType<ProceduralAudio>()?.CycleForestTrack());
+            Root.Q<Button>("btn-cycle-music")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                if (_cachedAudio == null) _cachedAudio = FindAnyObjectByType<ProceduralAudio>();
+                _cachedAudio?.CycleForestTrack();
+            });
+
+            // Boss Fight Test Suite
+            _tglBossGear?.RegisterValueChangedCallback(e => { if (!_syncing) _autoGearForBoss = e.newValue; });
+
+            Root.Q<Button>("btn-dev-respawn-wbs")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                GameState.Instance?.DevResetWorldBosses();
+                RefreshTelemetryAndClock();
+                Vector3 pos = WorldSpawner.PlayerTransform != null ? WorldSpawner.PlayerTransform.position : Vector3.zero;
+                GameEvents.RaiseFloatingText(pos + Vector3.up * 2.2f, "ALL 5 WORLD BOSSES RESPAWNED!", Palette.XpGold, true);
+            });
+
+            Root.Q<Button>("btn-dev-kill-all-boars")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                var st = GameState.Instance;
+                if (st != null)
+                {
+                    if (_autoGearForBoss) st.DevEquipTierLoadout(5);
+                    TeleportPlayer(new Vector3(0f, 0.2f, -4.6f));
+                    PlayerVitals.Instance?.RefillFull();
+                    SetOpen(false);
+                    st.DevTriggerFinalBoss();
+                }
+            });
+
+            Root.Q<Button>("btn-dev-one-boar-left")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                var st = GameState.Instance;
+                if (st != null)
+                {
+                    if (_autoGearForBoss) st.DevEquipTierLoadout(5);
+                    st.DevSetOneBoarBeforeFinalBoss();
+                    TeleportPlayer(new Vector3(0f, 0.2f, 36f)); // Right outside camp facing live T5 boars!
+                    PlayerVitals.Instance?.RefillFull();
+                    SetOpen(false);
+                    GameEvents.RaiseFloatingText(
+                        new Vector3(0f, 2.4f, 36f),
+                        "999,999 / 1,000,000 BOARS! SLAY 1 BOAR TO SUMMON FINAL BOSS!",
+                        Palette.XpGold,
+                        true);
+                }
+            });
+
+            Root.Q<Button>("btn-dev-heal-full")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                PlayerVitals.Instance?.RefillFull();
+                RefreshTelemetryAndClock();
+            });
 
             // Evolution Tier Preview & Final Boss Testing
             Root.Q<Button>("btn-dev-t1")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevForceTier(1); RefreshTelemetryAndClock(); });
@@ -262,7 +318,14 @@ namespace Incremental.UI
             Root.Q<Button>("btn-dev-t3")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevForceTier(3); RefreshTelemetryAndClock(); });
             Root.Q<Button>("btn-dev-t4")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevForceTier(4); RefreshTelemetryAndClock(); });
             Root.Q<Button>("btn-dev-t5")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevForceTier(5); RefreshTelemetryAndClock(); });
-            Root.Q<Button>("btn-dev-spawn-boss")?.RegisterCallback<ClickEvent>(_ => { SetOpen(false); GameState.Instance?.DevTriggerFinalBoss(); });
+            Root.Q<Button>("btn-dev-spawn-boss")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                if (_autoGearForBoss) GameState.Instance?.DevEquipTierLoadout(5);
+                TeleportPlayer(new Vector3(0f, 0.2f, -4.6f));
+                PlayerVitals.Instance?.RefillFull();
+                SetOpen(false);
+                GameState.Instance?.DevTriggerFinalBoss();
+            });
             Root.Q<Button>("btn-dev-boss-phase")?.RegisterCallback<ClickEvent>(_ =>
             {
                 WorldSpawner.Instance?.ActiveFinalBoss?.DevAdvancePhase();
@@ -297,12 +360,35 @@ namespace Incremental.UI
             for (int i = 0; i < WorldBossCatalog.AllBosses.Length; i++)
             {
                 int idx = i;
-                Root.Q<Button>($"btn-tp-wb{idx + 1}")?.RegisterCallback<ClickEvent>(_ =>
-                {
-                    Vector3 bp = WorldBossCatalog.AllBosses[idx].WorldPosition;
-                    TeleportPlayer(bp + new Vector3(0f, 0.2f, -15f));
-                });
+                Root.Q<Button>($"btn-tp-wb{idx + 1}")?.RegisterCallback<ClickEvent>(_ => JumpToWorldBoss(idx));
             }
+        }
+
+        private void JumpToWorldBoss(int bossIndex)
+        {
+            if (bossIndex < 0 || bossIndex >= WorldBossCatalog.AllBosses.Length) return;
+            var def = WorldBossCatalog.AllBosses[bossIndex];
+            var st = GameState.Instance;
+
+            // If this boss was already slain, respawn world bosses so you can immediately re-test it!
+            if (st != null && st.IsWorldBossDefeated(def.Id))
+                st.DevResetWorldBosses();
+
+            // Optionally equip a balanced Tier-matched kit so the fight feels authentic right away
+            if (_autoGearForBoss && st != null)
+                st.DevEquipTierLoadout(def.Tier);
+
+            Vector3 arrivePos = def.WorldPosition + new Vector3(0f, 0.2f, -15f);
+            TeleportPlayer(arrivePos);
+            _cachedPlayer?.FaceToward(def.WorldPosition);
+            PlayerVitals.Instance?.RefillFull();
+            SetOpen(false);
+
+            GameEvents.RaiseFloatingText(
+                arrivePos + Vector3.up * 2.2f,
+                $"BOSS {def.Tier}: {def.DisplayName} AHEAD!",
+                def.AuraColor,
+                true);
         }
 
         private void AddLevels(int delta)
@@ -315,10 +401,13 @@ namespace Incremental.UI
         private static void ClearNearbyBoars(float radius)
         {
             Vector3 p = WorldSpawner.PlayerTransform != null ? WorldSpawner.PlayerTransform.position : Vector3.zero;
+            float rSq = radius * radius;
             foreach (var b in FindObjectsByType<BoarEntity>())
             {
-                if (b.IsAlive && Vector3.Distance(p, b.transform.position) <= radius)
-                    b.ApplyHit(999999.0, false, Vector3.forward);
+                if (!b.IsAlive) continue;
+                Vector3 d = b.transform.position - p;
+                if (d.x * d.x + d.z * d.z <= rSq)
+                    b.ApplyHit(System.Math.Max(999999.0, b.MaxHp * 2.0), false, Vector3.forward);
             }
         }
 
@@ -338,7 +427,11 @@ namespace Incremental.UI
             state.AddResource(ResourceType.Stone, amount);
         }
 
-        private static void TeleportPlayer(Vector3 target) => FindAnyObjectByType<ThirdPersonController>()?.TeleportTo(target);
+        private void TeleportPlayer(Vector3 target)
+        {
+            if (_cachedPlayer == null) _cachedPlayer = FindAnyObjectByType<ThirdPersonController>();
+            _cachedPlayer?.TeleportTo(target);
+        }
 
         private void SyncFromWorld()
         {
@@ -364,6 +457,7 @@ namespace Incremental.UI
 
             if (_tglGodMode != null) _tglGodMode.value = StatCalculator.DevGodMode;
             if (_tglStamina != null) _tglStamina.value = PlayerVitals.DevInfiniteStamina;
+            if (_tglBossGear != null) _tglBossGear.value = _autoGearForBoss;
             if (_btnSplitK != null) _btnSplitK.text = $"Split K: {WorldSpawner.SplitHordeFactor}";
             if (_tglZeroCd != null) _tglZeroCd.value = StatCalculator.DevZeroRecallCooldown;
             if (_sldDmg != null) _sldDmg.value = StatCalculator.DevDamageMultiplier;

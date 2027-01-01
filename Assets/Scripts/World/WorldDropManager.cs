@@ -30,6 +30,13 @@ namespace Incremental.World
 
         public static readonly List<BoarCarcass> ActiveCarcasses = new List<BoarCarcass>(160);
         public static readonly List<PhysicalResourceItem> ActiveResources = new List<PhysicalResourceItem>(160);
+        public static int ActiveThrownCarcassCount { get; private set; }
+        public static int ActiveThrownResourceCount { get; private set; }
+
+        internal static void AdjustThrownCarcassCount(int delta) =>
+            ActiveThrownCarcassCount = Mathf.Max(0, ActiveThrownCarcassCount + delta);
+        internal static void AdjustThrownResourceCount(int delta) =>
+            ActiveThrownResourceCount = Mathf.Max(0, ActiveThrownResourceCount + delta);
 
         private readonly Queue<BoarCarcass> _carcassPool = new Queue<BoarCarcass>(160);
         private readonly Dictionary<ResourceType, Queue<PhysicalResourceItem>> _resourcePools =
@@ -83,7 +90,24 @@ namespace Incremental.World
 
         private void Update()
         {
-            _cullTimer += Time.deltaTime;
+            float dt = Time.deltaTime;
+
+            // Centralized single-loop tick for all active drops (eliminates up to 280 MonoBehaviour.Update calls/frame!)
+            for (int i = ActiveCarcasses.Count - 1; i >= 0; i--)
+            {
+                var c = ActiveCarcasses[i];
+                if (c == null) { ActiveCarcasses.RemoveAt(i); continue; }
+                c.TickDrop(dt);
+            }
+
+            for (int i = ActiveResources.Count - 1; i >= 0; i--)
+            {
+                var r = ActiveResources[i];
+                if (r == null) { ActiveResources.RemoveAt(i); continue; }
+                r.TickDrop(dt);
+            }
+
+            _cullTimer += dt;
             if (_cullTimer < 0.35f) return;
             _cullTimer = 0f;
 
@@ -137,7 +161,6 @@ namespace Incremental.World
             }
             else
             {
-                carcass.transform.SetParent(_liveRoot, false);
                 carcass.transform.SetPositionAndRotation(worldPos, rot);
                 carcass.gameObject.SetActive(true);
             }
@@ -196,7 +219,6 @@ namespace Incremental.World
             }
             else
             {
-                item.transform.SetParent(_liveRoot, false);
                 item.transform.SetPositionAndRotation(worldPos, Random.rotation);
                 item.gameObject.SetActive(true);
             }
@@ -213,8 +235,6 @@ namespace Incremental.World
             if (carcass == null) return;
             ActiveCarcasses.Remove(carcass);
             carcass.gameObject.SetActive(false);
-            if (_poolRoot != null)
-                carcass.transform.SetParent(_poolRoot, false);
             if (_carcassPool.Count < MaxActiveCarcasses + 32)
                 _carcassPool.Enqueue(carcass);
             else
@@ -226,8 +246,6 @@ namespace Incremental.World
             if (item == null) return;
             ActiveResources.Remove(item);
             item.gameObject.SetActive(false);
-            if (_poolRoot != null)
-                item.transform.SetParent(_poolRoot, false);
             var pool = _resourcePools[item.ResourceType];
             if (pool.Count < 80)
                 pool.Enqueue(item);
@@ -250,6 +268,8 @@ namespace Incremental.World
                 if (r != null) ReturnResource(r);
             }
             ActiveResources.Clear();
+            ActiveThrownCarcassCount = 0;
+            ActiveThrownResourceCount = 0;
         }
 
         private void RecycleFarthestOrOldestCarcass(Vector3 refPos)

@@ -54,6 +54,12 @@ namespace Incremental.Player
 
         private readonly List<CarriedEntry> _items = new List<CarriedEntry>(256);
         private readonly List<GameObject> _handVisuals = new List<GameObject>(16);
+        private int _boarCount;
+        private int _meatCount;
+        private int _woodCount;
+        private int _stoneCount;
+        private CampStorageChest _cachedChest;
+        private CampMeatProcessor _cachedProcessor;
         private float _magnetTickTimer;
         private float _lastMagnetSfxTime = -10f;
         private ActiveMenu _activeMenu = ActiveMenu.Title;
@@ -63,11 +69,46 @@ namespace Incremental.Player
         public bool CanCarryMore => _items.Count < MaxCarryCapacity;
         public bool IsCarryingAnything => _items.Count > 0;
 
-        public int CarriedBoarCount => CountKinds(CarryKind.Boar, CarryKind.GoldenBoar);
-        public int CarriedMeatCount => CountKind(CarryKind.Meat);
-        public int CarriedWoodCount => CountKind(CarryKind.Wood);
-        public int CarriedStoneCount => CountKind(CarryKind.Stone);
-        public int CarriedStorableCount => CarriedMeatCount + CarriedWoodCount + CarriedStoneCount;
+        public int CarriedBoarCount => _boarCount;
+        public int CarriedMeatCount => _meatCount;
+        public int CarriedWoodCount => _woodCount;
+        public int CarriedStoneCount => _stoneCount;
+        public int CarriedStorableCount => _meatCount + _woodCount + _stoneCount;
+
+        private void AddCarriedEntry(CarriedEntry entry)
+        {
+            _items.Add(entry);
+            AdjustKindCounter(entry.Kind, 1);
+        }
+
+        private CarriedEntry RemoveCarriedAt(int index)
+        {
+            var entry = _items[index];
+            _items.RemoveAt(index);
+            AdjustKindCounter(entry.Kind, -1);
+            return entry;
+        }
+
+        private void ClearCarriedEntries()
+        {
+            _items.Clear();
+            _boarCount = 0;
+            _meatCount = 0;
+            _woodCount = 0;
+            _stoneCount = 0;
+        }
+
+        private void AdjustKindCounter(CarryKind kind, int delta)
+        {
+            switch (kind)
+            {
+                case CarryKind.Boar:
+                case CarryKind.GoldenBoar: _boarCount = Mathf.Max(0, _boarCount + delta); break;
+                case CarryKind.Meat:       _meatCount = Mathf.Max(0, _meatCount + delta); break;
+                case CarryKind.Wood:       _woodCount = Mathf.Max(0, _woodCount + delta); break;
+                default:                   _stoneCount = Mathf.Max(0, _stoneCount + delta); break;
+            }
+        }
 
         private void Awake()
         {
@@ -133,7 +174,7 @@ namespace Incremental.Player
 
                 bool g = c.IsGolden;
                 Vector3 pos = c.transform.position;
-                _items.Add(new CarriedEntry { Kind = g ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
+                AddCarriedEntry(new CarriedEntry { Kind = g ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
                 if (useBackpack && warpFx < 5) { SpawnWarpVisualForBoar(pos, g); warpFx++; }
                 c.MarkPickedUp();
                 collected++;
@@ -187,7 +228,7 @@ namespace Incremental.Player
         public bool TryPickupBoar(bool isGolden)
         {
             if (!CanCarryMore) return false;
-            _items.Add(new CarriedEntry { Kind = isGolden ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
+            AddCarriedEntry(new CarriedEntry { Kind = isGolden ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
             OnPickedUpFeedback(isGolden ? "Picked Up Golden Boar!" : "Picked Up Boar!", isGolden ? Palette.GoldenBoar : Palette.WoodBrown, isGolden);
             return true;
         }
@@ -202,7 +243,7 @@ namespace Incremental.Player
                 _ => CarryKind.Stone
             };
             double clampedVal = System.Math.Max(1.0, value);
-            _items.Add(new CarriedEntry { Kind = ck, Value = clampedVal });
+            AddCarriedEntry(new CarriedEntry { Kind = ck, Value = clampedVal });
 
             string label = type switch
             {
@@ -232,7 +273,7 @@ namespace Incremental.Player
             bool useBackpack = GameState.Instance != null && GameState.Instance.HasEquippedBackpack;
             Vector3 origin = primary.transform.position;
             bool primaryGolden = primary.IsGolden;
-            _items.Add(new CarriedEntry { Kind = primaryGolden ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
+            AddCarriedEntry(new CarriedEntry { Kind = primaryGolden ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
             if (useBackpack) SpawnWarpVisualForBoar(origin, primaryGolden);
             primary.MarkPickedUp();
 
@@ -290,7 +331,7 @@ namespace Incremental.Player
 
                 bool g = other.IsGolden;
                 Vector3 pos = other.transform.position;
-                _items.Add(new CarriedEntry { Kind = g ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
+                AddCarriedEntry(new CarriedEntry { Kind = g ? CarryKind.GoldenBoar : CarryKind.Boar, Value = 1.0 });
                 if (useBackpack && warpFx < 6) { SpawnWarpVisualForBoar(pos, g); warpFx++; }
                 other.MarkPickedUp();
                 scooped++;
@@ -324,8 +365,7 @@ namespace Incremental.Player
                 int idx = FindLastIndex(CarryKind.Boar, CarryKind.GoldenBoar);
                 if (idx < 0) break;
 
-                var entry = _items[idx];
-                _items.RemoveAt(idx);
+                var entry = RemoveCarriedAt(idx);
                 SpawnThrownBoar(entry.Kind == CarryKind.GoldenBoar, aimTarget, b);
                 tossed++;
             }
@@ -349,7 +389,7 @@ namespace Incremental.Player
                 var k = _items[i].Kind;
                 if (k != CarryKind.Boar && k != CarryKind.GoldenBoar) continue;
                 bool isGolden = k == CarryKind.GoldenBoar;
-                _items.RemoveAt(i);
+                RemoveCarriedAt(i);
                 totalBoars++;
 
                 if (visualTosses < 4)
@@ -389,9 +429,9 @@ namespace Incremental.Player
             for (int i = _items.Count - 1; i >= 0; i--)
             {
                 var entry = _items[i];
-                if (entry.Kind == CarryKind.Meat) { totalMeat += entry.Value; _items.RemoveAt(i); count++; }
-                else if (entry.Kind == CarryKind.Wood) { totalWood += entry.Value; _items.RemoveAt(i); count++; }
-                else if (entry.Kind == CarryKind.Stone) { totalStone += entry.Value; _items.RemoveAt(i); count++; }
+                if (entry.Kind == CarryKind.Meat) { totalMeat += entry.Value; RemoveCarriedAt(i); count++; }
+                else if (entry.Kind == CarryKind.Wood) { totalWood += entry.Value; RemoveCarriedAt(i); count++; }
+                else if (entry.Kind == CarryKind.Stone) { totalStone += entry.Value; RemoveCarriedAt(i); count++; }
             }
 
             if (count == 0) return false;
@@ -408,8 +448,7 @@ namespace Incremental.Player
                 int idx = FindLastStorableIndex();
                 if (idx < 0) break;
 
-                var entry = _items[idx];
-                _items.RemoveAt(idx);
+                var entry = RemoveCarriedAt(idx);
                 ResourceType rt = entry.Kind switch
                 {
                     CarryKind.Meat => ResourceType.Meat,
@@ -434,18 +473,18 @@ namespace Incremental.Player
             if (_items.Count == 0) return false;
             int burst = StatCalculator.GetTossBurstCount(GameState.Instance);
 
-            var chest = FindAnyObjectByType<CampStorageChest>();
-            if (CarriedStorableCount > 0 && chest != null &&
-                Vector3.Distance(transform.position, chest.DepositCenter) <= 8.0f)
+            if (_cachedChest == null) _cachedChest = FindAnyObjectByType<CampStorageChest>();
+            if (CarriedStorableCount > 0 && _cachedChest != null &&
+                Vector3.Distance(transform.position, _cachedChest.DepositCenter) <= 8.0f)
             {
-                return TryTossStorable(chest.DepositCenter, burst);
+                return TryTossStorable(_cachedChest.DepositCenter, burst);
             }
 
-            var proc = FindAnyObjectByType<CampMeatProcessor>();
-            if (CarriedBoarCount > 0 && proc != null &&
-                Vector3.Distance(transform.position, proc.HopperCenter) <= 8.0f)
+            if (_cachedProcessor == null) _cachedProcessor = FindAnyObjectByType<CampMeatProcessor>();
+            if (CarriedBoarCount > 0 && _cachedProcessor != null &&
+                Vector3.Distance(transform.position, _cachedProcessor.HopperCenter) <= 8.0f)
             {
-                return TryTossBoar(proc.HopperCenter, burst);
+                return TryTossBoar(_cachedProcessor.HopperCenter, burst);
             }
 
             // Otherwise toss whatever is on top of our arms!
@@ -458,7 +497,7 @@ namespace Incremental.Player
 
         public void ClearAll()
         {
-            _items.Clear();
+            ClearCarriedEntries();
             RebuildHandVisuals();
             BroadcastCarry();
         }
@@ -469,7 +508,7 @@ namespace Incremental.Player
         public List<CarriedEntry> ExtractAllCarriedEntries()
         {
             var dropped = new List<CarriedEntry>(_items);
-            _items.Clear();
+            ClearCarriedEntries();
             RebuildHandVisuals();
             BroadcastCarry();
             return dropped;
@@ -483,14 +522,15 @@ namespace Incremental.Player
         {
             if (entries == null || entries.Count == 0) return;
             var state = GameState.Instance;
-            var proc = FindAnyObjectByType<CampMeatProcessor>();
+            if (_cachedProcessor == null) _cachedProcessor = FindAnyObjectByType<CampMeatProcessor>();
+            var proc = _cachedProcessor;
 
             for (int i = 0; i < entries.Count; i++)
             {
                 var e = entries[i];
                 if (CanCarryMore)
                 {
-                    _items.Add(e);
+                    AddCarriedEntry(e);
                 }
                 else
                 {
@@ -518,7 +558,7 @@ namespace Incremental.Player
                 ResourceType.Wood => CarryKind.Wood,
                 _ => CarryKind.Stone
             };
-            _items.Add(new CarriedEntry { Kind = ck, Value = System.Math.Max(1.0, value) });
+            AddCarriedEntry(new CarriedEntry { Kind = ck, Value = System.Math.Max(1.0, value) });
         }
 
         private void SpawnThrownBoar(bool isGolden, Vector3? aimTarget, int burstIdx)

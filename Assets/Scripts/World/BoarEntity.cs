@@ -32,12 +32,33 @@ namespace Incremental.World
         [SerializeField] private float campKeepoutRadius = 15.2f;
         [SerializeField] private GameObject carcassPrefab;
 
-        private const float AnimCullDistSq = 28f * 28f;
-        private const float AiCullDistSq = 36f * 36f;
-        private const float DeaggroDistSq = 22f * 22f;
+        private const float AnimCullDistSq   = 28f * 28f;
+        private const float ShadowCullDistSq = 34f * 34f;
+        private const float AiCullDistSq     = 36f * 36f;
+        private const float DeaggroDistSq    = 22f * 22f;
         private const int MaxActiveSplitAnimators = 40;
+        private const int DormantChecksPerFrame = 256;
 
         private static int _activeSplitAnimatorCount;
+
+        // Centralized partitioned boar registries: eliminates 5,000-9,700 per-frame MonoBehaviour.Update() calls!
+        private static readonly System.Collections.Generic.List<BoarEntity> ActiveBoars =
+            new System.Collections.Generic.List<BoarEntity>(512);
+        private static readonly System.Collections.Generic.List<BoarEntity> DormantBoars =
+            new System.Collections.Generic.List<BoarEntity>(5120);
+        private static int _dormantScanCursor;
+
+        // Pre-hashed Animator state IDs (zero per-transition StringToHash calls)
+        private static readonly int HashIdle             = Animator.StringToHash("Idle");
+        private static readonly int HashWalking          = Animator.StringToHash("Walking");
+        private static readonly int HashRun              = Animator.StringToHash("Run");
+        private static readonly int HashGetHit           = Animator.StringToHash("Get_Hit");
+        private static readonly int HashDying            = Animator.StringToHash("Dying");
+        private static readonly int HashAttackChargeGore = Animator.StringToHash("Attack_Charge_Gore");
+
+        private int _regIndex = -1;
+        private byte _regBucket; // 0 = unregistered, 1 = ActiveBoars, 2 = DormantBoars
+        private bool _shadowsEnabled = true;
 
         private Animator _animator;
         private Vector3 _wanderTarget;
@@ -79,6 +100,114 @@ namespace Incremental.World
         public void SetCarcassPrefab(GameObject prefab) => carcassPrefab = prefab;
 
         public static void ResetSplitAnimatorBudget() => _activeSplitAnimatorCount = 0;
+
+        /// <summary>
+        /// Single centralized per-frame tick for ALL live boars (called once by WorldSpawner.Update).
+        /// Active nearby/aggroed boars tick every frame; distant dormant boars are distance-checked
+        /// in a sliced round-robin budget of 256/frame (~0.04ms) instead of 5,000+ Unity Update() calls!
+        /// </summary>
+        public static void TickAllBoars(float dt)
+        {
+            Transform player = WorldSpawner.PlayerTransform;
+            Vector3 pPos = player != null ? player.position : Vector3.zero;
+            bool hasPlayer = player != null;
+
+            // 1. Tick all active (near/aggroed/staggered/split) boars
+            for (int i = ActiveBoars.Count - 1; i >= 0; i--)
+            {
+                var b = ActiveBoars[i];
+                if (b == null || !b.gameObject.activeInHierarchy)
+                {
+                    UnregisterStatic(b, ActiveBoars, i);
+                    continue;
+                }
+                b.TickActive(dt, pPos, hasPlayer);
+            }
+
+            // 2. Sliced distance promotion check across dormant distant boars
+            int dormantCount = DormantBoars.Count;
+            if (!hasPlayer || dormantCount == 0) return;
+
+            int checks = dormantCount < DormantChecksPerFrame ? dormantCount : DormantChecksPerFrame;
+            if (_dormantScanCursor >= dormantCount) _dormantScanCursor = 0;
+
+            for (int c = 0; c < checks && DormantBoars.Count > 0; c++)
+            {
+                if (_dormantScanCursor >= DormantBoars.Count) _dormantScanCursor = 0;
+                int idx = _dormantScanCursor;
+                var b = DormantBoars[idx];
+                if (b == null || !b.gameObject.activeInHierarchy)
+                {
+                    UnregisterStatic(b, DormantBoars, idx);
+                    continue;
+                }
+
+                if (!b.IsAlive)
+                {
+                    _dormantScanCursor++;
+                    continue;
+                }
+
+                Vector3 diff = b.transform.position - pPos;
+                float distSq = diff.x * diff.x + diff.z * diff.z;
+                if (distSq <= AiCullDistSq)
+                {
+                    // Promote to ActiveBoars and refresh animator/shadows immediately
+                    b.MoveToBucket(1);
+                    b.ApplyDistanceCullingFromDistSq(distSq, forceImmediate: false);
+                    // Don't advance cursor since swap-remove moved a new element into idx
+                }
+                else
+                {
+                    _dormantScanCursor++;
+                }
+            }
+        }
+
+        private void MoveToBucket(byte targetBucket)
+        {
+            if (_regBucket == targetBucket) return;
+            UnregisterFromBuckets();
+            if (targetBucket == 1)
+            {
+                _regIndex = ActiveBoars.Count;
+                ActiveBoars.Add(this);
+                _regBucket = 1;
+            }
+            else if (targetBucket == 2)
+            {
+                _regIndex = DormantBoars.Count;
+                DormantBoars.Add(this);
+                _regBucket = 2;
+            }
+        }
+
+        private void UnregisterFromBuckets()
+        {
+            if (_regBucket == 1 && _regIndex >= 0 && _regIndex < ActiveBoars.Count)
+                UnregisterStatic(this, ActiveBoars, _regIndex);
+            else if (_regBucket == 2 && _regIndex >= 0 && _regIndex < DormantBoars.Count)
+                UnregisterStatic(this, DormantBoars, _regIndex);
+            _regBucket = 0;
+            _regIndex = -1;
+        }
+
+        private static void UnregisterStatic(BoarEntity item, System.Collections.Generic.List<BoarEntity> list, int idx)
+        {
+            int last = list.Count - 1;
+            if (item != null)
+            {
+                item._regBucket = 0;
+                item._regIndex = -1;
+            }
+            if (idx < last)
+            {
+                var swapped = list[last];
+                list[idx] = swapped;
+                if (swapped != null) swapped._regIndex = idx;
+            }
+            list.RemoveAt(last);
+        }
 
         public static Material GetOrCreateTierMaterial(Material sourceMat, BoarEvolutionTier tier, bool isGolden)
         {
@@ -165,12 +294,7 @@ namespace Incremental.World
             _retaliationPhase = RetaliationPhase.None;
 
             // Disable shadow casting on splitlings for massive GPU savings when hundreds spawn!
-            var rends = Renderers;
-            if (rends != null)
-            {
-                for (int i = 0; i < rends.Length; i++)
-                    if (rends[i] != null) rends[i].shadowCastingMode = ShadowCastingMode.Off;
-            }
+            SetShadowCasting(false);
 
             // Cap live Split Horde animators so even large cascades stay silky smooth!
             if (_animator == null) _animator = GetComponentInChildren<Animator>(true);
@@ -181,7 +305,7 @@ namespace Incremental.World
                     _hasSplitAnimatorSlot = true;
                     _activeSplitAnimatorCount++;
                     _animator.enabled = true;
-                    _animator.CrossFade("Run", 0.05f);
+                    _animator.CrossFade(HashRun, 0.05f);
                 }
                 else
                 {
@@ -189,6 +313,18 @@ namespace Incremental.World
                     _animator.enabled = false;
                 }
             }
+            MoveToBucket(1);
+        }
+
+        private void SetShadowCasting(bool enabled)
+        {
+            if (_shadowsEnabled == enabled) return;
+            _shadowsEnabled = enabled;
+            var rends = Renderers;
+            if (rends == null) return;
+            ShadowCastingMode mode = enabled ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            for (int i = 0; i < rends.Length; i++)
+                if (rends[i] != null) rends[i].shadowCastingMode = mode;
         }
 
         private void ApplyTierShading()
@@ -237,13 +373,21 @@ namespace Incremental.World
             PickNextWanderPoint();
         }
 
+        private void OnEnable()
+        {
+            if (IsAlive && _regBucket == 0)
+                MoveToBucket(_isNearPlayer || _isAggroed || IsSplitHordeBoar ? (byte)1 : (byte)2);
+        }
+
         private void OnDisable()
         {
+            UnregisterFromBuckets();
             ReleaseSplitAnimatorSlot();
         }
 
         private void OnDestroy()
         {
+            UnregisterFromBuckets();
             ReleaseSplitAnimatorSlot();
         }
 
@@ -267,14 +411,6 @@ namespace Incremental.World
             _phaseTimer = 0f;
             _dealtHitThisLunge = false;
 
-            // Restore normal shadow casting for regular chunk-streamed boars
-            var rends = Renderers;
-            if (rends != null)
-            {
-                for (int i = 0; i < rends.Length; i++)
-                    if (rends[i] != null) rends[i].shadowCastingMode = ShadowCastingMode.On;
-            }
-
             _basePrefabScale = transform.localScale;
             _basePrefabScaleCaptured = true;
             base.ResetForPoolSpawn(worldPos, rot, isGolden, isAliveNow, recordId);
@@ -286,16 +422,19 @@ namespace Incremental.World
 
             if (_animator == null) _animator = GetComponentInChildren<Animator>(true);
             UpdateDistanceCulling(forceImmediate: true);
+            MoveToBucket(_isNearPlayer ? (byte)1 : (byte)2);
             if (_animator != null && _animator.enabled && isAliveNow)
-                _animator.CrossFade("Idle", 0.05f);
+                _animator.CrossFade(HashIdle, 0.05f);
             PickNextWanderPoint();
         }
 
-        private void Update()
+        private void TickActive(float dt, Vector3 playerPos, bool hasPlayer)
         {
-            if (!IsAlive) return;
-
-            float dt = Time.deltaTime;
+            if (!IsAlive)
+            {
+                MoveToBucket(2);
+                return;
+            }
 
             // Initial fountain hop-out when freshly burst from a Split Horde parent!
             if (_spawnHopTimer > 0f)
@@ -322,13 +461,20 @@ namespace Incremental.World
                 return;
             }
 
-            if (!IsSplitHordeBoar)
+            if (!IsSplitHordeBoar && hasPlayer)
             {
                 _cullCheckTimer -= dt;
                 if (_cullCheckTimer <= 0f)
                 {
                     _cullCheckTimer = 0.30f;
-                    UpdateDistanceCulling(forceImmediate: false);
+                    Vector3 diff = transform.position - playerPos;
+                    float distSq = diff.x * diff.x + diff.z * diff.z;
+                    ApplyDistanceCullingFromDistSq(distSq, forceImmediate: false);
+                    if (!_isNearPlayer && !_isAggroed && _staggerTimer <= 0f)
+                    {
+                        MoveToBucket(2);
+                        return;
+                    }
                 }
             }
 
@@ -440,15 +586,15 @@ namespace Incremental.World
                         _chargeDir = dirToPlayer;
                         _dealtHitThisLunge = false;
                         if (_animator != null && _animator.enabled)
-                            _animator.CrossFade("Attack_Charge_Gore", 0.06f);
+                            _animator.CrossFade(HashAttackChargeGore, 0.06f);
                         GameEvents.RaiseBoarAggroAttack(transform.position, false);
                     }
                     else
                     {
                         float chaseSpeed = 4.6f + _currentTier.TierIndex * 0.35f;
                         MoveBoarPlanar(transform.position + dirToPlayer * (chaseSpeed * dt));
-                        if (_animator != null && _animator.enabled && !_animator.GetCurrentAnimatorStateInfo(0).IsName("Run"))
-                            _animator.CrossFade("Run", 0.10f);
+                        if (_animator != null && _animator.enabled && _animator.GetCurrentAnimatorStateInfo(0).shortNameHash != HashRun)
+                            _animator.CrossFade(HashRun, 0.10f);
                     }
                     break;
                 }
@@ -487,7 +633,7 @@ namespace Incremental.World
                         _retaliationPhase = RetaliationPhase.HopBack;
                         _phaseTimer = 0.36f;
                         if (_animator != null && _animator.enabled)
-                            _animator.CrossFade("Walking", 0.08f);
+                            _animator.CrossFade(HashWalking, 0.08f);
                     }
                     break;
                 }
@@ -507,7 +653,7 @@ namespace Incremental.World
                         _retaliationPhase = RetaliationPhase.Cooldown;
                         _phaseTimer = Random.Range(0.95f, 1.40f);
                         if (_animator != null && _animator.enabled)
-                            _animator.CrossFade("Idle", 0.12f);
+                            _animator.CrossFade(HashIdle, 0.12f);
                     }
                     break;
                 }
@@ -558,6 +704,7 @@ namespace Incremental.World
             _isNearPlayer = true;
             _staggerTimer = 0.22f;
             _knockVelocity = hitDirection.normalized * (isCrit ? 4.0f : 2.2f);
+            MoveToBucket(1);
 
             // If this boar SURVIVES the hit, it immediately retaliates! (1-shot boars die cleanly and never hit back!)
             if (CurrentHp > 0.0 && !_isAggroed)
@@ -569,7 +716,7 @@ namespace Incremental.World
             if (_animator != null && (!IsSplitHordeBoar || _hasSplitAnimatorSlot))
             {
                 if (!_animator.enabled) _animator.enabled = true;
-                _animator.CrossFade(CurrentHp <= 0.0 ? "Dying" : "Get_Hit", 0.04f);
+                _animator.CrossFade(CurrentHp <= 0.0 ? HashDying : HashGetHit, 0.04f);
             }
         }
 
@@ -621,15 +768,23 @@ namespace Incremental.World
 
             Vector3 diff = transform.position - player.position;
             float distSq = diff.x * diff.x + diff.z * diff.z;
+            ApplyDistanceCullingFromDistSq(distSq, forceImmediate);
+        }
 
+        private void ApplyDistanceCullingFromDistSq(float distSq, bool forceImmediate)
+        {
             _isNearPlayer = _isAggroed || distSq <= AiCullDistSq;
             bool shouldAnimate = _isAggroed || distSq <= AnimCullDistSq;
+
+            // Distance-cull shadow casting on distant boars (>34m) for huge GPU shadow-pass savings!
+            if (!IsSplitHordeBoar)
+                SetShadowCasting(_isAggroed || distSq <= ShadowCullDistSq);
 
             if (_animator != null && (_animator.enabled != shouldAnimate || forceImmediate))
             {
                 _animator.enabled = shouldAnimate;
                 if (shouldAnimate && IsAlive)
-                    _animator.CrossFade(_isWalkingAnim ? "Walking" : "Idle", 0.08f);
+                    _animator.CrossFade(_isWalkingAnim ? HashWalking : HashIdle, 0.08f);
             }
         }
 
@@ -638,7 +793,7 @@ namespace Incremental.World
             if (_isWalkingAnim == walking) return;
             _isWalkingAnim = walking;
             if (_animator != null && _animator.enabled)
-                _animator.CrossFade(walking ? "Walking" : "Idle", 0.18f);
+                _animator.CrossFade(walking ? HashWalking : HashIdle, 0.18f);
         }
 
         private void PickNextWanderPoint()

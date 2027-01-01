@@ -19,6 +19,7 @@ namespace Incremental.World
         private float _age;
         private bool _consumed;
         private bool _wasThrown;
+        private bool _countedAsThrown;
         private bool _settled;
         private bool _culled;
         private Rigidbody _rb;
@@ -68,7 +69,7 @@ namespace Incremental.World
             _value = System.Math.Max(1.0, value);
             _age = 0f;
             _consumed = false;
-            _wasThrown = thrown;
+            SetThrownFlag(thrown);
             _settled = false;
             SetVisualCulled(false);
             transform.position = worldPos;
@@ -83,6 +84,21 @@ namespace Incremental.World
                     Random.Range(-5f, 5f),
                     Random.Range(-5f, 5f),
                     Random.Range(-5f, 5f));
+            }
+        }
+
+        private void SetThrownFlag(bool thrown)
+        {
+            _wasThrown = thrown;
+            if (thrown && !_countedAsThrown)
+            {
+                _countedAsThrown = true;
+                WorldDropManager.AdjustThrownResourceCount(1);
+            }
+            else if (!thrown && _countedAsThrown)
+            {
+                _countedAsThrown = false;
+                WorldDropManager.AdjustThrownResourceCount(-1);
             }
         }
 
@@ -127,16 +143,17 @@ namespace Incremental.World
         {
             if (_consumed) return;
             _consumed = true;
+            SetThrownFlag(false);
             if (WorldDropManager.Instance != null)
                 WorldDropManager.Instance.ReturnResource(this);
             else
                 Destroy(gameObject);
         }
 
-        private void Update()
+        internal void TickDrop(float dt)
         {
             if (_consumed) return;
-            _age += Time.deltaTime;
+            _age += dt;
             if (_age >= despawnSeconds)
             {
                 RecycleSilently();
@@ -145,10 +162,11 @@ namespace Incremental.World
 
             if (_settled) return;
 
-            float floorY = WorldSpawner.SampleGroundHeight(transform.position.x, transform.position.z) + 0.20f;
-            if (transform.position.y < floorY)
+            Vector3 pos = transform.position;
+            float floorY = WorldSpawner.SampleGroundHeight(pos.x, pos.z) + 0.20f;
+            if (pos.y < floorY)
             {
-                transform.position = new Vector3(transform.position.x, floorY, transform.position.z);
+                transform.position = new Vector3(pos.x, floorY, pos.z);
                 if (_rb != null && _rb.linearVelocity.y < 0f)
                 {
                     var v = _rb.linearVelocity;
@@ -169,7 +187,7 @@ namespace Incremental.World
             }
             else if (_age >= 2.2f && _wasThrown)
             {
-                _wasThrown = false;
+                SetThrownFlag(false);
             }
         }
 

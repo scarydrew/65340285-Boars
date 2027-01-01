@@ -67,6 +67,7 @@ Shader "Incremental/StylizedGrassInstanced"
                 half2  uv         : TEXCOORD0;
                 float3 positionWS : TEXCOORD1;
                 half   fogFactor  : TEXCOORD2;
+                half3  skyAmbient : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -88,6 +89,17 @@ Shader "Incremental/StylizedGrassInstanced"
                     : 1.0;
                 float visScale = saturate(fadeOut * fadeIn);
 
+                // Hardware clip-cull completely faded instances before rasterization (zero degenerate pixel cost!)
+                if (visScale < 0.002)
+                {
+                    OUT.positionCS = float4(0.0, 0.0, 0.0, 0.0);
+                    OUT.positionWS = pivotWS;
+                    OUT.uv = (half2)IN.uv;
+                    OUT.fogFactor = 0.0h;
+                    OUT.skyAmbient = 0.0h;
+                    return OUT;
+                }
+
                 float3 scaledOS = IN.positionOS.xyz;
                 scaledOS.y *= visScale;
                 scaledOS.xz *= lerp(0.45, 1.0, visScale);
@@ -95,9 +107,9 @@ Shader "Incremental/StylizedGrassInstanced"
                 float3 posWS = TransformObjectToWorld(scaledOS);
                 half h = saturate((half)IN.uv.y);
 
-                // Smooth rolling wind gusts across the meadow (two layered sine waves, zero texture reads!)
-                float wave1 = sin(_Time.y * _WindSpeed + posWS.x * 0.24 + posWS.z * 0.19);
-                float wave2 = sin(_Time.y * (_WindSpeed * 1.63) + posWS.x * 0.61 - posWS.z * 0.47) * 0.35;
+                // Smooth rolling wind gusts across the meadow (computed at tuft pivot for cohesive blades & lower ALU!)
+                float wave1 = sin(_Time.y * _WindSpeed + pivotWS.x * 0.24 + pivotWS.z * 0.19);
+                float wave2 = sin(_Time.y * (_WindSpeed * 1.63) + pivotWS.x * 0.61 - pivotWS.z * 0.47) * 0.35;
                 float sway = (wave1 + wave2) * _WindStrength * (h * h) * visScale;
                 posWS.x += sway;
                 posWS.z += sway * 0.55;
@@ -106,6 +118,8 @@ Shader "Incremental/StylizedGrassInstanced"
                 OUT.positionCS = TransformWorldToHClip(posWS);
                 OUT.uv = (half2)IN.uv;
                 OUT.fogFactor = ComputeFogFactor(OUT.positionCS.z);
+                // Upward terrain-transferred SH ambient is constant per vertex — saves ~15 ALU ops per fragment!
+                OUT.skyAmbient = SampleSH(half3(0.0h, 1.0h, 0.0h));
                 return OUT;
             }
 
@@ -124,15 +138,13 @@ Shader "Incremental/StylizedGrassInstanced"
                 albedo = lerp(albedo, albedo * half3(1.10h, 1.04h, 0.88h), patchNoise * 0.25h + 0.25h);
 
                 // Terrain Normal Transfer (upward normal blends grass lighting seamlessly with the terrain floor!)
-                half3 upNormal = half3(0.0h, 1.0h, 0.0h);
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(IN.positionWS));
-                half ndotl = saturate(dot(upNormal, (half3)mainLight.direction));
+                half ndotl = saturate((half)mainLight.direction.y);
                 half shadow = lerp(0.42h, 1.0h, mainLight.shadowAttenuation);
-                half3 skyAmbient = SampleSH(upNormal);
 
                 half rootAO = lerp(0.62h, 1.0h, h);
                 half3 directLight = (half3)mainLight.color * (ndotl * shadow);
-                half3 lit = albedo * (directLight + skyAmbient) * rootAO;
+                half3 lit = albedo * (directLight + IN.skyAmbient) * rootAO;
 
                 lit = MixFog(lit, IN.fogFactor);
                 return half4(lit, 1.0h);

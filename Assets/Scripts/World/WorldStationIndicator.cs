@@ -24,6 +24,7 @@ namespace Incremental.World
         public float fadeStartDist = 26f;
         public float fadeEndDist = 38f;
 
+        private Canvas _canvas;
         private CanvasGroup _canvasGroup;
         private Text _titleText;
         private Text _subText;
@@ -33,6 +34,7 @@ namespace Incremental.World
         private bool _lastBuiltState;
         private bool _initialized;
         private bool _menuHidden;
+        private float _lastAlpha = -1f;
 
         private void Awake()
         {
@@ -43,16 +45,22 @@ namespace Incremental.World
         private void OnEnable()
         {
             GameEvents.OnMenuStateChanged += HandleMenuChanged;
+            GameEvents.OnCampUpgraded += HandleCampUpgraded;
         }
 
         private void OnDisable()
         {
             GameEvents.OnMenuStateChanged -= HandleMenuChanged;
+            GameEvents.OnCampUpgraded -= HandleCampUpgraded;
         }
+
+        private void HandleCampUpgraded(string _) => RefreshLabels(force: false);
 
         private void HandleMenuChanged(ActiveMenu menu)
         {
             _menuHidden = menu != ActiveMenu.None;
+            if (_menuHidden && _canvas != null && _canvas.enabled)
+                _canvas.enabled = false;
         }
 
         private void BuildVisualIfNeeded()
@@ -65,9 +73,9 @@ namespace Incremental.World
             canvasGo.transform.localPosition = Vector3.zero;
             canvasGo.transform.localScale = Vector3.one * 0.0085f;
 
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.sortingOrder = 10;
+            _canvas = canvasGo.AddComponent<Canvas>();
+            _canvas.renderMode = RenderMode.WorldSpace;
+            _canvas.sortingOrder = 10;
 
             var rt = canvasGo.GetComponent<RectTransform>();
             rt.sizeDelta = new Vector2(280f, 66f);
@@ -163,27 +171,38 @@ namespace Incremental.World
 
         private void LateUpdate()
         {
-            if (_canvasGroup == null) return;
-            RefreshLabels(force: false);
-
-            if (_menuHidden)
-            {
-                _canvasGroup.alpha = 0f;
-                return;
-            }
+            if (_canvasGroup == null || _menuHidden) return;
 
             if (_cam == null) _cam = Camera.main;
             if (_cam == null) return;
 
-            float dist = Vector3.Distance(_cam.transform.position, transform.position);
-            float alpha = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((dist - fadeStartDist) / Mathf.Max(1f, fadeEndDist - fadeStartDist)));
-            _canvasGroup.alpha = alpha;
-            if (alpha <= 0.01f) return;
+            Vector3 diff = _cam.transform.position - transform.position;
+            float distSq = diff.sqrMagnitude;
+            if (distSq >= fadeEndDist * fadeEndDist)
+            {
+                if (_canvas != null && _canvas.enabled) _canvas.enabled = false;
+                return;
+            }
+
+            float alpha = distSq <= fadeStartDist * fadeStartDist
+                ? 1f
+                : 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Mathf.Sqrt(distSq) - fadeStartDist) / Mathf.Max(1f, fadeEndDist - fadeStartDist)));
+
+            bool visible = alpha > 0.01f;
+            if (_canvas != null && _canvas.enabled != visible)
+                _canvas.enabled = visible;
+            if (!visible) return;
+
+            if (Mathf.Abs(_lastAlpha - alpha) > 0.004f)
+            {
+                _lastAlpha = alpha;
+                _canvasGroup.alpha = alpha;
+            }
 
             // Gentle hover bob + billboard facing the camera
             float bob = Mathf.Sin(Time.time * bobSpeed + _baseLocalPos.x * 0.7f) * bobAmplitude;
             transform.localPosition = _baseLocalPos + Vector3.up * bob;
-            transform.rotation = Quaternion.LookRotation(transform.position - _cam.transform.position, Vector3.up);
+            transform.rotation = Quaternion.LookRotation(-diff, Vector3.up);
         }
 
         public static WorldStationIndicator Attach(

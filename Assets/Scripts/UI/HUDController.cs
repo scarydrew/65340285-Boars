@@ -164,10 +164,41 @@ namespace Incremental.UI
             public float Age;
             public float Duration;
             public float RiseSpeed;
+            public bool IsLarge;
         }
 
-        private readonly List<FloatingEntry> _activePopups = new List<FloatingEntry>(24);
+        private const int MaxActivePopups = 40;
+        private readonly List<FloatingEntry> _activePopups = new List<FloatingEntry>(MaxActivePopups);
+        private readonly Stack<FloatingEntry> _popupPool = new Stack<FloatingEntry>(MaxActivePopups);
+        private readonly List<string> _carryParts = new List<string>(4);
         private Camera _cam;
+
+        // Dirty-check caches to eliminate per-frame UI Toolkit layout/string churn!
+        private float _lastAppliedXpPct = -1f;
+        private float _lastAppliedHealthPct = -1f;
+        private float _lastAppliedStaminaPct = -1f;
+        private float _lastAppliedVignetteAlpha = -1f;
+        private readonly float[] _lastCompassMarkPx = new float[8];
+        private readonly bool[] _lastCompassMarkVis = new bool[8];
+        private float _lastCampPinPx = float.NaN;
+        private int _lastCampMetaDistInt = int.MinValue;
+        private string _lastCampMetaBearing;
+        private bool _lastCampMetaBoss;
+        private int _lastBoarTrackDistInt = int.MinValue;
+        private string _lastBoarTrackCard;
+        private int _lastDeathDistInt = int.MinValue;
+        private int _lastDeathCount = -1;
+        private string _lastDeathCard;
+        private int _lastRecallCdSec = int.MinValue;
+        private bool _lastRecallUnlocked;
+        private int _lastTrackerCdSec = int.MinValue;
+        private bool _lastTrackerUnlocked;
+        private bool _lastTrackerGuiding;
+        private int _lastSiegeBannerDist = int.MinValue;
+        private double _lastBossBarHp = -1.0;
+        private string _lastBossBarName;
+        private string _lastBossBarSub;
+        private int _lastBossBarPhase = -1;
 
         private void Awake()
         {
@@ -362,9 +393,39 @@ namespace Incremental.UI
             _procFill = Root.Q<VisualElement>("proc-fill");
 
             _activePopups.Clear();
+            _popupPool.Clear();
+            ResetHudDirtyCaches();
             RefreshFromState();
             SyncMenuVisibility();
             SyncSettingsVisibility();
+        }
+
+        private void ResetHudDirtyCaches()
+        {
+            _lastAppliedXpPct = -1f;
+            _lastAppliedHealthPct = -1f;
+            _lastAppliedStaminaPct = -1f;
+            _lastAppliedVignetteAlpha = -1f;
+            for (int i = 0; i < _lastCompassMarkPx.Length; i++)
+            {
+                _lastCompassMarkPx[i] = float.NaN;
+                _lastCompassMarkVis[i] = false;
+            }
+            _lastCampPinPx = float.NaN;
+            _lastCampMetaDistInt = int.MinValue;
+            _lastCampMetaBearing = null;
+            _lastBoarTrackDistInt = int.MinValue;
+            _lastBoarTrackCard = null;
+            _lastDeathDistInt = int.MinValue;
+            _lastDeathCount = -1;
+            _lastDeathCard = null;
+            _lastRecallCdSec = int.MinValue;
+            _lastTrackerCdSec = int.MinValue;
+            _lastSiegeBannerDist = int.MinValue;
+            _lastBossBarHp = -1.0;
+            _lastBossBarName = null;
+            _lastBossBarSub = null;
+            _lastBossBarPhase = -1;
         }
 
         private int _lastScreenW;
@@ -429,13 +490,29 @@ namespace Incremental.UI
                     _fpsCounter.text = $"{Mathf.RoundToInt(_fpsSmooth)} FPS ({ms:0.0} ms)";
                 }
             }
-            _displayedXpRatio = Mathf.Lerp(_displayedXpRatio, _targetXpRatio, Mathf.Clamp01(dt * 9f));
-            if (_xpFill != null)
-                _xpFill.style.width = Length.Percent(_displayedXpRatio * 100f);
+            if (Mathf.Abs(_displayedXpRatio - _targetXpRatio) > 0.0004f)
+                _displayedXpRatio = Mathf.Lerp(_displayedXpRatio, _targetXpRatio, Mathf.Clamp01(dt * 9f));
+            else
+                _displayedXpRatio = _targetXpRatio;
 
-            _displayedHealthRatio = Mathf.Lerp(_displayedHealthRatio, _targetHealthRatio, Mathf.Clamp01(dt * 12f));
-            if (_healthFill != null)
-                _healthFill.style.width = Length.Percent(_displayedHealthRatio * 100f);
+            float xpPct = _displayedXpRatio * 100f;
+            if (_xpFill != null && Mathf.Abs(xpPct - _lastAppliedXpPct) > 0.04f)
+            {
+                _lastAppliedXpPct = xpPct;
+                _xpFill.style.width = Length.Percent(xpPct);
+            }
+
+            if (Mathf.Abs(_displayedHealthRatio - _targetHealthRatio) > 0.0004f)
+                _displayedHealthRatio = Mathf.Lerp(_displayedHealthRatio, _targetHealthRatio, Mathf.Clamp01(dt * 12f));
+            else
+                _displayedHealthRatio = _targetHealthRatio;
+
+            float hpPct = _displayedHealthRatio * 100f;
+            if (_healthFill != null && Mathf.Abs(hpPct - _lastAppliedHealthPct) > 0.04f)
+            {
+                _lastAppliedHealthPct = hpPct;
+                _healthFill.style.width = Length.Percent(hpPct);
+            }
 
             if (_damageVignette != null)
             {
@@ -444,12 +521,25 @@ namespace Incremental.UI
                 float lowHpPulse = (_targetHealthRatio < 0.28f && _currentMenu == ActiveMenu.None)
                     ? (0.16f + 0.14f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5.2f)))
                     : 0f;
-                _damageVignette.style.opacity = Mathf.Clamp01(Mathf.Max(_damageVignetteFlash, lowHpPulse));
+                float targetAlpha = Mathf.Clamp01(Mathf.Max(_damageVignetteFlash, lowHpPulse));
+                if (Mathf.Abs(targetAlpha - _lastAppliedVignetteAlpha) > 0.003f)
+                {
+                    _lastAppliedVignetteAlpha = targetAlpha;
+                    _damageVignette.style.opacity = targetAlpha;
+                }
             }
 
-            _displayedStaminaRatio = Mathf.Lerp(_displayedStaminaRatio, _targetStaminaRatio, Mathf.Clamp01(dt * 12f));
-            if (_staminaFill != null)
-                _staminaFill.style.width = Length.Percent(_displayedStaminaRatio * 100f);
+            if (Mathf.Abs(_displayedStaminaRatio - _targetStaminaRatio) > 0.0004f)
+                _displayedStaminaRatio = Mathf.Lerp(_displayedStaminaRatio, _targetStaminaRatio, Mathf.Clamp01(dt * 12f));
+            else
+                _displayedStaminaRatio = _targetStaminaRatio;
+
+            float stamPct = _displayedStaminaRatio * 100f;
+            if (_staminaFill != null && Mathf.Abs(stamPct - _lastAppliedStaminaPct) > 0.04f)
+            {
+                _lastAppliedStaminaPct = stamPct;
+                _staminaFill.style.width = Length.Percent(stamPct);
+            }
 
             UpdateCompass();
             UpdateRecallChip();
@@ -468,15 +558,29 @@ namespace Incremental.UI
                 var lbl = _compassMarks[i].lbl;
                 if (lbl == null) continue;
                 float delta = Mathf.DeltaAngle(camYaw, _compassMarks[i].deg);
-                if (Mathf.Abs(delta) > halfFov + 10f)
+                bool vis = Mathf.Abs(delta) <= halfFov + 10f;
+                if (!vis)
                 {
-                    lbl.style.display = DisplayStyle.None;
+                    if (_lastCompassMarkVis[i] || float.IsNaN(_lastCompassMarkPx[i]))
+                    {
+                        _lastCompassMarkVis[i] = false;
+                        _lastCompassMarkPx[i] = -9999f;
+                        lbl.style.display = DisplayStyle.None;
+                    }
                 }
                 else
                 {
-                    lbl.style.display = DisplayStyle.Flex;
+                    if (!_lastCompassMarkVis[i])
+                    {
+                        _lastCompassMarkVis[i] = true;
+                        lbl.style.display = DisplayStyle.Flex;
+                    }
                     float px = halfW + (delta / halfFov) * halfW;
-                    lbl.style.left = px;
+                    if (float.IsNaN(_lastCompassMarkPx[i]) || Mathf.Abs(px - _lastCompassMarkPx[i]) > 0.25f)
+                    {
+                        _lastCompassMarkPx[i] = px;
+                        lbl.style.left = px;
+                    }
                 }
             }
 
@@ -488,50 +592,65 @@ namespace Incremental.UI
             {
                 if (dist < 10f)
                 {
-                    _cmpCampPin.style.display = DisplayStyle.None;
+                    if (!float.IsNaN(_lastCampPinPx))
+                    {
+                        _lastCampPinPx = float.NaN;
+                        _cmpCampPin.style.display = DisplayStyle.None;
+                    }
                 }
                 else
                 {
-                    _cmpCampPin.style.display = DisplayStyle.Flex;
+                    if (float.IsNaN(_lastCampPinPx))
+                        _cmpCampPin.style.display = DisplayStyle.Flex;
                     float campDeg = Mathf.Atan2(toCamp.x, toCamp.y) * Mathf.Rad2Deg;
                     float delta = Mathf.DeltaAngle(camYaw, campDeg);
                     float clamped = Mathf.Clamp(delta, -halfFov + 8f, halfFov - 8f);
                     float px = halfW + (clamped / halfFov) * halfW;
-                    _cmpCampPin.style.left = px;
-                    _cmpCampPin.text = delta < -halfFov + 8f ? "◄★" : (delta > halfFov - 8f ? "★►" : "★");
+                    if (float.IsNaN(_lastCampPinPx) || Mathf.Abs(px - _lastCampPinPx) > 0.25f)
+                    {
+                        _lastCampPinPx = px;
+                        _cmpCampPin.style.left = px;
+                        string pinTxt = delta < -halfFov + 8f ? "◄★" : (delta > halfFov - 8f ? "★►" : "★");
+                        if (_cmpCampPin.text != pinTxt) _cmpCampPin.text = pinTxt;
+                    }
                 }
             }
 
             if (_cmpCampMeta != null)
             {
-                if (_bossActive)
+                int roundedDist = dist >= 1000f ? Mathf.RoundToInt(dist * 0.1f) * 10 : Mathf.RoundToInt(dist);
+                float campDeg = Mathf.Atan2(toCamp.x, toCamp.y) * Mathf.Rad2Deg;
+                string bearing = DegreesToCardinal(campDeg);
+                bool insideZone = _bossActive ? dist < 22f : dist < 16f;
+                int distKey = insideZone ? -1 : roundedDist;
+
+                if (distKey != _lastCampMetaDistInt || bearing != _lastCampMetaBearing || _bossActive != _lastCampMetaBoss)
                 {
-                    if (dist < 22f)
+                    _lastCampMetaDistInt = distKey;
+                    _lastCampMetaBearing = bearing;
+                    _lastCampMetaBoss = _bossActive;
+
+                    if (_bossActive)
                     {
-                        _cmpCampMeta.text = "⚠ CAMP UNDER ATTACK! SLAY THE BOSS!";
+                        if (insideZone)
+                            _cmpCampMeta.text = "⚠ CAMP UNDER ATTACK! SLAY THE BOSS!";
+                        else
+                        {
+                            string distStr = dist >= 1000f ? $"{dist / 1000f:0.00}km" : $"{roundedDist}m";
+                            _cmpCampMeta.text = $"⚠ CAMP UNDER ATTACK! {distStr} {bearing}";
+                        }
+                        _cmpCampMeta.style.color = new Color(1.0f, 0.42f, 0.30f, 1f);
                     }
                     else
                     {
-                        float campDeg = Mathf.Atan2(toCamp.x, toCamp.y) * Mathf.Rad2Deg;
-                        string bearing = DegreesToCardinal(campDeg);
-                        string distStr = dist >= 1000f ? $"{dist / 1000f:0.00}km" : $"{Mathf.RoundToInt(dist)}m";
-                        _cmpCampMeta.text = $"⚠ CAMP UNDER ATTACK! {distStr} {bearing}";
-                    }
-                    _cmpCampMeta.style.color = new Color(1.0f, 0.42f, 0.30f, 1f);
-                }
-                else
-                {
-                    _cmpCampMeta.style.color = StyleKeyword.Null;
-                    if (dist < 16f)
-                    {
-                        _cmpCampMeta.text = "STARTER CAMP";
-                    }
-                    else
-                    {
-                        float campDeg = Mathf.Atan2(toCamp.x, toCamp.y) * Mathf.Rad2Deg;
-                        string bearing = DegreesToCardinal(campDeg);
-                        string distStr = dist >= 1000f ? $"{dist / 1000f:0.00}km" : $"{Mathf.RoundToInt(dist)}m";
-                        _cmpCampMeta.text = $"★ CAMP {distStr} {bearing}";
+                        _cmpCampMeta.style.color = StyleKeyword.Null;
+                        if (insideZone)
+                            _cmpCampMeta.text = "STARTER CAMP";
+                        else
+                        {
+                            string distStr = dist >= 1000f ? $"{dist / 1000f:0.00}km" : $"{roundedDist}m";
+                            _cmpCampMeta.text = $"★ CAMP {distStr} {bearing}";
+                        }
                     }
                 }
             }
@@ -550,11 +669,18 @@ namespace Incremental.UI
                     float clamped = Mathf.Clamp(delta, -halfFov + 8f, halfFov - 8f);
                     float px = halfW + (clamped / halfFov) * halfW;
                     _cmpBoarPin.style.left = px;
-                    _cmpBoarPin.text = delta < -halfFov + 8f ? "◄♦" : (delta > halfFov - 8f ? "♦►" : "♦");
+                    string bPin = delta < -halfFov + 8f ? "◄♦" : (delta > halfFov - 8f ? "♦►" : "♦");
+                    if (_cmpBoarPin.text != bPin) _cmpBoarPin.text = bPin;
 
                     string bCard = DegreesToCardinal(bDeg);
-                    string dStr = _boarTrackDist >= 1000f ? $"{_boarTrackDist / 1000f:0.00}km" : $"{Mathf.RoundToInt(_boarTrackDist)}m";
-                    _cmpBoarMeta.text = $"♦ NEAREST BOAR: {dStr} {bCard}";
+                    int bDistInt = _boarTrackDist >= 1000f ? Mathf.RoundToInt(_boarTrackDist * 0.1f) * 10 : Mathf.RoundToInt(_boarTrackDist);
+                    if (bDistInt != _lastBoarTrackDistInt || bCard != _lastBoarTrackCard)
+                    {
+                        _lastBoarTrackDistInt = bDistInt;
+                        _lastBoarTrackCard = bCard;
+                        string dStr = _boarTrackDist >= 1000f ? $"{_boarTrackDist / 1000f:0.00}km" : $"{bDistInt}m";
+                        _cmpBoarMeta.text = $"♦ NEAREST BOAR: {dStr} {bCard}";
+                    }
                 }
             }
 
@@ -571,11 +697,19 @@ namespace Incremental.UI
                     float clamped = Mathf.Clamp(delta, -halfFov + 8f, halfFov - 8f);
                     float px = halfW + (clamped / halfFov) * halfW;
                     _cmpDeathPin.style.left = px;
-                    _cmpDeathPin.text = delta < -halfFov + 8f ? "◄☠" : (delta > halfFov - 8f ? "☠►" : "☠");
+                    string dPin = delta < -halfFov + 8f ? "◄☠" : (delta > halfFov - 8f ? "☠►" : "☠");
+                    if (_cmpDeathPin.text != dPin) _cmpDeathPin.text = dPin;
 
                     string dCard = DegreesToCardinal(dDeg);
-                    string dStr = dDist >= 1000f ? $"{dDist / 1000f:0.00}km" : $"{Mathf.RoundToInt(dDist)}m";
-                    _cmpDeathMeta.text = $"☠ DROPPED PACK ({_deathLootCount}): {dStr} {dCard}";
+                    int dDistInt = dDist >= 1000f ? Mathf.RoundToInt(dDist * 0.1f) * 10 : Mathf.RoundToInt(dDist);
+                    if (dDistInt != _lastDeathDistInt || _deathLootCount != _lastDeathCount || dCard != _lastDeathCard)
+                    {
+                        _lastDeathDistInt = dDistInt;
+                        _lastDeathCount = _deathLootCount;
+                        _lastDeathCard = dCard;
+                        string dStr = dDist >= 1000f ? $"{dDist / 1000f:0.00}km" : $"{dDistInt}m";
+                        _cmpDeathMeta.text = $"☠ DROPPED PACK ({_deathLootCount}): {dStr} {dCard}";
+                    }
                 }
             }
         }
@@ -593,27 +727,44 @@ namespace Incremental.UI
             if (_trackerChip != null)
             {
                 bool trackUnlocked = StatCalculator.HasBoarTrackerUnlocked(state);
-                _trackerChip.EnableInClassList("hidden", !trackUnlocked);
+                if (trackUnlocked != _lastTrackerUnlocked || _lastTrackerCdSec == int.MinValue)
+                {
+                    _lastTrackerUnlocked = trackUnlocked;
+                    _trackerChip.EnableInClassList("hidden", !trackUnlocked);
+                }
                 if (_trackerLabel != null && trackUnlocked)
                 {
                     float trackCd = BoarTrackerController.Instance != null ? BoarTrackerController.Instance.CooldownRemaining : 0f;
-                    bool trackOnCd = trackCd > 0.1f;
-                    _trackerChip.EnableInClassList("recall-cooldown", trackOnCd);
-                    _trackerLabel.text = _boarTrackActive
-                        ? "Guiding..."
-                        : (trackOnCd ? BoarTrackerController.FormatCooldown(trackCd) : "Track Boar");
+                    int trackSec = trackCd > 0.1f ? Mathf.CeilToInt(trackCd) : 0;
+                    if (trackSec != _lastTrackerCdSec || _boarTrackActive != _lastTrackerGuiding)
+                    {
+                        _lastTrackerCdSec = trackSec;
+                        _lastTrackerGuiding = _boarTrackActive;
+                        _trackerChip.EnableInClassList("recall-cooldown", trackSec > 0);
+                        _trackerLabel.text = _boarTrackActive
+                            ? "Guiding..."
+                            : (trackSec > 0 ? BoarTrackerController.FormatCooldown(trackSec) : "Track Boar");
+                    }
                 }
             }
 
             if (_recallChip == null || _recallLabel == null) return;
             bool unlocked = StatCalculator.HasCampRecallUnlocked(state);
-            _recallChip.EnableInClassList("hidden", !unlocked);
+            if (unlocked != _lastRecallUnlocked || _lastRecallCdSec == int.MinValue)
+            {
+                _lastRecallUnlocked = unlocked;
+                _recallChip.EnableInClassList("hidden", !unlocked);
+            }
             if (!unlocked) return;
 
             float cd = PlayerCombatGatherer.Instance != null ? PlayerCombatGatherer.Instance.RecallCooldownRemaining : 0f;
-            bool onCd = cd > 0.1f;
-            _recallChip.EnableInClassList("recall-cooldown", onCd);
-            _recallLabel.text = onCd ? $"{Mathf.CeilToInt(cd)}s" : "Recall";
+            int cdSec = cd > 0.1f ? Mathf.CeilToInt(cd) : 0;
+            if (cdSec != _lastRecallCdSec)
+            {
+                _lastRecallCdSec = cdSec;
+                _recallChip.EnableInClassList("recall-cooldown", cdSec > 0);
+                _recallLabel.text = cdSec > 0 ? $"{cdSec}s" : "Recall";
+            }
         }
 
         public static string DegreesToCardinal(float deg)
@@ -687,13 +838,13 @@ namespace Incremental.UI
 
             if (_carryTitle != null)
             {
-                var parts = new List<string>(4);
-                if (summary.Boars > 0) parts.Add($"{summary.Boars} Boar");
-                if (summary.Meat > 0) parts.Add($"{summary.Meat} Meat");
-                if (summary.Wood > 0) parts.Add($"{summary.Wood} Wood");
-                if (summary.Stone > 0) parts.Add($"{summary.Stone} Stone");
+                _carryParts.Clear();
+                if (summary.Boars > 0) _carryParts.Add($"{summary.Boars} Boar");
+                if (summary.Meat > 0) _carryParts.Add($"{summary.Meat} Meat");
+                if (summary.Wood > 0) _carryParts.Add($"{summary.Wood} Wood");
+                if (summary.Stone > 0) _carryParts.Add($"{summary.Stone} Stone");
                 string container = GameState.Instance != null && GameState.Instance.HasEquippedBackpack ? "PACK" : "HANDS";
-                _carryTitle.text = $"{container} {summary.Total}/{summary.MaxCapacity} ({string.Join(" · ", parts)})";
+                _carryTitle.text = $"{container} {summary.Total}/{summary.MaxCapacity} ({string.Join(" · ", _carryParts)})";
             }
 
             if (_carryHint != null)
@@ -848,16 +999,26 @@ namespace Incremental.UI
                 if (_worldBossHudActive)
                 {
                     _bossHpWrap?.RemoveFromClassList("hidden");
-                    if (_bossHpName != null) _bossHpName.text = _worldBossName;
-                    if (_bossHpSub != null) _bossHpSub.text = _worldBossSub;
-                    float pct = Mathf.Clamp01((float)(_worldBossCurHp / System.Math.Max(1.0, _worldBossMaxHp)));
-                    if (_bossHpFill != null)
+                    int wbPhase = _worldBossTier >= 5 ? 3 : (_worldBossTier >= 3 ? 2 : 1);
+                    if (_lastBossBarName != _worldBossName || _lastBossBarSub != _worldBossSub ||
+                        _lastBossBarPhase != wbPhase || System.Math.Abs(_lastBossBarHp - _worldBossCurHp) > 0.5)
                     {
-                        _bossHpFill.style.width = Length.Percent(pct * 100f);
-                        _bossHpFill.EnableInClassList("boss-hp-fill-p2", _worldBossTier == 3 || _worldBossTier == 4);
-                        _bossHpFill.EnableInClassList("boss-hp-fill-p3", _worldBossTier >= 5);
+                        _lastBossBarName = _worldBossName;
+                        _lastBossBarSub = _worldBossSub;
+                        _lastBossBarPhase = wbPhase;
+                        _lastBossBarHp = _worldBossCurHp;
+
+                        if (_bossHpName != null) _bossHpName.text = _worldBossName;
+                        if (_bossHpSub != null) _bossHpSub.text = _worldBossSub;
+                        float pct = Mathf.Clamp01((float)(_worldBossCurHp / System.Math.Max(1.0, _worldBossMaxHp)));
+                        if (_bossHpFill != null)
+                        {
+                            _bossHpFill.style.width = Length.Percent(pct * 100f);
+                            _bossHpFill.EnableInClassList("boss-hp-fill-p2", wbPhase == 2);
+                            _bossHpFill.EnableInClassList("boss-hp-fill-p3", wbPhase >= 3);
+                        }
+                        if (_bossHpNums != null) _bossHpNums.text = $"{BigNum.Format(_worldBossCurHp)} / {BigNum.Format(_worldBossMaxHp)} HP ({pct * 100f:0.0}%)";
                     }
-                    if (_bossHpNums != null) _bossHpNums.text = $"{BigNum.Format(_worldBossCurHp)} / {BigNum.Format(_worldBossMaxHp)} HP ({pct * 100f:0.0}%)";
                 }
                 else
                 {
@@ -872,23 +1033,37 @@ namespace Incremental.UI
             _bossSiegeBanner?.EnableInClassList("hidden", !showBanner);
             if (showBanner && _bossSiegeText != null)
             {
-                string dStr = distToCamp >= 1000f ? $"{distToCamp / 1000f:0.00}km" : $"{Mathf.RoundToInt(distToCamp)}m";
-                _bossSiegeText.text = $"CAMP UNDER ATTACK ({dStr})! RUN OR PRESS [H] TO DEFEND CAMP!";
+                int distInt = distToCamp >= 1000f ? Mathf.RoundToInt(distToCamp * 0.1f) * 10 : Mathf.RoundToInt(distToCamp);
+                if (distInt != _lastSiegeBannerDist)
+                {
+                    _lastSiegeBannerDist = distInt;
+                    string dStr = distToCamp >= 1000f ? $"{distToCamp / 1000f:0.00}km" : $"{distInt}m";
+                    _bossSiegeText.text = $"CAMP UNDER ATTACK ({dStr})! RUN OR PRESS [H] TO DEFEND CAMP!";
+                }
             }
 
             _bossHpWrap?.EnableInClassList("hidden", !showBar);
             if (showBar)
             {
-                if (_bossHpName != null) _bossHpName.text = _bossName;
-                if (_bossHpSub != null) _bossHpSub.text = _bossPhaseLabel;
-                float pct = Mathf.Clamp01((float)(_bossCurHp / _bossMaxHp));
-                if (_bossHpFill != null)
+                if (_lastBossBarName != _bossName || _lastBossBarSub != _bossPhaseLabel ||
+                    _lastBossBarPhase != _bossPhase || System.Math.Abs(_lastBossBarHp - _bossCurHp) > 0.5)
                 {
-                    _bossHpFill.style.width = Length.Percent(pct * 100f);
-                    _bossHpFill.EnableInClassList("boss-hp-fill-p2", _bossPhase == 2);
-                    _bossHpFill.EnableInClassList("boss-hp-fill-p3", _bossPhase >= 3);
+                    _lastBossBarName = _bossName;
+                    _lastBossBarSub = _bossPhaseLabel;
+                    _lastBossBarPhase = _bossPhase;
+                    _lastBossBarHp = _bossCurHp;
+
+                    if (_bossHpName != null) _bossHpName.text = _bossName;
+                    if (_bossHpSub != null) _bossHpSub.text = _bossPhaseLabel;
+                    float pct = Mathf.Clamp01((float)(_bossCurHp / _bossMaxHp));
+                    if (_bossHpFill != null)
+                    {
+                        _bossHpFill.style.width = Length.Percent(pct * 100f);
+                        _bossHpFill.EnableInClassList("boss-hp-fill-p2", _bossPhase == 2);
+                        _bossHpFill.EnableInClassList("boss-hp-fill-p3", _bossPhase >= 3);
+                    }
+                    if (_bossHpNums != null) _bossHpNums.text = $"{BigNum.Format(_bossCurHp)} / {BigNum.Format(_bossMaxHp)} HP ({pct * 100f:0.0}%)";
                 }
-                if (_bossHpNums != null) _bossHpNums.text = $"{BigNum.Format(_bossCurHp)} / {BigNum.Format(_bossMaxHp)} HP ({pct * 100f:0.0}%)";
             }
         }
 
@@ -1183,24 +1358,44 @@ namespace Incremental.UI
         {
             if (_floatingLayer == null || !GameSettings.ShowFloatingNumbers) return;
 
-            var lbl = new Label(req.Text);
-            lbl.pickingMode = PickingMode.Ignore;
-            lbl.AddToClassList("floating-popup");
-            if (req.IsLarge)
-                lbl.AddToClassList("floating-popup-large");
-            float baseFont = req.IsLarge ? 32f : 23f;
-            lbl.style.fontSize = Mathf.RoundToInt(baseFont * GameSettings.FloatingTextScale);
-            lbl.style.color = req.Color;
-            _floatingLayer.Add(lbl);
-
-            var entry = new FloatingEntry
+            FloatingEntry entry;
+            if (_popupPool.Count > 0)
             {
-                Label = lbl,
-                WorldPos = req.WorldPosition,
-                Age = 0f,
-                Duration = req.IsLarge ? 0.95f : 0.72f,
-                RiseSpeed = req.IsLarge ? 1.35f : 1.05f
-            };
+                entry = _popupPool.Pop();
+            }
+            else if (_activePopups.Count >= MaxActivePopups)
+            {
+                // Recycle the oldest active popup instead of growing unboundedly during massive cleaves!
+                entry = _activePopups[0];
+                _activePopups.RemoveAt(0);
+            }
+            else
+            {
+                var lbl = new Label();
+                lbl.pickingMode = PickingMode.Ignore;
+                lbl.AddToClassList("floating-popup");
+                _floatingLayer.Add(lbl);
+                entry = new FloatingEntry { Label = lbl };
+            }
+
+            var label = entry.Label;
+            label.text = req.Text;
+            if (entry.IsLarge != req.IsLarge)
+            {
+                entry.IsLarge = req.IsLarge;
+                label.EnableInClassList("floating-popup-large", req.IsLarge);
+            }
+            float baseFont = req.IsLarge ? 32f : 23f;
+            label.style.fontSize = Mathf.RoundToInt(baseFont * GameSettings.FloatingTextScale);
+            label.style.color = req.Color;
+            label.style.opacity = 1f;
+            label.style.display = DisplayStyle.Flex;
+
+            entry.WorldPos = req.WorldPosition;
+            entry.Age = 0f;
+            entry.Duration = req.IsLarge ? 0.95f : 0.72f;
+            entry.RiseSpeed = req.IsLarge ? 1.35f : 1.05f;
+
             _activePopups.Add(entry);
             PositionPopup(entry);
         }
@@ -1216,8 +1411,9 @@ namespace Incremental.UI
                 entry.Age += dt;
                 if (entry.Age >= entry.Duration)
                 {
-                    entry.Label.RemoveFromHierarchy();
+                    entry.Label.style.display = DisplayStyle.None;
                     _activePopups.RemoveAt(i);
+                    _popupPool.Push(entry);
                     continue;
                 }
 
