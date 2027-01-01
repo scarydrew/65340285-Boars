@@ -35,13 +35,18 @@ namespace Incremental.UI
         private Button _btnSlotsBack;
 
         private Slider _sldMaster, _sldMusic, _sldAmbient, _sldSfx, _sldUi;
-        private Slider _sldRScale, _sldShadow, _sldSens, _sldFov, _sldCamDist, _sldShake;
-        private Slider _sldUiScale, _sldHudBg, _sldFloatScale;
-        private Toggle _tglMuteUnfocus, _tglVsync, _tglBloom, _tglVignette, _tglInvertY, _tglHitStop, _tglSmallBoost, _tglFloatNums, _tglCompass;
-        private Button _btnWindowMode, _btnResolution, _btnFpsCap, _btnDrawDist, _btnMsaa;
+        private Slider _sldBrightness, _sldRScale, _sldShadow, _sldSens, _sldFov, _sldCamDist, _sldShake;
+        private Slider _sldUiScale, _sldUiScaleQuick, _sldHudBg, _sldFloatScale;
+        private Toggle _tglMuteUnfocus, _tglVsync, _tglShowFps, _tglBloom, _tglVignette, _tglInvertY, _tglInvertX, _tglHitStop, _tglSmallBoost, _tglFloatNums, _tglCompass;
+        private Button _btnWindowMode, _btnResolution, _btnFpsCap, _btnQualityPreset, _btnTexQuality, _btnDrawDist, _btnMsaa, _btnAniso;
         private Label _valMaster, _valMusic, _valAmbient, _valSfx, _valUi;
-        private Label _valRScale, _valShadow, _valSens, _valFov, _valCamDist, _valShake;
-        private Label _valUiScale, _valHudBg, _valFloatScale;
+        private Label _valBrightness, _valRScale, _valShadow, _valSens, _valFov, _valCamDist, _valShake;
+        private Label _valUiScale, _valUiScaleQuick, _valHudBg, _valFloatScale;
+
+        private Button[] _settingsTabs;
+        private VisualElement[] _settingsPanes;
+        private ScrollView _settingsScroll;
+        private int _activeSettingsTab;
         private Button _btnSettingsDefaults;
         private Button _btnSettingsBack;
 
@@ -108,51 +113,78 @@ namespace Incremental.UI
             _slotsList     = Root.Q<VisualElement>("slots-list");
             _btnSlotsBack  = Root.Q<Button>("btn-slots-back");
 
-            _sldMaster      = Root.Q<Slider>("sld-master");
-            _sldMusic       = Root.Q<Slider>("sld-music");
-            _sldAmbient     = Root.Q<Slider>("sld-ambient");
-            _sldSfx         = Root.Q<Slider>("sld-sfx");
-            _sldUi          = Root.Q<Slider>("sld-ui");
-            _sldRScale      = Root.Q<Slider>("sld-rscale");
-            _sldShadow      = Root.Q<Slider>("sld-shadow");
-            _sldSens        = Root.Q<Slider>("sld-sens");
-            _sldFov         = Root.Q<Slider>("sld-fov");
-            _sldCamDist     = Root.Q<Slider>("sld-camdist");
-            _sldShake       = Root.Q<Slider>("sld-shake");
-            _sldUiScale     = Root.Q<Slider>("sld-uiscale");
-            _sldHudBg       = Root.Q<Slider>("sld-hudbg");
-            _sldFloatScale  = Root.Q<Slider>("sld-floatscale");
+            _sldMaster       = Root.Q<Slider>("sld-master");
+            _sldMusic        = Root.Q<Slider>("sld-music");
+            _sldAmbient      = Root.Q<Slider>("sld-ambient");
+            _sldSfx          = Root.Q<Slider>("sld-sfx");
+            _sldUi           = Root.Q<Slider>("sld-ui");
+            _sldBrightness   = Root.Q<Slider>("sld-brightness");
+            _sldRScale       = Root.Q<Slider>("sld-rscale");
+            _sldShadow       = Root.Q<Slider>("sld-shadow");
+            _sldSens         = Root.Q<Slider>("sld-sens");
+            _sldFov          = Root.Q<Slider>("sld-fov");
+            _sldCamDist      = Root.Q<Slider>("sld-camdist");
+            _sldShake        = Root.Q<Slider>("sld-shake");
+            _sldUiScale      = Root.Q<Slider>("sld-uiscale");
+            _sldUiScaleQuick = Root.Q<Slider>("sld-uiscale-quick");
+            _sldHudBg        = Root.Q<Slider>("sld-hudbg");
+            _sldFloatScale   = Root.Q<Slider>("sld-floatscale");
 
-            _tglMuteUnfocus = Root.Q<Toggle>("tgl-mute-unfocus");
-            _tglVsync       = Root.Q<Toggle>("tgl-vsync");
-            _tglBloom       = Root.Q<Toggle>("tgl-bloom");
-            _tglVignette    = Root.Q<Toggle>("tgl-vignette");
-            _tglInvertY     = Root.Q<Toggle>("tgl-inverty");
-            _tglHitStop     = Root.Q<Toggle>("tgl-hitstop");
-            _tglSmallBoost  = Root.Q<Toggle>("tgl-smallboost");
-            _tglFloatNums   = Root.Q<Toggle>("tgl-floatnums");
-            _tglCompass     = Root.Q<Toggle>("tgl-compass");
+            _tglMuteUnfocus  = Root.Q<Toggle>("tgl-mute-unfocus");
+            _tglVsync        = Root.Q<Toggle>("tgl-vsync");
+            _tglShowFps      = Root.Q<Toggle>("tgl-showfps");
+            _tglBloom        = Root.Q<Toggle>("tgl-bloom");
+            _tglVignette     = Root.Q<Toggle>("tgl-vignette");
+            _tglInvertY      = Root.Q<Toggle>("tgl-inverty");
+            _tglInvertX      = Root.Q<Toggle>("tgl-invertx");
+            _tglHitStop      = Root.Q<Toggle>("tgl-hitstop");
+            _tglSmallBoost   = Root.Q<Toggle>("tgl-smallboost");
+            _tglFloatNums    = Root.Q<Toggle>("tgl-floatnums");
+            _tglCompass      = Root.Q<Toggle>("tgl-compass");
 
-            _btnWindowMode  = Root.Q<Button>("btn-window-mode");
-            _btnResolution  = Root.Q<Button>("btn-resolution");
-            _btnFpsCap      = Root.Q<Button>("btn-fps-cap");
-            _btnDrawDist    = Root.Q<Button>("btn-draw-dist");
-            _btnMsaa        = Root.Q<Button>("btn-msaa");
+            _btnWindowMode    = Root.Q<Button>("btn-window-mode");
+            _btnResolution    = Root.Q<Button>("btn-resolution");
+            _btnFpsCap        = Root.Q<Button>("btn-fps-cap");
+            _btnQualityPreset = Root.Q<Button>("btn-quality-preset");
+            _btnTexQuality    = Root.Q<Button>("btn-tex-quality");
+            _btnDrawDist      = Root.Q<Button>("btn-draw-dist");
+            _btnMsaa          = Root.Q<Button>("btn-msaa");
+            _btnAniso         = Root.Q<Button>("btn-aniso");
 
-            _valMaster      = Root.Q<Label>("val-master");
-            _valMusic       = Root.Q<Label>("val-music");
-            _valAmbient     = Root.Q<Label>("val-ambient");
-            _valSfx         = Root.Q<Label>("val-sfx");
-            _valUi          = Root.Q<Label>("val-ui");
-            _valRScale      = Root.Q<Label>("val-rscale");
-            _valShadow      = Root.Q<Label>("val-shadow");
-            _valSens        = Root.Q<Label>("val-sens");
-            _valFov         = Root.Q<Label>("val-fov");
-            _valCamDist     = Root.Q<Label>("val-camdist");
-            _valShake       = Root.Q<Label>("val-shake");
-            _valUiScale     = Root.Q<Label>("val-uiscale");
-            _valHudBg       = Root.Q<Label>("val-hudbg");
-            _valFloatScale  = Root.Q<Label>("val-floatscale");
+            _valMaster       = Root.Q<Label>("val-master");
+            _valMusic        = Root.Q<Label>("val-music");
+            _valAmbient      = Root.Q<Label>("val-ambient");
+            _valSfx          = Root.Q<Label>("val-sfx");
+            _valUi           = Root.Q<Label>("val-ui");
+            _valBrightness   = Root.Q<Label>("val-brightness");
+            _valRScale       = Root.Q<Label>("val-rscale");
+            _valShadow       = Root.Q<Label>("val-shadow");
+            _valSens         = Root.Q<Label>("val-sens");
+            _valFov          = Root.Q<Label>("val-fov");
+            _valCamDist      = Root.Q<Label>("val-camdist");
+            _valShake        = Root.Q<Label>("val-shake");
+            _valUiScale      = Root.Q<Label>("val-uiscale");
+            _valUiScaleQuick = Root.Q<Label>("val-uiscale-quick");
+            _valHudBg        = Root.Q<Label>("val-hudbg");
+            _valFloatScale   = Root.Q<Label>("val-floatscale");
+
+            _settingsScroll = Root.Q<ScrollView>("settings-scroll");
+            _settingsTabs = new[]
+            {
+                Root.Q<Button>("tab-set-display"),
+                Root.Q<Button>("tab-set-graphics"),
+                Root.Q<Button>("tab-set-interface"),
+                Root.Q<Button>("tab-set-audio"),
+                Root.Q<Button>("tab-set-controls")
+            };
+            _settingsPanes = new[]
+            {
+                Root.Q<VisualElement>("pane-set-display"),
+                Root.Q<VisualElement>("pane-set-graphics"),
+                Root.Q<VisualElement>("pane-set-interface"),
+                Root.Q<VisualElement>("pane-set-audio"),
+                Root.Q<VisualElement>("pane-set-controls")
+            };
 
             _btnSettingsDefaults = Root.Q<Button>("btn-settings-defaults");
             _btnSettingsBack     = Root.Q<Button>("btn-settings-back");
@@ -324,6 +356,22 @@ namespace Incremental.UI
             });
             _tglMuteUnfocus?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.MuteWhenUnfocused = e.newValue; });
 
+            if (_settingsTabs != null)
+            {
+                for (int i = 0; i < _settingsTabs.Length; i++)
+                {
+                    int tabIdx = i;
+                    if (_settingsTabs[i] != null)
+                    {
+                        _settingsTabs[i].clicked += () =>
+                        {
+                            GameEvents.RaiseUiClick();
+                            SelectSettingsTab(tabIdx);
+                        };
+                    }
+                }
+            }
+
             _btnWindowMode?.RegisterCallback<ClickEvent>(_ =>
             {
                 GameEvents.RaiseUiClick();
@@ -340,9 +388,30 @@ namespace Incremental.UI
             _btnFpsCap?.RegisterCallback<ClickEvent>(_ =>
             {
                 GameEvents.RaiseUiClick();
-                int[] caps = { 0, 30, 60, 120, 144 };
+                int[] caps = { 0, 30, 60, 120, 144, 240 };
                 int idx = Array.IndexOf(caps, GameSettings.TargetFps);
                 GameSettings.TargetFps = caps[(idx + 1 + caps.Length) % caps.Length];
+                RefreshSettingsUI();
+            });
+            _sldBrightness?.RegisterValueChangedCallback(e =>
+            {
+                if (_updatingSliders) return;
+                GameSettings.Brightness = e.newValue;
+                if (_valBrightness != null) _valBrightness.text = $"{Mathf.RoundToInt(e.newValue * 100f)}%";
+            });
+            _tglShowFps?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.ShowFpsCounter = e.newValue; });
+
+            _btnQualityPreset?.RegisterCallback<ClickEvent>(_ =>
+            {
+                GameEvents.RaiseUiClick();
+                int next = GameSettings.QualityPreset >= 3 ? 0 : (GameSettings.QualityPreset + 1);
+                GameSettings.QualityPreset = next;
+                RefreshSettingsUI();
+            });
+            _btnTexQuality?.RegisterCallback<ClickEvent>(_ =>
+            {
+                GameEvents.RaiseUiClick();
+                GameSettings.TextureQuality = (GameSettings.TextureQuality + 1) % 3;
                 RefreshSettingsUI();
             });
             _btnDrawDist?.RegisterCallback<ClickEvent>(_ =>
@@ -356,6 +425,7 @@ namespace Incremental.UI
                 if (_updatingSliders) return;
                 GameSettings.RenderScale = e.newValue;
                 if (_valRScale != null) _valRScale.text = $"{Mathf.RoundToInt(e.newValue * 100f)}%";
+                UpdateQualityPresetLabel();
             });
             _btnMsaa?.RegisterCallback<ClickEvent>(_ =>
             {
@@ -363,14 +433,31 @@ namespace Incremental.UI
                 GameSettings.MsaaLevel = GameSettings.MsaaLevel == 1 ? 2 : (GameSettings.MsaaLevel == 2 ? 4 : 1);
                 RefreshSettingsUI();
             });
+            _btnAniso?.RegisterCallback<ClickEvent>(_ =>
+            {
+                GameEvents.RaiseUiClick();
+                GameSettings.AnisoLevel = (GameSettings.AnisoLevel + 1) % 3;
+                RefreshSettingsUI();
+            });
             _sldShadow?.RegisterValueChangedCallback(e =>
             {
                 if (_updatingSliders) return;
                 GameSettings.ShadowDistance = e.newValue;
                 if (_valShadow != null) _valShadow.text = $"{Mathf.RoundToInt(e.newValue)}m";
+                UpdateQualityPresetLabel();
             });
-            _tglBloom?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.BloomEnabled = e.newValue; });
-            _tglVignette?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.VignetteEnabled = e.newValue; });
+            _tglBloom?.RegisterValueChangedCallback(e =>
+            {
+                if (_updatingSliders) return;
+                GameSettings.BloomEnabled = e.newValue;
+                UpdateQualityPresetLabel();
+            });
+            _tglVignette?.RegisterValueChangedCallback(e =>
+            {
+                if (_updatingSliders) return;
+                GameSettings.VignetteEnabled = e.newValue;
+                UpdateQualityPresetLabel();
+            });
 
             _sldSens?.RegisterValueChangedCallback(e =>
             {
@@ -379,6 +466,7 @@ namespace Incremental.UI
                 if (_valSens != null) _valSens.text = $"{e.newValue:0.0}x";
             });
             _tglInvertY?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.InvertY = e.newValue; });
+            _tglInvertX?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.InvertX = e.newValue; });
             _sldFov?.RegisterValueChangedCallback(e =>
             {
                 if (_updatingSliders) return;
@@ -398,13 +486,21 @@ namespace Incremental.UI
                 if (_valShake != null) _valShake.text = $"{Mathf.RoundToInt(e.newValue * 100f)}%";
             });
             _tglHitStop?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.HitStopEnabled = e.newValue; });
-            _sldUiScale?.RegisterValueChangedCallback(e =>
+            void HandleUiScaleSlider(float rawVal)
             {
                 if (_updatingSliders) return;
-                float snapped = Mathf.Round(e.newValue * 20f) / 20f;
+                float snapped = Mathf.Round(rawVal * 20f) / 20f;
                 GameSettings.UiScale = snapped;
-                if (_valUiScale != null) _valUiScale.text = $"{Mathf.RoundToInt(snapped * 100f)}%";
-            });
+                _updatingSliders = true;
+                if (_sldUiScale != null) _sldUiScale.value = snapped;
+                if (_sldUiScaleQuick != null) _sldUiScaleQuick.value = snapped;
+                string txt = $"{Mathf.RoundToInt(snapped * 100f)}%";
+                if (_valUiScale != null) _valUiScale.text = txt;
+                if (_valUiScaleQuick != null) _valUiScaleQuick.text = txt;
+                _updatingSliders = false;
+            }
+            _sldUiScale?.RegisterValueChangedCallback(e => HandleUiScaleSlider(e.newValue));
+            _sldUiScaleQuick?.RegisterValueChangedCallback(e => HandleUiScaleSlider(e.newValue));
             _tglSmallBoost?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.AutoSmallScreenBoost = e.newValue; });
             _sldHudBg?.RegisterValueChangedCallback(e =>
             {
@@ -490,7 +586,34 @@ namespace Incremental.UI
         {
             _settingsFromPause = fromPause;
             SetOnlyVisible(_viewSettings);
+            SelectSettingsTab(_activeSettingsTab);
             RefreshSettingsUI();
+        }
+
+        private void SelectSettingsTab(int index)
+        {
+            if (_settingsTabs == null || _settingsPanes == null) return;
+            _activeSettingsTab = Mathf.Clamp(index, 0, _settingsTabs.Length - 1);
+            for (int i = 0; i < _settingsTabs.Length; i++)
+            {
+                _settingsTabs[i]?.EnableInClassList("settings-tab-active", i == _activeSettingsTab);
+                _settingsPanes[i]?.EnableInClassList("hidden", i != _activeSettingsTab);
+            }
+            if (_settingsScroll != null)
+                _settingsScroll.scrollOffset = Vector2.zero;
+        }
+
+        private void UpdateQualityPresetLabel()
+        {
+            if (_btnQualityPreset == null) return;
+            _btnQualityPreset.text = GameSettings.QualityPreset switch
+            {
+                0 => "Low",
+                1 => "Medium",
+                2 => "High",
+                3 => "Ultra",
+                _ => "Custom"
+            };
         }
 
         private void RefreshSettingsUI()
@@ -510,22 +633,32 @@ namespace Incremental.UI
             if (_tglVsync != null) _tglVsync.value = GameSettings.VSyncEnabled;
             if (_btnFpsCap != null)
                 _btnFpsCap.text = GameSettings.TargetFps > 0 ? $"{GameSettings.TargetFps} FPS" : "Uncapped";
+            if (_sldBrightness != null) _sldBrightness.value = GameSettings.Brightness;
+            if (_tglShowFps != null) _tglShowFps.value = GameSettings.ShowFpsCounter;
+
+            UpdateQualityPresetLabel();
+            if (_btnTexQuality != null)
+                _btnTexQuality.text = GameSettings.TextureQuality switch { 1 => "Half", 2 => "Quarter", _ => "Full" };
             if (_btnDrawDist != null)
                 _btnDrawDist.text = GameSettings.DrawDistanceLevel switch { 0 => "Standard", 2 => "Ultra", _ => "Far" };
             if (_sldRScale != null) _sldRScale.value = GameSettings.RenderScale;
             if (_btnMsaa != null)
                 _btnMsaa.text = GameSettings.MsaaLevel <= 1 ? "Off" : $"{GameSettings.MsaaLevel}x MSAA";
+            if (_btnAniso != null)
+                _btnAniso.text = GameSettings.AnisoLevel switch { 0 => "Off", 1 => "Per-Texture", _ => "Forced On" };
             if (_sldShadow != null) _sldShadow.value = GameSettings.ShadowDistance;
             if (_tglBloom != null) _tglBloom.value = GameSettings.BloomEnabled;
             if (_tglVignette != null) _tglVignette.value = GameSettings.VignetteEnabled;
 
             if (_sldSens != null) _sldSens.value = GameSettings.MouseSensitivity;
             if (_tglInvertY != null) _tglInvertY.value = GameSettings.InvertY;
+            if (_tglInvertX != null) _tglInvertX.value = GameSettings.InvertX;
             if (_sldFov != null) _sldFov.value = GameSettings.FieldOfView;
             if (_sldCamDist != null) _sldCamDist.value = GameSettings.CameraDistance;
             if (_sldShake != null) _sldShake.value = GameSettings.ScreenShakeIntensity;
             if (_tglHitStop != null) _tglHitStop.value = GameSettings.HitStopEnabled;
             if (_sldUiScale != null) _sldUiScale.value = GameSettings.UiScale;
+            if (_sldUiScaleQuick != null) _sldUiScaleQuick.value = GameSettings.UiScale;
             if (_tglSmallBoost != null) _tglSmallBoost.value = GameSettings.AutoSmallScreenBoost;
             if (_sldHudBg != null) _sldHudBg.value = GameSettings.HudBackdropOpacity;
             if (_sldFloatScale != null) _sldFloatScale.value = GameSettings.FloatingTextScale;
@@ -537,13 +670,16 @@ namespace Incremental.UI
             if (_valAmbient != null) _valAmbient.text = $"{Mathf.RoundToInt(GameSettings.AmbientVolume * 100f)}%";
             if (_valSfx != null) _valSfx.text = $"{Mathf.RoundToInt(GameSettings.SfxVolume * 100f)}%";
             if (_valUi != null) _valUi.text = $"{Mathf.RoundToInt(GameSettings.UiVolume * 100f)}%";
+            if (_valBrightness != null) _valBrightness.text = $"{Mathf.RoundToInt(GameSettings.Brightness * 100f)}%";
             if (_valRScale != null) _valRScale.text = $"{Mathf.RoundToInt(GameSettings.RenderScale * 100f)}%";
             if (_valShadow != null) _valShadow.text = $"{Mathf.RoundToInt(GameSettings.ShadowDistance)}m";
             if (_valSens != null) _valSens.text = $"{GameSettings.MouseSensitivity:0.0}x";
             if (_valFov != null) _valFov.text = $"{Mathf.RoundToInt(GameSettings.FieldOfView)}°";
             if (_valCamDist != null) _valCamDist.text = $"{GameSettings.CameraDistance:0.0}m";
             if (_valShake != null) _valShake.text = $"{Mathf.RoundToInt(GameSettings.ScreenShakeIntensity * 100f)}%";
-            if (_valUiScale != null) _valUiScale.text = $"{Mathf.RoundToInt(GameSettings.UiScale * 100f)}%";
+            string uiScaleTxt = $"{Mathf.RoundToInt(GameSettings.UiScale * 100f)}%";
+            if (_valUiScale != null) _valUiScale.text = uiScaleTxt;
+            if (_valUiScaleQuick != null) _valUiScaleQuick.text = uiScaleTxt;
             if (_valHudBg != null) _valHudBg.text = $"{Mathf.RoundToInt(GameSettings.HudBackdropOpacity * 100f)}%";
             if (_valFloatScale != null) _valFloatScale.text = $"{Mathf.RoundToInt(GameSettings.FloatingTextScale * 100f)}%";
             _updatingSliders = false;

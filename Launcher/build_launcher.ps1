@@ -89,6 +89,8 @@ $outExe = Join-Path $launcherDir "GameLauncher.exe"
     "/r:$wpfDir\WindowsBase.dll" `
     "/r:System.Xaml.dll" `
     "/r:System.Web.Extensions.dll" `
+    "/r:System.IO.Compression.dll" `
+    "/r:System.IO.Compression.FileSystem.dll" `
     "$srcFile"
 
 if ($LASTEXITCODE -ne 0) {

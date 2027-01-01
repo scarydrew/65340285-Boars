@@ -51,6 +51,23 @@
     align-items: flex-start;
 }
 
+.top-left-col {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.fps-counter {
+    margin-top: 6px;
+    padding: 3px 9px;
+    background-color: rgba(14, 12, 10, 0.68);
+    border-width: 1px;
+    border-color: rgba(212, 175, 55, 0.35);
+    border-radius: 6px;
+    font-size: 13px;
+    color: #9EE8A4;
+    -unity-font-style: bold;
+}
+
 .hud-cluster {
     background-color: rgba(15, 13, 10, 0.38);
     border-width: 1px;

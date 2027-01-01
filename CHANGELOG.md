@@ -24,8 +24,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added `flex-shrink: 0` on title card buttons/footer and modal headers/footers so nothing overlaps at any UI Scale, and styled Settings & Inventory scrollbars to match the beveled dark-gold theme.
 
 ### Added & Improved
-- **Modern Display & Interface Settings (`GameSettings.cs`, `TitleMenu.uxml`, `TitleMenuController.cs`, `HUDController.cs`):**
-  - Surfaced **DISPLAY & INTERFACE** right at the top of Settings with **Window Mode**, **Resolution** (auto-detecting monitor **Native** resolution + cycling all supported `Screen.resolutions` and smart windowed auto-fit), **UI Scale (`75%–150%`)**, **Auto-Boost Small Screens**, **HUD Text Backdrop (`0%–100%`)**, and **Floating Text Scale (`75%–160%`)** — all applying live and persisting via `PlayerPrefs`.
+- **Full 5-Tab Modern PC Settings Suite (`GameSettings.cs`, `TitleMenu.uxml`, `TitleMenu.uss`, `TitleMenuController.cs`, `HUDController.cs`):**
+  - Reorganized Settings into 5 clean category tabs (**DISPLAY**, **GRAPHICS**, **INTERFACE**, **AUDIO**, **CONTROLS**):
+    - **DISPLAY:** **Window Mode**, **Resolution** (auto-detecting monitor **Native** resolution + cycling all supported `Screen.resolutions` and smart windowed auto-fit), **VSync**, **Frame Rate Cap** (`Uncapped / 30 / 60 / 120 / 144 / 240 FPS`), **Brightness / Exposure (`60%–140%`)**, **Show FPS Counter** (live HUD FPS + ms pill), plus a quick **UI Scale** slider right on page 1.
+    - **GRAPHICS:** **Quality Preset** (`Low / Medium / High / Ultra / Custom`), **Render Scale (`60%–125%`)**, **Texture Quality** (`Full / Half / Quarter`), **Anti-Aliasing MSAA**, **Draw Distance**, **Shadow Distance**, **Anisotropic Filtering** (`Off / Per-Texture / Forced On`), **Bloom Glow**, **Vignette**.
+    - **INTERFACE:** **UI Scale (`75%–150%`)**, **Auto-Boost Small Screens**, **HUD Text Backdrop (`0%–100%`)**, **Floating Text Scale (`75%–160%`)**, **Floating Damage Numbers**, **Show Top Compass**.
+    - **AUDIO:** Master, Music, Ambient, SFX, UI / Menu Sounds, Mute When Unfocused.
+    - **CONTROLS:** Mouse Sensitivity, **Invert Camera Y**, **Invert Camera X**, FOV, Camera Distance, Screen Shake, Hit-Stop, plus an in-menu **Keybindings Reference** card.
+- **True In-Launcher Updating — Zero Setup Wizard (`Launcher/GameLauncher.cs`, `Launcher/build_launcher.ps1`, `Installer/build_installer.ps1`):**
+  - Upgraded the Game Launcher to prefer **`65340285_Boars_Update_vX.Y.Z.zip`** from GitHub Releases and apply updates directly inside the Launcher with a live **Download → Extract → Atomic Swap** progress bar (zero setup wizard, preserving saves, play history & custom launch args), plus automatic SHA-256 Launcher self-updating when `GameLauncher.exe` changes (and silent `/VERYSILENT` fallback for legacy `.exe`-only releases).
+  - Updated `Installer/build_installer.ps1` to generate both the first-time Windows Setup `.exe` and the in-launcher Update `.zip` package.
 - **Typography Floor, WCAG Contrast & Responsive Modals (`Tokens.uss`, `HUD.uss`, `TitleMenu.uss`, `InventoryMenu.uss`, `CharacterMenu.uss`, `TentMenu.uss`, `WorldMap.uss`, `DevTools.uss`, `WorkTableMenuController.cs`):**
   - Eliminated `9px–11px` micro-text across all menus and HUD elements, brightened secondary/muted text tokens for WCAG 4.5:1+ contrast, added configurable frosted dark pill backings to HUD edge clusters, and made all modal windows responsive (`max-width: 94%; max-height: 92%`).
 

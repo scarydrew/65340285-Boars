@@ -262,12 +262,19 @@ namespace Incremental.UI
 
         private int _lastScreenW;
         private int _lastScreenH;
+        private Label _fpsCounter;
+        private float _fpsSmooth = 60f;
+        private float _fpsRefreshTimer;
 
         private void SyncSettingsVisibility()
         {
             var cmp = Root?.Q<VisualElement>("compass-wrap");
             if (cmp != null)
                 cmp.EnableInClassList("hidden", !GameSettings.ShowCompass);
+
+            _fpsCounter = Root?.Q<Label>("fps-counter");
+            if (_fpsCounter != null)
+                _fpsCounter.EnableInClassList("hidden", !GameSettings.ShowFpsCounter);
 
             ApplyHudBackdropContrast();
         }
@@ -304,6 +311,17 @@ namespace Incremental.UI
             }
 
             float dt = Time.unscaledDeltaTime;
+            if (GameSettings.ShowFpsCounter && _fpsCounter != null && dt > 0.0001f)
+            {
+                _fpsSmooth = Mathf.Lerp(_fpsSmooth, 1f / dt, 0.12f);
+                _fpsRefreshTimer += dt;
+                if (_fpsRefreshTimer >= 0.25f)
+                {
+                    _fpsRefreshTimer = 0f;
+                    float ms = 1000f / Mathf.Max(1f, _fpsSmooth);
+                    _fpsCounter.text = $"{Mathf.RoundToInt(_fpsSmooth)} FPS ({ms:0.0} ms)";
+                }
+            }
             _displayedXpRatio = Mathf.Lerp(_displayedXpRatio, _targetXpRatio, Mathf.Clamp01(dt * 9f));
             if (_xpFill != null)
                 _xpFill.style.width = Length.Percent(_displayedXpRatio * 100f);

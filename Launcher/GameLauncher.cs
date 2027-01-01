@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows;
@@ -118,6 +120,7 @@ namespace ScarydrewLauncher
         private string _latestAssetUrl;
         private string _latestAssetName;
         private long _latestAssetSize;
+        private bool _latestAssetIsZip;
         private WebClient _activeDownloader;
 
         public LauncherWindow()
@@ -820,6 +823,7 @@ namespace ScarydrewLauncher
             out string assetUrl,
             out string assetName,
             out long assetSize,
+            out bool assetIsZip,
             out string error)
         {
             remoteTag = null;
@@ -827,6 +831,7 @@ namespace ScarydrewLauncher
             assetUrl = null;
             assetName = null;
             assetSize = 0;
+            assetIsZip = false;
             error = null;
 
             try
@@ -834,7 +839,7 @@ namespace ScarydrewLauncher
                 string apiUrl = "https://api.github.com/repos/" + repo + "/releases/latest";
                 var req = (HttpWebRequest)WebRequest.Create(apiUrl);
                 req.Method = "GET";
-                req.UserAgent = "ScarydrewGameLauncher/1.1";
+                req.UserAgent = "ScarydrewGameLauncher/2.0";
                 req.Accept = "application/vnd.github+json";
                 req.Timeout = 6000;
                 req.ReadWriteTimeout = 6000;
@@ -857,6 +862,8 @@ namespace ScarydrewLauncher
 
                     if (obj.ContainsKey("assets") && obj["assets"] is System.Collections.ArrayList)
                     {
+                        string exeName = null, exeUrl = null;
+                        long exeSize = 0;
                         var assets = (System.Collections.ArrayList)obj["assets"];
                         foreach (var item in assets)
                         {
@@ -865,13 +872,31 @@ namespace ScarydrewLauncher
                             string name = a.ContainsKey("name") && a["name"] != null ? a["name"].ToString() : "";
                             string dl = a.ContainsKey("browser_download_url") && a["browser_download_url"] != null ? a["browser_download_url"].ToString() : "";
                             long sz = a.ContainsKey("size") && a["size"] != null ? Convert.ToInt64(a["size"]) : 0;
-                            if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(dl))
+                            if (string.IsNullOrEmpty(dl)) continue;
+
+                            // Prefer in-launcher .zip update package over full .exe setup wizard!
+                            if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                             {
                                 assetName = name;
                                 assetUrl = dl;
                                 assetSize = sz;
+                                assetIsZip = true;
                                 break;
                             }
+                            if (exeUrl == null && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                            {
+                                exeName = name;
+                                exeUrl = dl;
+                                exeSize = sz;
+                            }
+                        }
+
+                        if (string.IsNullOrEmpty(assetUrl) && !string.IsNullOrEmpty(exeUrl))
+                        {
+                            assetName = exeName;
+                            assetUrl = exeUrl;
+                            assetSize = exeSize;
+                            assetIsZip = false;
                         }
                     }
                 }
@@ -910,7 +935,8 @@ namespace ScarydrewLauncher
             {
                 string err, remoteTag, releaseUrl, assetUrl, assetName;
                 long assetSize;
-                FetchLatestReleaseFromGitHub(repo, out remoteTag, out releaseUrl, out assetUrl, out assetName, out assetSize, out err);
+                bool assetIsZip;
+                FetchLatestReleaseFromGitHub(repo, out remoteTag, out releaseUrl, out assetUrl, out assetName, out assetSize, out assetIsZip, out err);
 
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
@@ -960,18 +986,20 @@ namespace ScarydrewLauncher
                         _latestAssetUrl = assetUrl;
                         _latestAssetName = assetName;
                         _latestAssetSize = assetSize;
+                        _latestAssetIsZip = assetIsZip;
 
                         _heroUpdateBadge.BorderBrush = AccentGold;
                         _heroUpdateBadgeText.Foreground = AccentGold;
                         _heroUpdateBadgeText.Text = "Update Required: " + remoteTag;
 
                         _updateBannerTitle.Text = string.Format("UPDATE AVAILABLE: {0}  (Installed: {1})", remoteTag, localVer);
-                        string sizeTxt = assetSize > 0 ? string.Format("{0:0.0} MB Windows Installer", assetSize / (1024.0 * 1024.0)) : "Available on GitHub Releases";
+                        string kindLabel = assetIsZip ? "In-Launcher Update" : "Silent Update";
+                        string sizeTxt = assetSize > 0 ? string.Format("{0:0.0} MB {1}", assetSize / (1024.0 * 1024.0), kindLabel) : "Available on GitHub Releases";
                         _updateBannerSub.Text = !string.IsNullOrEmpty(assetUrl)
-                            ? string.Format("{0}  ·  {1}  ·  Saves are kept safely intact!", assetName, sizeTxt)
-                            : "Installer asset not attached yet — click Release Notes to open GitHub.";
+                            ? string.Format("{0}  ·  {1}  ·  Updates files directly with zero setup wizard!", assetName, sizeTxt)
+                            : "Update asset not attached yet — click Release Notes to open GitHub.";
                         _btnDownloadUpdate.IsEnabled = !string.IsNullOrEmpty(assetUrl);
-                        _btnDownloadUpdate.Content = "DOWNLOAD & INSTALL";
+                        _btnDownloadUpdate.Content = "UPDATE NOW";
                         _updateBanner.Visibility = Visibility.Visible;
 
                         _btnPlay.IsEnabled = exeExists && !running;
@@ -1062,8 +1090,11 @@ namespace ScarydrewLauncher
 
             string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ScarydrewLauncherUpdates");
             Directory.CreateDirectory(tempDir);
-            string fileName = string.IsNullOrWhiteSpace(_latestAssetName) ? ("Setup_" + _latestTag + ".exe") : _latestAssetName;
+            bool isZip = _latestAssetIsZip || (!string.IsNullOrEmpty(_latestAssetName) && _latestAssetName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+            string fileName = string.IsNullOrWhiteSpace(_latestAssetName) ? ((isZip ? "Update_" : "Setup_") + _latestTag + (isZip ? ".zip" : ".exe")) : _latestAssetName;
             string destPath = System.IO.Path.Combine(tempDir, fileName);
+            var targetGame = _selected;
+            string targetTag = _latestTag;
 
             try
             {
@@ -1072,18 +1103,19 @@ namespace ScarydrewLauncher
             catch { }
 
             _activeDownloader = new WebClient();
-            _activeDownloader.Headers.Add("User-Agent", "ScarydrewGameLauncher/1.0");
+            _activeDownloader.Headers.Add("User-Agent", "ScarydrewGameLauncher/2.0");
 
             _activeDownloader.DownloadProgressChanged += (s, e) =>
             {
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    _updateProgress.Value = e.ProgressPercentage;
+                    // Reserve 0-70% for download and 70-100% for in-launcher file extraction when updating via zip
+                    _updateProgress.Value = isZip ? (e.ProgressPercentage * 0.70) : e.ProgressPercentage;
                     double rxMb = e.BytesReceived / (1024.0 * 1024.0);
                     double totMb = (e.TotalBytesToReceive > 0 ? e.TotalBytesToReceive : _latestAssetSize) / (1024.0 * 1024.0);
                     _updateStatusText.Text = totMb > 0
-                        ? string.Format("Downloading {0}...  {1}%  ({2:0.1} / {3:0.1} MB)", _latestTag, e.ProgressPercentage, rxMb, totMb)
-                        : string.Format("Downloading {0}...  {1:0.1} MB", _latestTag, rxMb);
+                        ? string.Format("Downloading {0}...  {1}%  ({2:0.1} / {3:0.1} MB)", targetTag, e.ProgressPercentage, rxMb, totMb)
+                        : string.Format("Downloading {0}...  {1:0.1} MB", targetTag, rxMb);
                 }));
             };
 
@@ -1091,29 +1123,36 @@ namespace ScarydrewLauncher
             {
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    _isDownloadingUpdate = false;
-                    _btnCheckUpdate.IsEnabled = true;
-
                     if (e.Error != null)
                     {
+                        _isDownloadingUpdate = false;
+                        _btnCheckUpdate.IsEnabled = true;
                         _btnDownloadUpdate.IsEnabled = true;
-                        _btnDownloadUpdate.Content = "RETRY DOWNLOAD";
+                        _btnDownloadUpdate.Content = "RETRY UPDATE";
                         _btnPlay.IsEnabled = true;
                         _updateStatusText.Text = "Download failed: " + e.Error.Message;
                         return;
                     }
 
+                    if (isZip)
+                    {
+                        ApplyInLauncherZipUpdateAsync(destPath, targetGame, targetTag);
+                        return;
+                    }
+
+                    // Fallback for legacy .exe-only releases: run Inno Setup silently in-place
+                    _isDownloadingUpdate = false;
+                    _btnCheckUpdate.IsEnabled = true;
                     _updateProgress.Value = 100;
-                    _updateStatusText.Text = "Download complete! Launching installer...";
+                    _updateStatusText.Text = "Download complete! Installing silently...";
 
                     try
                     {
-                        // Pre-fill the current install root (parent of Launcher\) so the update installs cleanly in-place!
                         string installRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(_baseDir, ".."));
                         var psi = new ProcessStartInfo
                         {
                             FileName = destPath,
-                            Arguments = "/SP- /DIR=\"" + installRoot.TrimEnd('\\') + "\"",
+                            Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /SP- /DIR=\"" + installRoot.TrimEnd('\\') + "\"",
                             UseShellExecute = true
                         };
                         Process.Start(psi);
@@ -1124,13 +1163,266 @@ namespace ScarydrewLauncher
                         _btnDownloadUpdate.IsEnabled = true;
                         _btnDownloadUpdate.Content = "INSTALL UPDATE";
                         _btnPlay.IsEnabled = true;
-                        MessageBox.Show("Downloaded installer to:\n" + destPath + "\n\nCould not launch automatically: " + launchEx.Message,
+                        MessageBox.Show("Downloaded update to:\n" + destPath + "\n\nCould not launch automatically: " + launchEx.Message,
                             "Update Ready", MessageBoxButton.OK, MessageBoxImage.Warning);
                     }
                 }));
             };
 
             _activeDownloader.DownloadFileAsync(new Uri(_latestAssetUrl), destPath);
+        }
+
+        private void ApplyInLauncherZipUpdateAsync(string zipPath, GameEntry targetGame, string targetTag)
+        {
+            _btnDownloadUpdate.Content = "Updating Files...";
+            _updateStatusText.Text = "Preparing staged update...";
+
+            string installRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(_baseDir, ".."));
+            string stageDir = System.IO.Path.Combine(installRoot, "_update_stage");
+            string gameExePath = ResolvePath(targetGame.executablePath);
+            string gameBuildDir = !string.IsNullOrEmpty(gameExePath)
+                ? System.IO.Path.GetDirectoryName(gameExePath)
+                : System.IO.Path.Combine(installRoot, "Builds", "65340285Boars");
+
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                bool launcherSelfUpdateNeeded = false;
+                string pendingLauncherNewExe = null;
+                string errorMsg = null;
+
+                try
+                {
+                    if (Directory.Exists(stageDir))
+                        Directory.Delete(stageDir, true);
+                    Directory.CreateDirectory(stageDir);
+
+                    string stageRootPrefix = System.IO.Path.GetFullPath(stageDir);
+                    if (!stageRootPrefix.EndsWith(System.IO.Path.DirectorySeparatorChar.ToString()))
+                        stageRootPrefix += System.IO.Path.DirectorySeparatorChar;
+
+                    // 1. Extract zip safely into staging folder with live progress (70% -> 92%)
+                    using (var archive = ZipFile.OpenRead(zipPath))
+                    {
+                        int total = Math.Max(1, archive.Entries.Count);
+                        int done = 0;
+                        foreach (var entry in archive.Entries)
+                        {
+                            done++;
+                            string rel = entry.FullName.Replace('/', System.IO.Path.DirectorySeparatorChar);
+                            string destFile = System.IO.Path.GetFullPath(System.IO.Path.Combine(stageDir, rel));
+                            if (!destFile.StartsWith(stageRootPrefix, StringComparison.OrdinalIgnoreCase))
+                                throw new InvalidOperationException("Blocked unsafe path in archive: " + entry.FullName);
+
+                            if (string.IsNullOrEmpty(entry.Name))
+                            {
+                                Directory.CreateDirectory(destFile);
+                            }
+                            else
+                            {
+                                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(destFile));
+                                entry.ExtractToFile(destFile, true);
+                            }
+
+                            if (done % 8 == 0 || done == total)
+                            {
+                                double pct = 70.0 + (22.0 * done / total);
+                                int dSnap = done;
+                                Dispatcher.BeginInvoke(new Action(() =>
+                                {
+                                    _updateProgress.Value = pct;
+                                    _updateStatusText.Text = string.Format("Extracting {0}...  ({1} / {2} files)", targetTag, dSnap, total);
+                                }));
+                            }
+                        }
+                    }
+
+                    // 2. Locate staged game build directory
+                    string stagedBuildDir = System.IO.Path.Combine(stageDir, "Builds", "65340285Boars");
+                    if (!Directory.Exists(stagedBuildDir))
+                    {
+                        string[] foundExes = Directory.GetFiles(stageDir, "65340285Boars.exe", SearchOption.AllDirectories);
+                        if (foundExes.Length > 0)
+                            stagedBuildDir = System.IO.Path.GetDirectoryName(foundExes[0]);
+                    }
+                    if (!Directory.Exists(stagedBuildDir))
+                        throw new DirectoryNotFoundException("Update archive did not contain the game build folder.");
+
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        _updateProgress.Value = 94;
+                        _updateStatusText.Text = "Swapping game files in-place...";
+                    }));
+
+                    // 3. Atomically swap game build directory (keeping old copy as rollback backup until swap succeeds)
+                    string buildsParent = System.IO.Path.GetDirectoryName(gameBuildDir);
+                    Directory.CreateDirectory(buildsParent);
+                    string backupDir = System.IO.Path.Combine(buildsParent, "_old_backup_" + DateTime.Now.Ticks);
+                    bool swapped = false;
+                    try
+                    {
+                        if (Directory.Exists(gameBuildDir))
+                            Directory.Move(gameBuildDir, backupDir);
+                        Directory.Move(stagedBuildDir, gameBuildDir);
+                        swapped = true;
+                        try { if (Directory.Exists(backupDir)) Directory.Delete(backupDir, true); } catch { }
+                    }
+                    catch
+                    {
+                        // Rollback if atomic rename failed, then fall back to recursive copy
+                        if (!swapped)
+                        {
+                            try
+                            {
+                                if (!Directory.Exists(gameBuildDir) && Directory.Exists(backupDir))
+                                    Directory.Move(backupDir, gameBuildDir);
+                            }
+                            catch { }
+                            CopyDirectoryOverwrite(stagedBuildDir, gameBuildDir);
+                        }
+                    }
+
+                    // 4. Update Launcher Covers/Icon (never touching games.json!)
+                    string stagedLauncherDir = System.IO.Path.Combine(stageDir, "Launcher");
+                    if (Directory.Exists(stagedLauncherDir))
+                    {
+                        string stagedCovers = System.IO.Path.Combine(stagedLauncherDir, "Covers");
+                        if (Directory.Exists(stagedCovers))
+                            CopyDirectoryOverwrite(stagedCovers, System.IO.Path.Combine(_baseDir, "Covers"));
+
+                        string stagedIco = System.IO.Path.Combine(stagedLauncherDir, "launcher.ico");
+                        if (File.Exists(stagedIco))
+                        {
+                            try { File.Copy(stagedIco, System.IO.Path.Combine(_baseDir, "launcher.ico"), true); } catch { }
+                        }
+
+                        // Check whether GameLauncher.exe itself changed (compare SHA-256)
+                        string stagedExe = System.IO.Path.Combine(stagedLauncherDir, "GameLauncher.exe");
+                        string currentExe = System.IO.Path.Combine(_baseDir, "GameLauncher.exe");
+                        if (File.Exists(stagedExe) && File.Exists(currentExe))
+                        {
+                            if (!string.Equals(ComputeFileSha256(stagedExe), ComputeFileSha256(currentExe), StringComparison.OrdinalIgnoreCase))
+                            {
+                                pendingLauncherNewExe = currentExe + ".new";
+                                File.Copy(stagedExe, pendingLauncherNewExe, true);
+                                launcherSelfUpdateNeeded = true;
+                            }
+                        }
+                    }
+
+                    // 5. Clean up staging & downloaded zip
+                    try { if (Directory.Exists(stageDir)) Directory.Delete(stageDir, true); } catch { }
+                    try { if (File.Exists(zipPath)) File.Delete(zipPath); } catch { }
+                }
+                catch (Exception ex)
+                {
+                    errorMsg = ex.Message;
+                    try { if (Directory.Exists(stageDir)) Directory.Delete(stageDir, true); } catch { }
+                }
+
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _isDownloadingUpdate = false;
+                    _btnCheckUpdate.IsEnabled = true;
+
+                    if (errorMsg != null)
+                    {
+                        _btnDownloadUpdate.IsEnabled = true;
+                        _btnDownloadUpdate.Content = "RETRY UPDATE";
+                        _btnPlay.IsEnabled = true;
+                        _updateStatusText.Text = "Update failed: " + errorMsg;
+                        MessageBox.Show(this, "In-launcher update failed:\n" + errorMsg, "Update Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
+                    }
+
+                    // Update installed version in games.json while keeping play stats & launch args intact
+                    targetGame.version = targetTag;
+                    SaveLibrary();
+
+                    _updateRequiredForSelected = false;
+                    _updateProgress.Value = 100;
+
+                    if (launcherSelfUpdateNeeded && !string.IsNullOrEmpty(pendingLauncherNewExe))
+                    {
+                        _updateStatusText.Text = "Updated to " + targetTag + "! Refreshing Launcher...";
+                        LaunchSelfSwapAndRestart(pendingLauncherNewExe);
+                        return;
+                    }
+
+                    _updateBanner.Visibility = Visibility.Collapsed;
+                    _updateProgress.Visibility = Visibility.Collapsed;
+                    _updateStatusText.Visibility = Visibility.Collapsed;
+                    _heroVersion.Text = targetTag;
+                    _heroUpdateBadge.BorderBrush = AccentGreen;
+                    _heroUpdateBadgeText.Foreground = AccentGreen;
+                    _heroUpdateBadgeText.Text = "Up to date (" + targetTag + ")";
+
+                    _btnPlay.IsEnabled = true;
+                    _btnPlay.Content = "PLAY";
+                    _btnPlay.Background = AccentAmber;
+                    RefreshSidebar();
+                }));
+            });
+        }
+
+        private static void CopyDirectoryOverwrite(string srcDir, string dstDir)
+        {
+            Directory.CreateDirectory(dstDir);
+            foreach (string file in Directory.GetFiles(srcDir))
+            {
+                string dest = System.IO.Path.Combine(dstDir, System.IO.Path.GetFileName(file));
+                File.Copy(file, dest, true);
+            }
+            foreach (string sub in Directory.GetDirectories(srcDir))
+            {
+                string destSub = System.IO.Path.Combine(dstDir, System.IO.Path.GetFileName(sub));
+                CopyDirectoryOverwrite(sub, destSub);
+            }
+        }
+
+        private static string ComputeFileSha256(string path)
+        {
+            using (var sha = SHA256.Create())
+            using (var fs = File.OpenRead(path))
+            {
+                byte[] hash = sha.ComputeHash(fs);
+                return BitConverter.ToString(hash).Replace("-", "");
+            }
+        }
+
+        private void LaunchSelfSwapAndRestart(string newExePath)
+        {
+            try
+            {
+                string currentExe = System.IO.Path.Combine(_baseDir, "GameLauncher.exe");
+                string batPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "scarydrew_launcher_swap.cmd");
+                int pid = Process.GetCurrentProcess().Id;
+                string script =
+                    "@echo off\r\n" +
+                    ":waitloop\r\n" +
+                    "tasklist /FI \"PID eq " + pid + "\" 2>NUL | find /I \"" + pid + "\" >NUL\r\n" +
+                    "if not errorlevel 1 (timeout /t 1 /nobreak >NUL & goto waitloop)\r\n" +
+                    "move /Y \"" + newExePath + "\" \"" + currentExe + "\" >NUL\r\n" +
+                    "start \"\" \"" + currentExe + "\"\r\n" +
+                    "del \"%~f0\" >NUL 2>&1\r\n";
+                File.WriteAllText(batPath, script);
+
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = "/c \"" + batPath + "\"",
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                });
+                Application.Current.Shutdown();
+            }
+            catch
+            {
+                _updateBanner.Visibility = Visibility.Collapsed;
+                _btnPlay.IsEnabled = true;
+                _btnPlay.Content = "PLAY";
+                _btnPlay.Background = AccentAmber;
+            }
         }
 
         private static int CompareSemVer(string a, string b)

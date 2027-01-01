@@ -226,6 +226,65 @@
     font-size: 13px;
 }
 
+.settings-modal-card {
+    width: 860px;
+}
+
+.settings-tab-bar {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-bottom: 14px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--border-subtle);
+    padding-bottom: 10px;
+}
+
+.settings-tab-btn {
+    flex-grow: 1;
+    height: 38px;
+    margin-left: 3px;
+    margin-right: 3px;
+    background-color: rgba(42, 32, 23, 0.92);
+    border-width: 1.5px;
+    border-color: var(--border-wood);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+}
+
+.settings-tab-btn:hover {
+    background-color: rgba(66, 48, 32, 0.96);
+    color: var(--text-primary);
+}
+
+.settings-tab-active {
+    background-color: rgba(152, 92, 24, 0.96);
+    border-color: var(--accent-gold);
+    color: #FFF9EC;
+}
+
+.settings-pane {
+    flex-direction: column;
+}
+
+.keybinds-card {
+    background-color: rgba(15, 12, 9, 0.78);
+    border-width: 1px;
+    border-color: var(--border-subtle);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 4px;
+}
+
+.keybind-line {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+    white-space: normal;
+}
+
 .settings-scroll {
     flex-grow: 1;
     flex-shrink: 1;

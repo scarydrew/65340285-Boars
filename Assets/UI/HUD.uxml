@@ -7,22 +7,25 @@
 
         <!-- Top Row: Floating Resource Icons + Minimal Compass & Processor + Floating Boar Counter -->
         <ui:VisualElement class="top-row" picking-mode="Ignore">
-            <!-- Top-Left Resource Icons & Shadowed Numbers -->
-            <ui:VisualElement name="hud-res-cluster" class="resource-strip hud-cluster" picking-mode="Ignore">
-                <ui:VisualElement name="pill-meat" class="res-item" picking-mode="Ignore">
-                    <ui:VisualElement class="res-icon icon-meat" picking-mode="Ignore" />
-                    <ui:Label name="val-meat" text="0" class="res-value" picking-mode="Ignore" />
-                </ui:VisualElement>
+            <!-- Top-Left Column: Resource Icons + Optional Live FPS Pill -->
+            <ui:VisualElement class="top-left-col" picking-mode="Ignore">
+                <ui:VisualElement name="hud-res-cluster" class="resource-strip hud-cluster" picking-mode="Ignore">
+                    <ui:VisualElement name="pill-meat" class="res-item" picking-mode="Ignore">
+                        <ui:VisualElement class="res-icon icon-meat" picking-mode="Ignore" />
+                        <ui:Label name="val-meat" text="0" class="res-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
 
-                <ui:VisualElement name="pill-wood" class="res-item" picking-mode="Ignore">
-                    <ui:VisualElement class="res-icon icon-wood" picking-mode="Ignore" />
-                    <ui:Label name="val-wood" text="0" class="res-value" picking-mode="Ignore" />
-                </ui:VisualElement>
+                    <ui:VisualElement name="pill-wood" class="res-item" picking-mode="Ignore">
+                        <ui:VisualElement class="res-icon icon-wood" picking-mode="Ignore" />
+                        <ui:Label name="val-wood" text="0" class="res-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
 
-                <ui:VisualElement name="pill-stone" class="res-item" picking-mode="Ignore">
-                    <ui:VisualElement class="res-icon icon-stone" picking-mode="Ignore" />
-                    <ui:Label name="val-stone" text="0" class="res-value" picking-mode="Ignore" />
+                    <ui:VisualElement name="pill-stone" class="res-item" picking-mode="Ignore">
+                        <ui:VisualElement class="res-icon icon-stone" picking-mode="Ignore" />
+                        <ui:Label name="val-stone" text="0" class="res-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
+                <ui:Label name="fps-counter" text="60 FPS" class="fps-counter hidden" picking-mode="Ignore" />
             </ui:VisualElement>
 
             <!-- Top-Center: Minimal Zero-Chrome Compass + Contextual Processor Hairline -->

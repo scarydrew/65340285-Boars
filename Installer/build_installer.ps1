@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "0.6.0"
+    [string]$Version = "0.6.1"
 )
 
 $ErrorActionPreference = "Stop"
@@ -22,8 +22,10 @@ if (-not $iscc) {
 }
 
 # 2. Verify standalone game build and launcher exist
-$gameExe = Join-Path $repoRoot "Builds\65340285Boars\65340285Boars.exe"
-$launcherExe = Join-Path $repoRoot "Launcher\GameLauncher.exe"
+$gameDir     = Join-Path $repoRoot "Builds\65340285Boars"
+$gameExe     = Join-Path $gameDir "65340285Boars.exe"
+$launcherDir = Join-Path $repoRoot "Launcher"
+$launcherExe = Join-Path $launcherDir "GameLauncher.exe"
 if (-not (Test-Path $gameExe)) { throw "Missing game build at $gameExe. Build the Unity standalone player first." }
 if (-not (Test-Path $launcherExe)) { throw "Missing GameLauncher.exe at $launcherExe." }
 
@@ -55,18 +57,50 @@ $cleanManifest = @{
 $stagedJson = Join-Path $stagingDir "games.json"
 [System.IO.File]::WriteAllText($stagedJson, $cleanManifest, (New-Object System.Text.UTF8Encoding $false))
 
-# 4. Compile Inno Setup single-file Windows installer
+# 4. Compile Inno Setup single-file Windows installer (for first-time installs)
 $issFile = Join-Path $scriptDir "setup.iss"
-Write-Output "Compiling installer v$Version using $iscc..."
+Write-Output "Compiling first-time Setup installer v$Version using $iscc..."
 & $iscc "/DMyAppVersion=$Version" "$issFile"
 if ($LASTEXITCODE -ne 0) {
     throw "ISCC.exe failed with exit code $LASTEXITCODE"
 }
 
-$outExe = Join-Path $repoRoot "Builds\Installer\65340285_Boars_Setup_v$Version.exe"
+$outDir = Join-Path $repoRoot "Builds\Installer"
+$outExe = Join-Path $outDir "65340285_Boars_Setup_v$Version.exe"
 if (-not (Test-Path $outExe)) {
     throw "Expected installer not found at $outExe"
 }
+$exeMb = [math]::Round((Get-Item $outExe).Length / 1MB, 2)
+Write-Output "Built Setup Installer: $outExe ($exeMb MB)"
 
-$sizeMb = [math]::Round((Get-Item $outExe).Length / 1MB, 2)
-Write-Output "SUCCESS! Built installer: $outExe ($sizeMb MB)"
+# 5. Build clean In-Launcher Update ZIP (for zero-wizard in-place Launcher updates!)
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+$zipStage = Join-Path $repoRoot "Temp\UpdateZipStaging"
+if (Test-Path $zipStage) { Remove-Item -Recurse -Force $zipStage }
+$zipGameDst     = Join-Path $zipStage "Builds\65340285Boars"
+$zipLauncherDst = Join-Path $zipStage "Launcher"
+New-Item -ItemType Directory -Force -Path $zipGameDst, $zipLauncherDst | Out-Null
+
+# Copy game build excluding debug / BackUpThisFolder / DoNotShip / *.pdb
+robocopy "$gameDir" "$zipGameDst" /E /XD "*_BackUpThisFolder*" "*_DoNotShip*" /XF "*.pdb" /NFL /NDL /NJH /NJS /NC /NS | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "robocopy failed copying game build (exit $LASTEXITCODE)" }
+
+# Copy Launcher binary, icon & covers (never games.json so user history stays intact!)
+Copy-Item -Force $launcherExe (Join-Path $zipLauncherDst "GameLauncher.exe")
+$icoSrc = Join-Path $launcherDir "launcher.ico"
+if (Test-Path $icoSrc) { Copy-Item -Force $icoSrc (Join-Path $zipLauncherDst "launcher.ico") }
+$coversSrc = Join-Path $launcherDir "Covers"
+if (Test-Path $coversSrc) {
+    Copy-Item -Recurse -Force $coversSrc (Join-Path $zipLauncherDst "Covers")
+}
+
+$outZip = Join-Path $outDir "65340285_Boars_Update_v$Version.zip"
+if (Test-Path $outZip) { Remove-Item -Force $outZip }
+Write-Output "Creating In-Launcher Update archive: $outZip ..."
+[System.IO.Compression.ZipFile]::CreateFromDirectory($zipStage, $outZip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+Remove-Item -Recurse -Force $zipStage
+
+$zipMb = [math]::Round((Get-Item $outZip).Length / 1MB, 2)
+Write-Output "SUCCESS! Built Setup ($exeMb MB) and In-Launcher Update Zip ($zipMb MB)"

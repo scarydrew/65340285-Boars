@@ -11,13 +11,12 @@ using UnityEngine.UIElements;
 namespace Incremental.Core
 {
     /// <summary>
-    /// Comprehensive modern PC game settings backed by PlayerPrefs and applied live:
-    /// Audio (Master/Music/Ambient/SFX/UI/MuteUnfocused),
-    /// Display & Graphics (Window Mode, Resolution with Native auto-detect, VSync, FPS Cap,
-    /// Render Scale, MSAA, Shadow Distance, Draw Distance preset, Bloom, Vignette),
-    /// Controls & Camera (Sensitivity, Invert Y, FOV, Camera Distance, Screen Shake, Hit-Stop),
-    /// and Interface & Accessibility (UI Scale, Auto-Boost Small Screens, HUD Text Backdrop Contrast,
-    /// Floating Text Scale, Floating Numbers, Compass).
+    /// Full modern PC game settings suite backed by PlayerPrefs and applied live:
+    /// - Display: Window Mode, Resolution (Native auto-detect + Screen.resolutions), VSync, FPS Cap, Brightness/Exposure, FPS Counter
+    /// - Graphics: Quality Preset (Low/Medium/High/Ultra/Custom), Render Scale, Texture Quality, MSAA, Draw Distance, Shadow Distance, Anisotropic Filtering, Bloom, Vignette
+    /// - Interface & Accessibility: UI Scale (75%-150%), Auto-Boost Small Screens, HUD Text Backdrop, Floating Text Scale, Floating Damage Numbers, Compass
+    /// - Audio: Master, Music, Ambient, SFX, UI, Mute When Unfocused
+    /// - Controls & Camera: Mouse Sensitivity, Invert Y, Invert X, FOV, Camera Distance, Screen Shake, Hit-Stop
     /// </summary>
     [NoAutoStaticsCleanup]
     public static class GameSettings
@@ -37,15 +36,22 @@ namespace Incremental.Core
         private const string KResH         = "boars_set_resh";
         private const string KVSync        = "boars_set_vsync";
         private const string KFpsCap       = "boars_set_fpscap";
+        private const string KBrightness   = "boars_set_brightness";
+        private const string KShowFps      = "boars_set_showfps";
+
+        private const string KQualityPre   = "boars_set_qpreset";
         private const string KRenderScale  = "boars_set_rscale";
+        private const string KTexQuality   = "boars_set_texqual";
         private const string KMsaa         = "boars_set_msaa";
         private const string KShadow       = "boars_set_shadow";
         private const string KDrawDist     = "boars_set_drawdist";
+        private const string KAniso        = "boars_set_aniso";
         private const string KBloom        = "boars_set_bloom";
         private const string KVignette     = "boars_set_vignette";
 
         private const string KMouseSens    = "boars_set_sens";
         private const string KInvertY      = "boars_set_inverty";
+        private const string KInvertX      = "boars_set_invertx";
         private const string KFov          = "boars_set_fov";
         private const string KCamDist      = "boars_set_camdist";
         private const string KShake        = "boars_set_shake";
@@ -59,6 +65,7 @@ namespace Incremental.Core
         private const string KShowCompass  = "boars_set_compass";
 
         private static bool _appliedStartupDisplay;
+        private static bool _applyingPreset;
 
         // ===== AUDIO =====
         public static float MasterVolume
@@ -92,7 +99,7 @@ namespace Incremental.Core
             set { PlayerPrefs.SetInt(KMuteUnfocus, value ? 1 : 0); ApplyAudio(); }
         }
 
-        // ===== DISPLAY & GRAPHICS =====
+        // ===== DISPLAY =====
         // 0 = Borderless Fullscreen, 1 = Exclusive Fullscreen, 2 = Windowed
         public static int FullscreenModeIndex
         {
@@ -190,7 +197,6 @@ namespace Incremental.Core
                     TryAdd(sysRes[i].width, sysRes[i].height);
             }
 
-            // Ensure common 16:9 / 16:10 options are present when within native bounds
             TryAdd(3840, 2160);
             TryAdd(2560, 1440);
             TryAdd(1920, 1200);
@@ -199,7 +205,6 @@ namespace Incremental.Core
             TryAdd(1366, 768);
             TryAdd(1280, 720);
 
-            // Sort resolutions descending (keep Native sentinel at index 0)
             list.Sort(1, list.Count - 1, Comparer<Vector2Int>.Create((a, b) =>
             {
                 int cmp = b.x.CompareTo(a.x);
@@ -252,43 +257,143 @@ namespace Incremental.Core
             get => PlayerPrefs.GetInt(KVSync, 1) == 1;
             set { PlayerPrefs.SetInt(KVSync, value ? 1 : 0); ApplyDisplay(); }
         }
-        // 0=Uncapped, 30, 60, 120, 144
+        // 0=Uncapped, 30, 60, 120, 144, 240
         public static int TargetFps
         {
             get => PlayerPrefs.GetInt(KFpsCap, 0);
             set { PlayerPrefs.SetInt(KFpsCap, value); ApplyDisplay(); }
         }
+        // 0.60 to 1.40 (1.0 = neutral 0 EV postExposure)
+        public static float Brightness
+        {
+            get => PlayerPrefs.GetFloat(KBrightness, 1.0f);
+            set { PlayerPrefs.SetFloat(KBrightness, Mathf.Clamp(value, 0.60f, 1.40f)); ApplyGraphics(); }
+        }
+        public static bool ShowFpsCounter
+        {
+            get => PlayerPrefs.GetInt(KShowFps, 0) == 1;
+            set { PlayerPrefs.SetInt(KShowFps, value ? 1 : 0); GameEvents.RaiseSettingsChanged(); }
+        }
+
+        // ===== GRAPHICS =====
+        // 0=Low, 1=Medium, 2=High (default), 3=Ultra, 4=Custom
+        public static int QualityPreset
+        {
+            get => PlayerPrefs.GetInt(KQualityPre, 2);
+            set
+            {
+                int v = Mathf.Clamp(value, 0, 4);
+                PlayerPrefs.SetInt(KQualityPre, v);
+                if (v < 4) ApplyQualityPreset(v);
+            }
+        }
+
+        public static void ApplyQualityPreset(int preset)
+        {
+            _applyingPreset = true;
+            try
+            {
+                PlayerPrefs.SetInt(KQualityPre, Mathf.Clamp(preset, 0, 3));
+                switch (preset)
+                {
+                    case 0: // Low
+                        RenderScale = 0.80f;
+                        TextureQuality = 2; // Quarter
+                        MsaaLevel = 1;
+                        DrawDistanceLevel = 0;
+                        ShadowDistance = 35f;
+                        AnisoLevel = 0;
+                        BloomEnabled = false;
+                        VignetteEnabled = false;
+                        break;
+                    case 1: // Medium
+                        RenderScale = 0.90f;
+                        TextureQuality = 1; // Half
+                        MsaaLevel = 2;
+                        DrawDistanceLevel = 0;
+                        ShadowDistance = 65f;
+                        AnisoLevel = 1;
+                        BloomEnabled = true;
+                        VignetteEnabled = true;
+                        break;
+                    case 3: // Ultra
+                        RenderScale = 1.10f;
+                        TextureQuality = 0; // Full
+                        MsaaLevel = 4;
+                        DrawDistanceLevel = 2;
+                        ShadowDistance = 160f;
+                        AnisoLevel = 2;
+                        BloomEnabled = true;
+                        VignetteEnabled = true;
+                        break;
+                    default: // High (2)
+                        RenderScale = 1.0f;
+                        TextureQuality = 0; // Full
+                        MsaaLevel = 2;
+                        DrawDistanceLevel = 1;
+                        ShadowDistance = 95f;
+                        AnisoLevel = 2;
+                        BloomEnabled = true;
+                        VignetteEnabled = true;
+                        break;
+                }
+            }
+            finally
+            {
+                _applyingPreset = false;
+            }
+            ApplyGraphics();
+        }
+
+        private static void MarkCustomGraphicsIfManual()
+        {
+            if (!_applyingPreset)
+                PlayerPrefs.SetInt(KQualityPre, 4);
+        }
+
         public static float RenderScale
         {
             get => PlayerPrefs.GetFloat(KRenderScale, 1.0f);
-            set { PlayerPrefs.SetFloat(KRenderScale, Mathf.Clamp(value, 0.6f, 1.25f)); ApplyGraphics(); }
+            set { MarkCustomGraphicsIfManual(); PlayerPrefs.SetFloat(KRenderScale, Mathf.Clamp(value, 0.6f, 1.25f)); ApplyGraphics(); }
+        }
+        // 0 = Full, 1 = Half, 2 = Quarter (globalTextureMipmapLimit)
+        public static int TextureQuality
+        {
+            get => PlayerPrefs.GetInt(KTexQuality, 0);
+            set { MarkCustomGraphicsIfManual(); PlayerPrefs.SetInt(KTexQuality, Mathf.Clamp(value, 0, 2)); ApplyGraphics(); }
         }
         // 1=Off, 2=2x, 4=4x
         public static int MsaaLevel
         {
             get => PlayerPrefs.GetInt(KMsaa, 2);
-            set { PlayerPrefs.SetInt(KMsaa, value == 4 ? 4 : (value == 2 ? 2 : 1)); ApplyGraphics(); }
+            set { MarkCustomGraphicsIfManual(); PlayerPrefs.SetInt(KMsaa, value == 4 ? 4 : (value == 2 ? 2 : 1)); ApplyGraphics(); }
         }
         public static float ShadowDistance
         {
             get => PlayerPrefs.GetFloat(KShadow, 95f);
-            set { PlayerPrefs.SetFloat(KShadow, Mathf.Clamp(value, 25f, 180f)); ApplyGraphics(); }
+            set { MarkCustomGraphicsIfManual(); PlayerPrefs.SetFloat(KShadow, Mathf.Clamp(value, 25f, 180f)); ApplyGraphics(); }
         }
         // 0=Standard, 1=Far (default), 2=Ultra
         public static int DrawDistanceLevel
         {
             get => PlayerPrefs.GetInt(KDrawDist, 1);
-            set { PlayerPrefs.SetInt(KDrawDist, Mathf.Clamp(value, 0, 2)); ApplyGraphics(); }
+            set { MarkCustomGraphicsIfManual(); PlayerPrefs.SetInt(KDrawDist, Mathf.Clamp(value, 0, 2)); ApplyGraphics(); }
+        }
+        // 0=Off, 1=Per-Texture, 2=Forced On
+        public static int AnisoLevel
+        {
+            get => PlayerPrefs.GetInt(KAniso, 2);
+            set { MarkCustomGraphicsIfManual(); PlayerPrefs.SetInt(KAniso, Mathf.Clamp(value, 0, 2)); ApplyGraphics(); }
         }
         public static bool BloomEnabled
         {
             get => PlayerPrefs.GetInt(KBloom, 1) == 1;
-            set { PlayerPrefs.SetInt(KBloom, value ? 1 : 0); ApplyGraphics(); }
+            set { MarkCustomGraphicsIfManual(); PlayerPrefs.SetInt(KBloom, value ? 1 : 0); ApplyGraphics(); }
         }
         public static bool VignetteEnabled
         {
             get => PlayerPrefs.GetInt(KVignette, 1) == 1;
-            set { PlayerPrefs.SetInt(KVignette, value ? 1 : 0); ApplyGraphics(); }
+            set { MarkCustomGraphicsIfManual(); PlayerPrefs.SetInt(KVignette, value ? 1 : 0); ApplyGraphics(); }
         }
 
         // ===== CONTROLS & CAMERA =====
@@ -301,6 +406,11 @@ namespace Incremental.Core
         {
             get => PlayerPrefs.GetInt(KInvertY, 0) == 1;
             set { PlayerPrefs.SetInt(KInvertY, value ? 1 : 0); ApplyCamera(); }
+        }
+        public static bool InvertX
+        {
+            get => PlayerPrefs.GetInt(KInvertX, 0) == 1;
+            set { PlayerPrefs.SetInt(KInvertX, value ? 1 : 0); ApplyCamera(); }
         }
         public static float FieldOfView
         {
@@ -324,7 +434,6 @@ namespace Incremental.Core
         }
 
         // ===== INTERFACE & ACCESSIBILITY =====
-        // 0.75 to 1.50 (75% - 150%), default 1.00 (100%)
         public static float UiScale
         {
             get => PlayerPrefs.GetFloat(KUiScale, 1.0f);
@@ -346,7 +455,6 @@ namespace Incremental.Core
                 GameEvents.RaiseSettingsChanged();
             }
         }
-        // 0.0 (pure zero-chrome) to 1.0 (solid dark pill backing behind HUD text)
         public static float HudBackdropOpacity
         {
             get => PlayerPrefs.GetFloat(KHudBgAlpha, 0.48f);
@@ -356,7 +464,6 @@ namespace Incremental.Core
                 GameEvents.RaiseSettingsChanged();
             }
         }
-        // 0.75 to 1.60 (75% - 160%) scale for 3D-projected floating damage & loot popups
         public static float FloatingTextScale
         {
             get => PlayerPrefs.GetFloat(KFloatScale, 1.0f);
@@ -383,8 +490,9 @@ namespace Incremental.Core
             string[] keys =
             {
                 KMasterVol, KMusicVol, KAmbVol, KSfxVol, KUiVol, KMuteUnfocus,
-                KFullMode, KResW, KResH, KVSync, KFpsCap, KRenderScale, KMsaa, KShadow, KDrawDist, KBloom, KVignette,
-                KMouseSens, KInvertY, KFov, KCamDist, KShake, KHitStop,
+                KFullMode, KResW, KResH, KVSync, KFpsCap, KBrightness, KShowFps,
+                KQualityPre, KRenderScale, KTexQuality, KMsaa, KShadow, KDrawDist, KAniso, KBloom, KVignette,
+                KMouseSens, KInvertY, KInvertX, KFov, KCamDist, KShake, KHitStop,
                 KUiScale, KSmallBoost, KHudBgAlpha, KFloatScale, KFloatNums, KShowCompass
             };
             for (int i = 0; i < keys.Length; i++) PlayerPrefs.DeleteKey(keys[i]);
@@ -486,7 +594,7 @@ namespace Incremental.Core
             var targetRef = new Vector2Int(refW, refH);
 
             var visited = new HashSet<PanelSettings>();
-            var renderers = Object.FindObjectsByType<PanelRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var renderers = Object.FindObjectsByType<PanelRenderer>(FindObjectsInactive.Include);
             for (int i = 0; i < renderers.Length; i++)
             {
                 var ps = renderers[i] != null ? renderers[i].panelSettings : null;
@@ -494,7 +602,7 @@ namespace Incremental.Core
                     ApplyScaleToPanelSettings(ps, targetRef);
             }
 
-            var docs = Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var docs = Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include);
             for (int i = 0; i < docs.Length; i++)
             {
                 var ps = docs[i] != null ? docs[i].panelSettings : null;
@@ -536,6 +644,7 @@ namespace Incremental.Core
             }
 
             float sens = MouseSensitivity;
+            float xSign = InvertX ? -1f : 1f;
             float ySign = InvertY ? 1f : -1f;
             var axisCtrl = Object.FindAnyObjectByType<CinemachineInputAxisController>();
             if (axisCtrl != null && axisCtrl.Controllers != null)
@@ -543,7 +652,7 @@ namespace Incremental.Core
                 for (int i = 0; i < axisCtrl.Controllers.Count; i++)
                 {
                     var c = axisCtrl.Controllers[i];
-                    if (c.Name == "Look Orbit X") c.Input.Gain = 1.0f * sens;
+                    if (c.Name == "Look Orbit X") c.Input.Gain = xSign * sens;
                     else if (c.Name == "Look Orbit Y") c.Input.Gain = ySign * sens;
                 }
             }
@@ -551,6 +660,14 @@ namespace Incremental.Core
 
         public static void ApplyGraphics()
         {
+            QualitySettings.globalTextureMipmapLimit = TextureQuality;
+            QualitySettings.anisotropicFiltering = AnisoLevel switch
+            {
+                0 => AnisotropicFiltering.Disable,
+                1 => AnisotropicFiltering.Enable,
+                _ => AnisotropicFiltering.ForceEnable
+            };
+
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {
                 urp.shadowDistance = ShadowDistance;
@@ -563,6 +680,11 @@ namespace Incremental.Core
             {
                 if (vol.sharedProfile.TryGet<Bloom>(out var bloom)) bloom.active = BloomEnabled;
                 if (vol.sharedProfile.TryGet<Vignette>(out var vig)) vig.active = VignetteEnabled;
+                if (vol.sharedProfile.TryGet<ColorAdjustments>(out var ca))
+                {
+                    ca.postExposure.overrideState = true;
+                    ca.postExposure.value = (Brightness - 1.0f) * 2.0f; // 0.6..1.4 -> -0.8..+0.8 EV
+                }
             }
 
             ApplyCamera();
