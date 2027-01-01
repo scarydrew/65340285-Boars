@@ -31,7 +31,9 @@ namespace Incremental.Core
         Character,      // [U] Everywhere 2-Tab: Player Upgrades + Class Ability Trees
         Inventory,      // [I] Inventory, Live Stats & Paperdoll Equipment
         WorldMap,       // [M] World Map + Camp Recall
-        EvolutionModal  // Herd Evolution Milestone modal (requires clicking OK!)
+        EvolutionModal, // Herd Evolution Milestone modal (requires clicking OK!)
+        BossSiegeModal, // Final Boss attacking camp warning modal!
+        VictoryModal    // Grand Victory Screen when all 65,340,285 boars are slain!
     }
 
     public struct HitEventData
@@ -73,6 +75,12 @@ namespace Incremental.Core
         public static event Action<double, double, int> OnXpChanged;
         public static event Action<int> OnLevelUp;
         public static event Action<float, float> OnStaminaChanged;
+        public static event Action<double, double> OnHealthChanged;
+        public static event Action<double, double, float, Vector3, string> OnPlayerDamaged;
+        public static event Action<Vector3, int> OnPlayerCollapsed;
+        public static event Action<bool, Vector3, int> OnDeathLootChanged;
+        public static event Action<int> OnDeathLootRecovered;
+        public static event Action<Vector3, bool> OnBoarAggroAttack;
         public static event Action<bool> OnCampfireRestChanged;
         public static event Action<HitEventData> OnTargetHit;
         public static event Action<bool> OnBoarKilled;
@@ -102,6 +110,14 @@ namespace Incremental.Core
         public static event Action<bool, float, float> OnCampRecallCastChanged;
         public static event Action<bool, Vector3, float> OnBoarTrackerChanged;
         public static event Action OnSettingsChanged;
+        public static event Action<string> OnBossSiegeTriggered;
+        public static event Action<bool, string, double, double, Vector3> OnBossStatusChanged;
+        public static event Action<int, string> OnBossPhaseChanged;
+        public static event Action<string, Vector3> OnBossAbilityTriggered;
+        public static event Action<bool, int, int> OnSplitHordeChanged;
+        public static event Action<bool, string, string, int, double, double> OnWorldBossHudChanged;
+        public static event Action<string, string, string> OnWorldBossDefeated;
+        public static event Action OnVictoryAchieved;
 
         public static void RaiseResourceChanged(ResourceType type, double newAmount, double delta) =>
             OnResourceChanged?.Invoke(type, newAmount, delta);
@@ -114,6 +130,24 @@ namespace Incremental.Core
 
         public static void RaiseStaminaChanged(float current, float max) =>
             OnStaminaChanged?.Invoke(current, max);
+
+        public static void RaiseHealthChanged(double current, double max) =>
+            OnHealthChanged?.Invoke(current, max);
+
+        public static void RaisePlayerDamaged(double finalDamage, double rawDamage, float mitigatedFraction, Vector3 hitDir, string sourceName) =>
+            OnPlayerDamaged?.Invoke(finalDamage, rawDamage, mitigatedFraction, hitDir, sourceName);
+
+        public static void RaisePlayerCollapsed(Vector3 deathPos, int droppedItemCount) =>
+            OnPlayerCollapsed?.Invoke(deathPos, droppedItemCount);
+
+        public static void RaiseDeathLootChanged(bool active, Vector3 worldPos, int itemCount) =>
+            OnDeathLootChanged?.Invoke(active, worldPos, itemCount);
+
+        public static void RaiseDeathLootRecovered(int itemCount) =>
+            OnDeathLootRecovered?.Invoke(itemCount);
+
+        public static void RaiseBoarAggroAttack(Vector3 pos, bool isBoss) =>
+            OnBoarAggroAttack?.Invoke(pos, isBoss);
 
         public static void RaiseCampfireRestChanged(bool isResting) =>
             OnCampfireRestChanged?.Invoke(isResting);
@@ -185,5 +219,17 @@ namespace Incremental.Core
         public static void RaiseBoarTrackerChanged(bool active, Vector3 worldPos, float distanceMeters) =>
             OnBoarTrackerChanged?.Invoke(active, worldPos, distanceMeters);
         public static void RaiseSettingsChanged() => OnSettingsChanged?.Invoke();
+        public static void RaiseBossSiegeTriggered(string bossName) => OnBossSiegeTriggered?.Invoke(bossName);
+        public static void RaiseBossStatusChanged(bool active, string bossName, double currentHp, double maxHp, Vector3 worldPos) =>
+            OnBossStatusChanged?.Invoke(active, bossName, currentHp, maxHp, worldPos);
+        public static void RaiseBossPhaseChanged(int phase, string phaseTitle) => OnBossPhaseChanged?.Invoke(phase, phaseTitle);
+        public static void RaiseBossAbilityTriggered(string abilityKind, Vector3 pos) => OnBossAbilityTriggered?.Invoke(abilityKind, pos);
+        public static void RaiseSplitHordeChanged(bool active, int remaining, int totalSpawned) =>
+            OnSplitHordeChanged?.Invoke(active, remaining, totalSpawned);
+        public static void RaiseWorldBossHudChanged(bool active, string bossName, string subtitle, int bossTier, double curHp, double maxHp) =>
+            OnWorldBossHudChanged?.Invoke(active, bossName, subtitle, bossTier, curHp, maxHp);
+        public static void RaiseWorldBossDefeated(string bossId, string bossName, string rewardSummary) =>
+            OnWorldBossDefeated?.Invoke(bossId, bossName, rewardSummary);
+        public static void RaiseVictoryAchieved() => OnVictoryAchieved?.Invoke();
     }
 }

@@ -127,6 +127,19 @@ namespace Incremental.Editor
         private const string PathForestHeroMusic     = "Assets/HERO Epic Fantasy Orchestral Music Pack v1.2/Tracks WAV/01b Hero's Journey [Loop].wav";
         private const string PathForestGloryMusic    = "Assets/HERO Epic Fantasy Orchestral Music Pack v1.2/Tracks WAV/08.1b We Fight For Glory (full) [Loop].wav";
         private const string PathForestHumanMusic    = "Assets/2016_ON_Music_Pack_01/2016_ON_Just_Music_Pack_01_OGG/004_Brave_Human_Loop1.ogg";
+        private const string PathForestDayMusic      = "Assets/Music/Looped/Music Loops_Pablo Wunderlich - Forest Day Theme.wav";
+        private const string PathPlayerHurtClip      = "Assets/RegularImpactsSFX/ImpactPunchBag01/SFX_impactpunchbag05.wav";
+        private const string PathVictoryFanfareClip  = "Assets/8-bit SFX & UI Sounds/Victory/3_Victory.wav";
+        private const string PathCoinSparkleClip     = "Assets/Score and Times - Game Sound Solutions/8 bits/coin_1_c.wav";
+        private const string PathBossFireProjPrefab  = "Assets/Nora Squad/Demo Particles/Prefabs/NS_FX_Projectile_Fire.prefab";
+        private const string PathBossFireBurstPrefab = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/VFX/Fire&Smoke/Prefabs/PS_FireParticle.prefab";
+        private const string PathBossSmokeBurstPrefab= "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/VFX/Fire&Smoke/Prefabs/PS_SmokeParticle.prefab";
+        private const string PathWbT1Werewolf        = "Assets/PaidAssets/HeroicCreatures/Assets/HeroicFantasyCreaturesFullPackVol1/Mythological Creatures Pack/Werewolf/Prefabs/Werewolf.prefab";
+        private const string PathWbT2Orc             = "Assets/PaidAssets/HeroicCreatures/Assets/HeroicFantasyCreaturesFullPackVol1/Must Have Fantasy Villains Pack/Orc/Prefabs/Orc.prefab";
+        private const string PathWbT3Cyclops         = "Assets/PaidAssets/HeroicCreatures/Assets/HeroicFantasyCreaturesFullPackVol1/Must Have Fantasy Villains Pack/Cyclops/Prefabs/Cyclops.prefab";
+        private const string PathWbT4Hydra           = "Assets/PaidAssets/HeroicCreatures/Assets/HeroicFantasyCreaturesFullPackVol1/Fantasy Lizards Pack/Hydra/Prefabs/Hydra_PBR.prefab";
+        private const string PathWbT5DemonLord       = "Assets/PaidAssets/HeroicCreatures/Assets/HeroicFantasyCreaturesFullPackVol1/Demonic Creatures Pack/Demon Lord/Prefabs/DemonLord_PBR.prefab";
+        private const string PaidSfxDir              = "Assets/PaidAssets/UniversalSoundFX";
         private const string PathForestAmbClip       = "Assets/Nature - Essentials/Ambiance_Forest_Birds_Loop_Stereo.wav";
         private const string PathFireAmbClip         = "Assets/Nature - Essentials/Ambiance_Firecamp_Small_Loop_Mono.wav";
         private const string PathFistBoarClip        = "Assets/Leohpaz/RPG_Essentials_Free/10_Battle_SFX/15_Impact_flesh_02.wav";
@@ -2887,6 +2900,17 @@ namespace Incremental.Editor
             spawner.pickupPrefab = pickupPrefab;
             spawner.woodDropPrefab = woodDropPrefab;
             spawner.stoneDropPrefab = stoneDropPrefab;
+            spawner.bossFireProjectilePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PathBossFireProjPrefab);
+            spawner.bossFireBurstPrefab      = AssetDatabase.LoadAssetAtPath<GameObject>(PathBossFireBurstPrefab);
+            spawner.bossSmokeBurstPrefab     = AssetDatabase.LoadAssetAtPath<GameObject>(PathBossSmokeBurstPrefab);
+            spawner.worldBossPrefabs = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<GameObject>(PathWbT1Werewolf),
+                AssetDatabase.LoadAssetAtPath<GameObject>(PathWbT2Orc),
+                AssetDatabase.LoadAssetAtPath<GameObject>(PathWbT3Cyclops),
+                AssetDatabase.LoadAssetAtPath<GameObject>(PathWbT4Hydra),
+                AssetDatabase.LoadAssetAtPath<GameObject>(PathWbT5DemonLord)
+            };
             spawner.borderWallPrefab = borderWallPrefab;
             spawner.borderWallTowerRoofMat = towerRoofMat;
             spawner.farGroundMaterial = farGroundMat;
@@ -2985,6 +3009,8 @@ namespace Incremental.Editor
             audio.forestHeroMusicClip  = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestHeroMusic);
             audio.forestGloryMusicClip = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestGloryMusic);
             audio.forestHumanMusicClip = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestHumanMusic);
+            audio.forestDayMusicClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestDayMusic);
+            audio.bossBattleMusicClip  = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestGloryMusic);
             audio.forestAmbienceClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestAmbClip);
             audio.fistBoarHitClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathFistBoarClip);
             audio.clubHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathClubHitClip);
@@ -2994,6 +3020,8 @@ namespace Incremental.Editor
             audio.woodHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathWoodChopClip);
             audio.fistRockHitClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathFistRockClip);
             audio.rockHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathRockMineClip);
+            audio.playerHurtClip       = AssetDatabase.LoadAssetAtPath<AudioClip>(PathPlayerHurtClip);
+            audio.spellCastClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathBackpackWarpClip);
             audio.depositChestClip     = AssetDatabase.LoadAssetAtPath<AudioClip>(PathChestOpenClip);
             audio.depositSackClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathDepositSackClip);
             audio.upgradeCoinBagClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathUpgradeSackClip);
@@ -3003,9 +3031,54 @@ namespace Incremental.Editor
             audio.equipGearClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathEquipLeatherClip);
             audio.bagRustleClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathBagRustleClip);
             audio.levelUpClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathLevelUpClip);
+            audio.victoryFanfareClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathVictoryFanfareClip);
+            audio.coinSparkleClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathCoinSparkleClip);
             audio.forgeAnvilClip       = AssetDatabase.LoadAssetAtPath<AudioClip>(PathAnvilClip);
             audio.recallTeleportClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathTeleportClip);
             audio.uiClickClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathUiClickClip);
+
+            // Wire all 27 cherry-picked Universal Sound FX & Ultimate Game Music studio clips (null-safe on public clones!)
+            audio.boarGruntClips = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/ANIMAL_Pig_Grunt_01_mono.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/ANIMAL_Pig_Grunt_02_mono.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/ANIMAL_Pig_Grunt_03_mono.wav")
+            };
+            audio.boarDeepSquealClip    = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/MONSTER_Squeel_Deep_mono.wav");
+            audio.monsterRoarClips = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/MONSTER_Roar_01_mono.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/MONSTER_Roar_02_mono.wav")
+            };
+            audio.monsterHurtClip       = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/MONSTER_Grunt_Deep_Hurt_mono.wav");
+            audio.playerHurtVoiceClips = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/GRUNT_Male_B_Hurt_Short_01_mono.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/GRUNT_Male_B_Hurt_Short_02_mono.wav")
+            };
+            audio.playerCollapseClip    = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/GROAN_Male_Hurt_Long_Pain_mono.wav");
+            audio.fireSpellCastClips = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/MAGIC_SPELL_Flame_02_mono.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/MAGIC_SPELL_Flame_04_mono.wav")
+            };
+            audio.aoeExplosionClip      = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/MAGIC_SPELL_Gather_Blast_mono.wav");
+            audio.aoeImpactClip         = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/EXPLOSION_Short_Implosion_Bright_with_small_Kickback_mono.wav");
+            audio.bossChargeWhooshClip  = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/WHOOSH_Wide_Deep_Slow_mono.wav");
+            audio.swordGoreHitClip      = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/SWORD_Swing_Stab_Body_Gore_mono.wav");
+            audio.armorDeflectClip      = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/SWORD_Hit_Metal_Armor_RR7_mono.wav");
+            audio.footstepClips = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/FOOTSTEP_Gravel_Walk_01_RR01_mono.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/FOOTSTEP_Gravel_Walk_01_RR02_mono.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/FOOTSTEP_Gravel_Run_02_RR04_mono.wav")
+            };
+            audio.treasureCoinsClip     = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/TREASURE_Gold_Coins_Rattle_04_mono.wav");
+            audio.chestOpenStudioClip   = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/ACTION_Open_Chest_01_mono.wav");
+            audio.orchestraLevelUpClip  = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Level Up ORCHESTRA.wav");
+            audio.worldWinFanfareClip   = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Fanfare WORLD WIN.wav");
+            audio.bossSiegeBrassClip    = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/New Location BRASS.wav");
+            audio.worldBossBlessingClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/PUZZLE_Success_Brass_Fanfare_Bright_Wet_stereo.wav");
         }
 
         private static Mesh SaveOrUpdateMesh(string assetPath, Mesh fresh)

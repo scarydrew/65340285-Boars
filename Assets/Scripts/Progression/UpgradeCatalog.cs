@@ -82,10 +82,11 @@ namespace Incremental.Progression
     [NoAutoStaticsCleanup]
     public static class UpgradeCatalog
     {
-        // ===== 12 CHARACTER UPGRADES ([U] Menu) =====
+        // ===== 13 CHARACTER UPGRADES ([U] Menu) =====
         public const string CharStrongBack      = "char_strong_back";
         public const string CharIronKnuckles    = "char_iron_knuckles";
         public const string CharHeartyEndurance = "char_hearty_endurance";
+        public const string CharIronVitality    = "char_iron_vitality";
         public const string CharQuickHands      = "char_quick_hands";
         public const string CharWideCleave      = "char_wide_cleave";
         public const string CharBountiful       = "char_bountiful_harvest";
@@ -149,6 +150,16 @@ namespace Incremental.Progression
                 MaxRank = 22,
                 BaseCost = new ResourceCost(meat: 3, wood: 3, stone: 0),
                 CostScale = 2.40, ExpAfter4Scale = 1.10
+            },
+            new CharacterUpgradeDef
+            {
+                Id = CharIronVitality,
+                DisplayName = "Iron Vitality",
+                Description = "Harden your health pool and natural toughness against retaliating boars and Dread Sovereign siege attacks.",
+                EffectFormat = "+25 Max Health & +4 Defense early (x1.22 HP compounding after Lv 4) · Faster Health Regen",
+                MaxRank = 24,
+                BaseCost = new ResourceCost(meat: 4, wood: 2, stone: 2),
+                CostScale = 2.55, ExpAfter4Scale = 1.13
             },
             new CharacterUpgradeDef
             {

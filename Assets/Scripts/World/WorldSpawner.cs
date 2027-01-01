@@ -47,6 +47,25 @@ namespace Incremental.World
         public GameObject woodDropPrefab;
         public GameObject stoneDropPrefab;
 
+        [Header("Boss Ability VFX Prefabs (Asset Packs + Procedural Fallback)")]
+        public GameObject bossFireProjectilePrefab;
+        public GameObject bossFireBurstPrefab;
+        public GameObject bossSmokeBurstPrefab;
+
+        [Header("5 Tiered Frontier World Boss Prefabs (Heroic Fantasy Creatures Vol 1 URP)")]
+        public GameObject[] worldBossPrefabs;
+
+        /// <summary>Matryoshka split factor K = 3 (3 -> 9 -> 27 -> 81 -> 243 = 363 cascading boars, silky smooth on all PCs!).</summary>
+        public static int SplitHordeFactor = 3;
+        private const int MaxLiveSplitBoars = 260;
+
+        private struct PendingSplitSpawn
+        {
+            public Vector3 Origin;
+            public int TierIndex;
+            public float BurstSpeed;
+        }
+
         [Header("Procedural Far-World Ground Material & Stone Fortress Border Wall")]
         public Material farGroundMaterial;
         public GameObject borderWallPrefab;
@@ -116,6 +135,17 @@ namespace Incremental.World
         public long TotalWorldRocks => (long)TotalChunkCount * rocksPerChunk;
         public int LiveActiveCount { get; private set; }
         public Vector2Int CurrentPlayerChunk => _lastPlayerChunk;
+        public FinalBossBoar ActiveFinalBoss { get; private set; }
+        public bool IsSplitHordeActive => _splitHordeActive;
+        public int SplitHordeRemaining => _activeSplitBoars.Count + _pendingSplitQueue.Count;
+
+        private readonly List<BoarEntity> _activeSplitBoars = new List<BoarEntity>(320);
+        private readonly Queue<PendingSplitSpawn> _pendingSplitQueue = new Queue<PendingSplitSpawn>(1024);
+        private readonly List<WorldBossEntity> _activeWorldBosses = new List<WorldBossEntity>(5);
+        private Transform _worldBossRoot;
+        private bool _splitHordeActive;
+        private int _splitTotalSlain;
+        private int _splitExpectedTotal;
 
         public long BoarsRemaining
         {
@@ -191,6 +221,8 @@ namespace Incremental.World
             _groundRoot.SetParent(transform, false);
             _borderRoot = new GameObject("StreamedStoneBorderWalls").transform;
             _borderRoot.SetParent(transform, false);
+            _worldBossRoot = new GameObject("FrontierWorldBosses").transform;
+            _worldBossRoot.SetParent(transform, false);
             _poolRoot = new GameObject("WorldPools").transform;
             _poolRoot.SetParent(transform, false);
             _poolRoot.gameObject.SetActive(false);
@@ -251,14 +283,200 @@ namespace Incremental.World
 
             GameState.Instance?.MarkBoarDefeated(chunkIdx, localSlot, chunkTotal);
             BroadcastBoarPopulation();
+        }
 
-            if (BoarsRemaining == 0 && PlayerTransform != null)
+        public void SpawnFinalBossInCamp(bool showSiegeAlert)
+        {
+            if (ActiveFinalBoss != null && ActiveFinalBoss.IsAlive)
             {
-                GameEvents.RaiseFloatingText(
-                    PlayerTransform.position + Vector3.up * 2.8f,
-                    "ALL 65,340,285 BOARS CLEARED! YOU WON!",
-                    Palette.XpGold,
-                    true);
+                if (showSiegeAlert)
+                    GameEvents.RaiseBossSiegeTriggered(FinalBossBoar.BossDisplayName);
+                return;
+            }
+
+            if (boarPrefab == null)
+            {
+                Debug.LogWarning("[WorldSpawner] Cannot spawn Final Boss Boar — boarPrefab is null.");
+                return;
+            }
+
+            GameObject bossGo = Instantiate(boarPrefab, _liveRoot);
+            bossGo.name = "FinalBoss_TheDreadSovereign";
+            bossGo.SetActive(true);
+
+            // Swap regular BoarEntity component for the building-sized FinalBossBoar controller
+            var oldBoar = bossGo.GetComponent<BoarEntity>();
+            if (oldBoar != null) DestroyImmediate(oldBoar);
+
+            var boss = bossGo.AddComponent<FinalBossBoar>();
+            boss.InitializeBoss(FinalBossBoar.CampSiegeAnchor);
+            ActiveFinalBoss = boss;
+
+            if (showSiegeAlert)
+                GameEvents.RaiseBossSiegeTriggered(FinalBossBoar.BossDisplayName);
+        }
+
+        public void DespawnFinalBoss()
+        {
+            if (ActiveFinalBoss != null)
+            {
+                Destroy(ActiveFinalBoss.gameObject);
+                ActiveFinalBoss = null;
+            }
+            ClearSplitHorde();
+            GameEvents.RaiseBossStatusChanged(false, FinalBossBoar.BossDisplayName, 0.0, BoarEvolution.FinalBossBoarHp, Vector3.zero);
+        }
+
+        public void ClearSplitHorde()
+        {
+            for (int i = 0; i < _activeSplitBoars.Count; i++)
+            {
+                if (_activeSplitBoars[i] != null)
+                    Destroy(_activeSplitBoars[i].gameObject);
+            }
+            _activeSplitBoars.Clear();
+            _pendingSplitQueue.Clear();
+            _splitHordeActive = false;
+            _splitTotalSlain = 0;
+            _splitExpectedTotal = 0;
+            BoarEntity.ResetSplitAnimatorBudget();
+            GameEvents.RaiseSplitHordeChanged(false, 0, 0);
+        }
+
+        /// <summary>
+        /// Triggers the Matryoshka Splitting Horde Finale: Boss -> K x T5 -> K x T4 -> K x T3 -> K x T2 -> K x T1 -> Victory!
+        /// </summary>
+        public void StartBossSplitCascade(Vector3 origin)
+        {
+            ActiveFinalBoss = null;
+            ClearSplitHorde();
+            _splitHordeActive = true;
+            _splitTotalSlain = 0;
+            int k = Mathf.Clamp(SplitHordeFactor, 2, 5);
+            // Total boars across 5 tiers = k + k^2 + k^3 + k^4 + k^5
+            _splitExpectedTotal = k + k * k + k * k * k + k * k * k * k + k * k * k * k * k;
+
+            SpawnSplitChildren(origin, tierIndex: 5, count: k, burstSpeed: 6.2f);
+            GameEvents.RaiseSplitHordeChanged(true, SplitHordeRemaining, _splitExpectedTotal);
+        }
+
+        public void NotifySplitBoarDefeated(BoarEntity deadBoar)
+        {
+            if (!_splitHordeActive) return;
+
+            _activeSplitBoars.Remove(deadBoar);
+            _splitTotalSlain++;
+
+            int nextTier = deadBoar.SplitTierIndex - 1;
+            if (nextTier >= 1)
+            {
+                int k = Mathf.Clamp(SplitHordeFactor, 2, 5);
+                SpawnSplitChildren(deadBoar.transform.position, nextTier, k, burstSpeed: 4.0f + nextTier * 0.55f);
+                GameEvents.RaiseBossAbilityTriggered("split_pop", deadBoar.transform.position);
+            }
+
+            // Drain any queued wave splitlings immediately as cleaved slots open up (keeps <= 260 live on screen for low-spec PCs!)
+            DrainPendingSplitQueue();
+
+            // Destroy the defeated split boar cleanly after its shrink death tween
+            if (deadBoar != null)
+                Destroy(deadBoar.gameObject, 0.36f);
+
+            if (SplitHordeRemaining == 0)
+            {
+                _splitHordeActive = false;
+                BoarEntity.ResetSplitAnimatorBudget();
+                GameEvents.RaiseSplitHordeChanged(false, 0, _splitExpectedTotal);
+                NotifyFinalBossDefeated();
+                GameEvents.RaiseVictoryAchieved();
+            }
+            else
+            {
+                GameEvents.RaiseSplitHordeChanged(true, SplitHordeRemaining, _splitExpectedTotal);
+            }
+        }
+
+        private void SpawnSplitChildren(Vector3 origin, int tierIndex, int count, float burstSpeed)
+        {
+            if (boarPrefab == null) return;
+            float baseAngle = Random.Range(0f, Mathf.PI * 2f);
+            for (int i = 0; i < count; i++)
+            {
+                if (_activeSplitBoars.Count >= MaxLiveSplitBoars)
+                {
+                    _pendingSplitQueue.Enqueue(new PendingSplitSpawn
+                    {
+                        Origin = origin,
+                        TierIndex = tierIndex,
+                        BurstSpeed = burstSpeed
+                    });
+                    continue;
+                }
+
+                float ang = baseAngle + (i / (float)count) * Mathf.PI * 2f + Random.Range(-0.22f, 0.22f);
+                SpawnSingleSplitBoar(origin, tierIndex, ang, burstSpeed, i);
+            }
+        }
+
+        private void DrainPendingSplitQueue()
+        {
+            int idx = 0;
+            while (_pendingSplitQueue.Count > 0 && _activeSplitBoars.Count < MaxLiveSplitBoars)
+            {
+                var req = _pendingSplitQueue.Dequeue();
+                float ang = Random.Range(0f, Mathf.PI * 2f);
+                SpawnSingleSplitBoar(req.Origin, req.TierIndex, ang, req.BurstSpeed, idx++);
+            }
+        }
+
+        private void SpawnSingleSplitBoar(Vector3 origin, int tierIndex, float ang, float burstSpeed, int idx)
+        {
+            Vector3 dir = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
+            Vector3 spawnPos = WorldSpawner.SampleGroundPosition(origin + dir * 0.75f);
+
+            GameObject go = Instantiate(boarPrefab, spawnPos, Quaternion.LookRotation(dir, Vector3.up), _liveRoot);
+            go.name = $"SplitBoar_T{tierIndex}_{idx}";
+            go.SetActive(true);
+            var boar = go.GetComponent<BoarEntity>();
+            if (boar != null)
+            {
+                boar.SetCarcassPrefab(boarCarcassPrefab);
+                boar.ResetForPoolSpawn(spawnPos, Quaternion.LookRotation(dir, Vector3.up), false, true, -1L);
+                boar.ConfigureAsSplitHordeBoar(tierIndex, dir * burstSpeed);
+                _activeSplitBoars.Add(boar);
+            }
+        }
+
+        public void NotifyFinalBossDefeated()
+        {
+            ActiveFinalBoss = null;
+            GameState.Instance?.MarkFinalBossDefeated();
+            BroadcastBoarPopulation();
+        }
+
+        public void ReapplyActiveTierToStreamedWorld(BoarEvolutionTier tier)
+        {
+            foreach (var kv in _activeChunks)
+            {
+                var list = kv.Value.BoarObjects;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var go = list[i];
+                    if (go == null || !go.activeInHierarchy) continue;
+                    var boar = go.GetComponent<BoarEntity>();
+                    if (boar != null && boar.IsAlive)
+                        boar.ApplyEvolutionTier(tier);
+                }
+
+                var envList = kv.Value.EnvObjects;
+                for (int i = 0; i < envList.Count; i++)
+                {
+                    var go = envList[i];
+                    if (go == null || !go.activeInHierarchy) continue;
+                    var node = go.GetComponent<ResourceNode>();
+                    if (node != null && node.IsAlive)
+                        node.ApplyEvolutionTier(tier);
+                }
             }
         }
 
@@ -355,8 +573,69 @@ namespace Incremental.World
             for (int i = 0; i < keys.Count; i++)
                 UnloadChunk(keys[i]);
             _lastPlayerChunk = new Vector2Int(int.MinValue, int.MinValue);
+            RespawnAllWorldBosses();
             UpdateStreaming(force: true);
             BroadcastBoarPopulation();
+        }
+
+        public void RespawnAllWorldBosses()
+        {
+            for (int i = 0; i < _activeWorldBosses.Count; i++)
+                if (_activeWorldBosses[i] != null) Destroy(_activeWorldBosses[i].gameObject);
+            _activeWorldBosses.Clear();
+
+            if (_worldBossRoot == null)
+            {
+                _worldBossRoot = new GameObject("FrontierWorldBosses").transform;
+                _worldBossRoot.SetParent(transform, false);
+            }
+
+            var state = GameState.Instance;
+            var all = WorldBossCatalog.AllBosses;
+            for (int i = 0; i < all.Length; i++)
+            {
+                var def = all[i];
+                if (state != null && state.IsWorldBossDefeated(def.Id))
+                    continue;
+
+                GameObject prefab = (worldBossPrefabs != null && i < worldBossPrefabs.Length) ? worldBossPrefabs[i] : null;
+                GameObject go;
+                if (prefab != null)
+                {
+                    go = Instantiate(prefab, _worldBossRoot);
+                }
+                else if (boarPrefab != null)
+                {
+                    // Public-clone fallback if commercial Heroic Creatures pack is absent
+                    go = Instantiate(boarPrefab, _worldBossRoot);
+                    var oldBoar = go.GetComponent<BoarEntity>();
+                    if (oldBoar != null) DestroyImmediate(oldBoar);
+                }
+                else
+                {
+                    go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    go.transform.SetParent(_worldBossRoot, false);
+                }
+
+                go.name = $"WorldBoss_T{def.Tier}_{def.CreatureKey}";
+                go.SetActive(true);
+                var wb = go.GetComponent<WorldBossEntity>() ?? go.AddComponent<WorldBossEntity>();
+                wb.InitializeWorldBoss(def);
+                _activeWorldBosses.Add(wb);
+            }
+        }
+
+        public static bool IsInsideAnyWorldBossLair(float x, float z, float radius = 13.5f)
+        {
+            float radSq = radius * radius;
+            var all = WorldBossCatalog.AllBosses;
+            for (int i = 0; i < all.Length; i++)
+            {
+                float dx = x - all[i].WorldPosition.x;
+                float dz = z - all[i].WorldPosition.z;
+                if (dx * dx + dz * dz < radSq) return true;
+            }
+            return false;
         }
 
         public void ForceRefreshAtCurrentPosition()
@@ -378,28 +657,7 @@ namespace Incremental.World
         {
             // Instantly evolve every currently streamed live Boar, Tree, AND Rock on screen (#39)!
             var tier = BoarEvolution.Tiers[Mathf.Clamp(tierIndex - 1, 0, BoarEvolution.Tiers.Length - 1)];
-            foreach (var kv in _activeChunks)
-            {
-                var list = kv.Value.BoarObjects;
-                for (int i = 0; i < list.Count; i++)
-                {
-                    var go = list[i];
-                    if (go == null || !go.activeInHierarchy) continue;
-                    var boar = go.GetComponent<BoarEntity>();
-                    if (boar != null && boar.IsAlive)
-                        boar.ApplyEvolutionTier(tier);
-                }
-
-                var envList = kv.Value.EnvObjects;
-                for (int i = 0; i < envList.Count; i++)
-                {
-                    var go = envList[i];
-                    if (go == null || !go.activeInHierarchy) continue;
-                    var node = go.GetComponent<ResourceNode>();
-                    if (node != null && node.IsAlive)
-                        node.ApplyEvolutionTier(tier);
-                }
-            }
+            ReapplyActiveTierToStreamedWorld(tier);
         }
 
         public void BroadcastBoarPopulation()
@@ -510,7 +768,7 @@ namespace Incremental.World
                 float scale = 0.86f + (float)rng.NextDouble() * 0.42f;
                 int treeVariant = rng.Next(treeVariantCount); // Exact uniform 33.3% mix across T2, T7, T10 trees!
                 float goldRoll = (float)rng.NextDouble();
-                if (x * x + z * z < treeClearSq) continue;
+                if (x * x + z * z < treeClearSq || IsInsideAnyWorldBossLair(x, z, 18.5f)) continue;
                 if (state != null && state.IsNodeCleared(TargetKind.Tree, chunkIdx, i)) continue;
 
                 long treeKey = PackBoarKey(chunkIdx, i);
@@ -526,7 +784,7 @@ namespace Incremental.World
                 float scale = 0.82f + (float)rng.NextDouble() * 0.46f;
                 int rockVariant = rng.Next(rockVariantCount);
                 float goldRoll = (float)rng.NextDouble();
-                if (x * x + z * z < treeClearSq - 25f) continue;
+                if (x * x + z * z < treeClearSq - 25f || IsInsideAnyWorldBossLair(x, z, 18.5f)) continue;
                 if (state != null && state.IsNodeCleared(TargetKind.Stone, chunkIdx, i)) continue;
 
                 long rockKey = PackBoarKey(chunkIdx, i);

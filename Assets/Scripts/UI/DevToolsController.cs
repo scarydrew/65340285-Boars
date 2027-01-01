@@ -27,12 +27,12 @@ namespace Incremental.UI
         private VisualElement _drawerRoot;
         private Label _lblTelemetry, _lblBoars, _lblChar;
 
-        private Toggle _tglAutoCycle, _tglStamina, _tglZeroCd;
+        private Toggle _tglAutoCycle, _tglGodMode, _tglStamina, _tglZeroCd;
         private Label _valClock, _valTime, _valCycleSpeed, _valSun, _valFog, _valExposure, _valShadow;
         private Label _valDmg, _valSwing, _valYield, _valSpeed, _valTimeScale;
         private Slider _sldTime, _sldCycleSpeed, _sldSun, _sldFog, _sldExposure, _sldShadow;
         private Slider _sldDmg, _sldSwing, _sldYield, _sldSpeed, _sldTimeScale;
-        private Button _btnCarryOvr, _btnCritOvr;
+        private Button _btnCarryOvr, _btnCritOvr, _btnSplitK;
 
         private bool _syncing;
         private float _telemetryTimer;
@@ -73,6 +73,7 @@ namespace Incremental.UI
             _sldShadow     = Root.Q<Slider>("sld-dev-shadow");
             _valShadow     = Root.Q<Label>("val-dev-shadow");
 
+            _tglGodMode    = Root.Q<Toggle>("tgl-dev-godmode");
             _tglStamina    = Root.Q<Toggle>("tgl-dev-stamina");
             _tglZeroCd     = Root.Q<Toggle>("tgl-dev-zerocd");
             _sldDmg        = Root.Q<Slider>("sld-dev-dmg");
@@ -87,6 +88,7 @@ namespace Incremental.UI
             _valTimeScale  = Root.Q<Label>("val-dev-timescale");
             _btnCarryOvr   = Root.Q<Button>("btn-carry-ovr");
             _btnCritOvr    = Root.Q<Button>("btn-crit-ovr");
+            _btnSplitK     = Root.Q<Button>("btn-dev-split-k");
 
             WireControls();
             SyncFromWorld();
@@ -150,6 +152,12 @@ namespace Incremental.UI
             Root.Q<Button>("btn-grant-1m")?.RegisterCallback<ClickEvent>(_ => GrantAllResources(1_000_000));
 
             // Live Stat Overrides
+            _tglGodMode?.RegisterValueChangedCallback(e =>
+            {
+                if (_syncing) return;
+                StatCalculator.DevGodMode = e.newValue;
+                if (e.newValue) PlayerVitals.Instance?.RefillFull();
+            });
             _tglStamina?.RegisterValueChangedCallback(e =>
             {
                 if (_syncing) return;
@@ -247,6 +255,54 @@ namespace Incremental.UI
             Root.Q<Button>("btn-tp-far")?.RegisterCallback<ClickEvent>(_ => TeleportPlayer(new Vector3(0f, 0.2f, 1200f)));
             Root.Q<Button>("btn-clear-nearby")?.RegisterCallback<ClickEvent>(_ => ClearNearbyBoars(25f));
             Root.Q<Button>("btn-cycle-music")?.RegisterCallback<ClickEvent>(_ => FindAnyObjectByType<ProceduralAudio>()?.CycleForestTrack());
+
+            // Evolution Tier Preview & Final Boss Testing
+            Root.Q<Button>("btn-dev-t1")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevForceTier(1); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-dev-t2")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevForceTier(2); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-dev-t3")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevForceTier(3); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-dev-t4")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevForceTier(4); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-dev-t5")?.RegisterCallback<ClickEvent>(_ => { GameState.Instance?.DevForceTier(5); RefreshTelemetryAndClock(); });
+            Root.Q<Button>("btn-dev-spawn-boss")?.RegisterCallback<ClickEvent>(_ => { SetOpen(false); GameState.Instance?.DevTriggerFinalBoss(); });
+            Root.Q<Button>("btn-dev-boss-phase")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                WorldSpawner.Instance?.ActiveFinalBoss?.DevAdvancePhase();
+                RefreshTelemetryAndClock();
+            });
+            Root.Q<Button>("btn-dev-slay-boss")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                SetOpen(false);
+                var boss = WorldSpawner.Instance?.ActiveFinalBoss;
+                if (boss != null && boss.IsAlive)
+                    boss.ApplyHit(boss.MaxHp * 2.0, true, Vector3.forward);
+                else
+                {
+                    WorldSpawner.Instance?.StartBossSplitCascade(FinalBossBoar.CampSiegeAnchor);
+                }
+            });
+            Root.Q<Button>("btn-dev-dmg-player")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                var v = PlayerVitals.Instance;
+                if (v != null) v.TakeDamage(v.MaxHealth * 0.35, 6, Vector3.back, "Dev Test", bypassIframes: true);
+            });
+            Root.Q<Button>("btn-dev-collapse")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                SetOpen(false);
+                PlayerVitals.Instance?.TriggerCollapse();
+            });
+            _btnSplitK?.RegisterCallback<ClickEvent>(_ =>
+            {
+                WorldSpawner.SplitHordeFactor = WorldSpawner.SplitHordeFactor == 5 ? 4 : (WorldSpawner.SplitHordeFactor == 4 ? 3 : 5);
+                SyncFromWorld();
+            });
+            for (int i = 0; i < WorldBossCatalog.AllBosses.Length; i++)
+            {
+                int idx = i;
+                Root.Q<Button>($"btn-tp-wb{idx + 1}")?.RegisterCallback<ClickEvent>(_ =>
+                {
+                    Vector3 bp = WorldBossCatalog.AllBosses[idx].WorldPosition;
+                    TeleportPlayer(bp + new Vector3(0f, 0.2f, -15f));
+                });
+            }
         }
 
         private void AddLevels(int delta)
@@ -306,7 +362,9 @@ namespace Incremental.UI
                 if (_valShadow != null) _valShadow.text = $"{dn.ShadowStrength:0.00}";
             }
 
+            if (_tglGodMode != null) _tglGodMode.value = StatCalculator.DevGodMode;
             if (_tglStamina != null) _tglStamina.value = PlayerVitals.DevInfiniteStamina;
+            if (_btnSplitK != null) _btnSplitK.text = $"Split K: {WorldSpawner.SplitHordeFactor}";
             if (_tglZeroCd != null) _tglZeroCd.value = StatCalculator.DevZeroRecallCooldown;
             if (_sldDmg != null) _sldDmg.value = StatCalculator.DevDamageMultiplier;
             if (_valDmg != null) _valDmg.text = $"{StatCalculator.DevDamageMultiplier:0.0}x";

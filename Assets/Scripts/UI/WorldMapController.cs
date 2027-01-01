@@ -26,6 +26,10 @@ namespace Incremental.UI
         private VisualElement _markerCamp;
         private VisualElement _markerPlayer;
         private VisualElement _markerTrackedBoar;
+        private VisualElement _markerDeathLoot;
+        private readonly VisualElement[] _worldBossMarkers = new VisualElement[5];
+        private readonly Label[] _worldBossIcons = new Label[5];
+        private readonly Label[] _worldBossLabels = new Label[5];
 
         private Button _btnZoomCamp;
         private Button _btnZoomForest;
@@ -88,6 +92,13 @@ namespace Incremental.UI
             _markerCamp    = Root.Q<VisualElement>("marker-camp");
             _markerPlayer  = Root.Q<VisualElement>("marker-player");
             _markerTrackedBoar = Root.Q<VisualElement>("marker-tracked-boar");
+            _markerDeathLoot   = Root.Q<VisualElement>("marker-death-loot");
+            for (int i = 0; i < 5; i++)
+            {
+                _worldBossMarkers[i] = Root.Q<VisualElement>($"marker-wb-{i}");
+                _worldBossIcons[i]   = Root.Q<Label>($"marker-wb-icon-{i}");
+                _worldBossLabels[i]  = Root.Q<Label>($"marker-wb-lbl-{i}");
+            }
 
             _btnZoomCamp   = Root.Q<Button>("btn-zoom-camp");
             _btnZoomForest = Root.Q<Button>("btn-zoom-forest");
@@ -281,6 +292,30 @@ namespace Incremental.UI
                 _markerTrackedBoar.EnableInClassList("hidden", !active);
                 if (active)
                     PositionWorldMarker(_markerTrackedBoar, tracker.TrackedWorldPos.x, tracker.TrackedWorldPos.z, center, half);
+            }
+
+            // Show ☠ Death Loot marker whenever the player has an unrecovered dropped pack!
+            var deathPile = DeathLootPile.ActivePile;
+            if (_markerDeathLoot != null)
+            {
+                bool hasPile = deathPile != null && deathPile.IsInteractAvailable;
+                _markerDeathLoot.EnableInClassList("hidden", !hasPile);
+                if (hasPile)
+                    PositionWorldMarker(_markerDeathLoot, deathPile.transform.position.x, deathPile.transform.position.z, center, half);
+            }
+
+            // Position all 5 Fixed-Tier Frontier World Bosses (T1..T5)
+            var bosses = Incremental.Progression.WorldBossCatalog.AllBosses;
+            var state = GameState.Instance;
+            for (int i = 0; i < bosses.Length && i < _worldBossMarkers.Length; i++)
+            {
+                if (_worldBossMarkers[i] == null) continue;
+                bool slain = state != null && state.IsWorldBossDefeated(bosses[i].Id);
+                PositionWorldMarker(_worldBossMarkers[i], bosses[i].WorldPosition.x, bosses[i].WorldPosition.z, center, half);
+                if (_worldBossIcons[i] != null)
+                    _worldBossIcons[i].text = slain ? "✓" : "⚔";
+                if (_worldBossLabels[i] != null)
+                    _worldBossLabels[i].text = slain ? $"T{bosses[i].Tier} SLAIN" : $"T{bosses[i].Tier} {bosses[i].CreatureKey.ToUpperInvariant()}";
             }
 
             RefreshSidebar();

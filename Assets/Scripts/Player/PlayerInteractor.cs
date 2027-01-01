@@ -40,8 +40,10 @@ namespace Incremental.Player
             var kb = Keyboard.current;
             var mouse = Mouse.current;
 
-            // Herd Evolution Milestone modal must be explicitly acknowledged via its OK button!
-            if (_activeMenu == ActiveMenu.EvolutionModal)
+            // Milestone, Boss Siege & Victory modals must be explicitly acknowledged via their buttons!
+            if (_activeMenu == ActiveMenu.EvolutionModal ||
+                _activeMenu == ActiveMenu.BossSiegeModal ||
+                _activeMenu == ActiveMenu.VictoryModal)
             {
                 UpdatePrompt(string.Empty);
                 return;

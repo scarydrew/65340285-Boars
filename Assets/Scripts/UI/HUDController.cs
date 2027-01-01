@@ -27,9 +27,12 @@ namespace Incremental.UI
 
         private VisualElement _hudRoot;
         private VisualElement _floatingLayer;
+        private VisualElement _damageVignette;
         private VisualElement _levelupFlash;
         private VisualElement _levelupBanner;
         private Label _levelupTitle;
+        private VisualElement _collapseBanner;
+        private Label _collapseSub;
         private VisualElement _evoModalBackdrop;
         private Label _evoModalKicker;
         private Label _evoModalTitle;
@@ -40,6 +43,44 @@ namespace Incremental.UI
             new Queue<(int, string, long)>();
         private bool _showingEvoModal;
         private VisualElement _crosshair;
+
+        // Final Boss Siege & Grand Victory Screen elements
+        private VisualElement _bossSiegeBanner;
+        private Label _bossSiegeText;
+        private VisualElement _bossHpWrap;
+        private Label _bossHpName;
+        private Label _bossHpSub;
+        private VisualElement _bossHpFill;
+        private Label _bossHpNums;
+        private VisualElement _splitHordeBanner;
+        private Label _splitHordeText;
+        private VisualElement _siegeModalBackdrop;
+        private Label _siegeModalTitle;
+        private Button _btnSiegeOk;
+        private VisualElement _victoryModalBackdrop;
+        private Label _vicStatTime;
+        private Label _vicStatLevel;
+        private Label _vicStatGear;
+        private Label _vicStatGather;
+        private Label _vicStatRes;
+        private Button _btnVictoryContinue;
+        private Button _btnVictoryMenu;
+
+        private bool _bossActive;
+        private int _bossPhase = 1;
+        private string _bossPhaseLabel = "PHASE I · CAMP SIEGE";
+        private string _bossName = FinalBossBoar.BossDisplayName;
+        private double _bossCurHp;
+        private double _bossMaxHp = BoarEvolution.FinalBossBoarHp;
+        private Vector3 _bossWorldPos;
+        private bool _splitHordeActive;
+        private int _splitHordeRemaining;
+        private bool _worldBossHudActive;
+        private string _worldBossName;
+        private string _worldBossSub;
+        private int _worldBossTier;
+        private double _worldBossCurHp;
+        private double _worldBossMaxHp = 1.0;
 
         private VisualElement _pillMeat;
         private VisualElement _pillWood;
@@ -56,15 +97,22 @@ namespace Incremental.UI
         private Label _cmpCampMeta;
         private Label _cmpBoarPin;
         private Label _cmpBoarMeta;
+        private Label _cmpDeathPin;
+        private Label _cmpDeathMeta;
         private bool _boarTrackActive;
         private Vector3 _boarTrackWorldPos;
         private float _boarTrackDist;
+        private bool _deathLootActive;
+        private Vector3 _deathLootWorldPos;
+        private int _deathLootCount;
         private const float CompassWidthPx = 340f;
         private const float CompassFovDeg = 160f;
 
         private VisualElement _interactPrompt;
         private Label _interactText;
 
+        private VisualElement _healthFill;
+        private Label _healthValue;
         private VisualElement _staminaFill;
         private Label _staminaValue;
         private Label _staminaStatus;
@@ -99,11 +147,15 @@ namespace Incremental.UI
 
         private float _displayedXpRatio;
         private float _targetXpRatio;
+        private float _displayedHealthRatio = 1f;
+        private float _targetHealthRatio = 1f;
+        private float _damageVignetteFlash;
         private float _displayedStaminaRatio = 1f;
         private float _targetStaminaRatio = 1f;
         private bool _isResting;
         private ActiveMenu _currentMenu = ActiveMenu.Title;
         private Coroutine _levelUpRoutine;
+        private Coroutine _collapseBannerRoutine;
 
         private sealed class FloatingEntry
         {
@@ -129,6 +181,10 @@ namespace Incremental.UI
             GameEvents.OnXpChanged += HandleXpChanged;
             GameEvents.OnLevelUp += HandleLevelUp;
             GameEvents.OnStaminaChanged += HandleStaminaChanged;
+            GameEvents.OnHealthChanged += HandleHealthChanged;
+            GameEvents.OnPlayerDamaged += HandlePlayerDamaged;
+            GameEvents.OnPlayerCollapsed += HandlePlayerCollapsed;
+            GameEvents.OnDeathLootChanged += HandleDeathLootChanged;
             GameEvents.OnCampfireRestChanged += HandleCampfireRestChanged;
             GameEvents.OnInteractPromptChanged += HandleInteractPrompt;
             GameEvents.OnToolEquipped += HandleToolChanged;
@@ -145,6 +201,13 @@ namespace Incremental.UI
             GameEvents.OnCampRecallCastChanged += HandleRecallCastChanged;
             GameEvents.OnBoarTrackerChanged += HandleBoarTrackerChanged;
             GameEvents.OnSettingsChanged += SyncSettingsVisibility;
+            GameEvents.OnBossSiegeTriggered += HandleBossSiegeTriggered;
+            GameEvents.OnBossStatusChanged += HandleBossStatusChanged;
+            GameEvents.OnBossPhaseChanged += HandleBossPhaseChanged;
+            GameEvents.OnSplitHordeChanged += HandleSplitHordeChanged;
+            GameEvents.OnWorldBossHudChanged += HandleWorldBossHudChanged;
+            GameEvents.OnWorldBossDefeated += HandleWorldBossDefeated;
+            GameEvents.OnVictoryAchieved += HandleVictoryAchieved;
         }
 
         private void OnDisable()
@@ -156,6 +219,10 @@ namespace Incremental.UI
             GameEvents.OnXpChanged -= HandleXpChanged;
             GameEvents.OnLevelUp -= HandleLevelUp;
             GameEvents.OnStaminaChanged -= HandleStaminaChanged;
+            GameEvents.OnHealthChanged -= HandleHealthChanged;
+            GameEvents.OnPlayerDamaged -= HandlePlayerDamaged;
+            GameEvents.OnPlayerCollapsed -= HandlePlayerCollapsed;
+            GameEvents.OnDeathLootChanged -= HandleDeathLootChanged;
             GameEvents.OnCampfireRestChanged -= HandleCampfireRestChanged;
             GameEvents.OnInteractPromptChanged -= HandleInteractPrompt;
             GameEvents.OnToolEquipped -= HandleToolChanged;
@@ -172,6 +239,13 @@ namespace Incremental.UI
             GameEvents.OnCampRecallCastChanged -= HandleRecallCastChanged;
             GameEvents.OnBoarTrackerChanged -= HandleBoarTrackerChanged;
             GameEvents.OnSettingsChanged -= SyncSettingsVisibility;
+            GameEvents.OnBossSiegeTriggered -= HandleBossSiegeTriggered;
+            GameEvents.OnBossStatusChanged -= HandleBossStatusChanged;
+            GameEvents.OnBossPhaseChanged -= HandleBossPhaseChanged;
+            GameEvents.OnSplitHordeChanged -= HandleSplitHordeChanged;
+            GameEvents.OnWorldBossHudChanged -= HandleWorldBossHudChanged;
+            GameEvents.OnWorldBossDefeated -= HandleWorldBossDefeated;
+            GameEvents.OnVictoryAchieved -= HandleVictoryAchieved;
         }
 
         private void OnUIReload(PanelRenderer renderer, VisualElement rootElement, int version)
@@ -185,9 +259,12 @@ namespace Incremental.UI
 
             _hudRoot = Root.Q<VisualElement>("hud-root");
             _floatingLayer = Root.Q<VisualElement>("floating-layer");
+            _damageVignette = Root.Q<VisualElement>("damage-vignette");
             _levelupFlash = Root.Q<VisualElement>("levelup-flash");
             _levelupBanner = Root.Q<VisualElement>("levelup-banner");
             _levelupTitle = Root.Q<Label>("levelup-title");
+            _collapseBanner = Root.Q<VisualElement>("collapse-banner");
+            _collapseSub = Root.Q<Label>("collapse-sub");
             _evoModalBackdrop = Root.Q<VisualElement>("evo-modal-backdrop");
             _evoModalKicker = Root.Q<Label>("evo-modal-kicker");
             _evoModalTitle = Root.Q<Label>("evo-modal-title");
@@ -196,6 +273,32 @@ namespace Incremental.UI
             _btnEvoOk = Root.Q<Button>("btn-evo-ok");
             _btnEvoOk?.RegisterCallback<ClickEvent>(_ => DismissEvolutionModal());
             _crosshair = Root.Q<VisualElement>("crosshair");
+
+            _bossSiegeBanner = Root.Q<VisualElement>("boss-siege-banner");
+            _bossSiegeText   = Root.Q<Label>("boss-siege-text");
+            _bossHpWrap      = Root.Q<VisualElement>("boss-hp-wrap");
+            _bossHpName      = Root.Q<Label>("boss-hp-name");
+            _bossHpSub       = Root.Q<Label>("boss-hp-sub");
+            _bossHpFill      = Root.Q<VisualElement>("boss-hp-fill");
+            _bossHpNums      = Root.Q<Label>("boss-hp-nums");
+            _splitHordeBanner = Root.Q<VisualElement>("split-horde-banner");
+            _splitHordeText   = Root.Q<Label>("split-horde-text");
+
+            _siegeModalBackdrop = Root.Q<VisualElement>("siege-modal-backdrop");
+            _siegeModalTitle    = Root.Q<Label>("siege-modal-title");
+            _btnSiegeOk         = Root.Q<Button>("btn-siege-ok");
+            _btnSiegeOk?.RegisterCallback<ClickEvent>(_ => DismissSiegeModal());
+
+            _victoryModalBackdrop = Root.Q<VisualElement>("victory-modal-backdrop");
+            _vicStatTime          = Root.Q<Label>("vic-stat-time");
+            _vicStatLevel         = Root.Q<Label>("vic-stat-level");
+            _vicStatGear          = Root.Q<Label>("vic-stat-gear");
+            _vicStatGather        = Root.Q<Label>("vic-stat-gather");
+            _vicStatRes           = Root.Q<Label>("vic-stat-res");
+            _btnVictoryContinue   = Root.Q<Button>("btn-victory-continue");
+            _btnVictoryMenu       = Root.Q<Button>("btn-victory-menu");
+            _btnVictoryContinue?.RegisterCallback<ClickEvent>(_ => DismissVictoryContinue());
+            _btnVictoryMenu?.RegisterCallback<ClickEvent>(_ => ReturnToMainMenuFromVictory());
 
             _pillMeat = Root.Q<VisualElement>("pill-meat");
             _pillWood = Root.Q<VisualElement>("pill-wood");
@@ -218,10 +321,14 @@ namespace Incremental.UI
             _cmpCampMeta = Root.Q<Label>("cmp-camp-meta");
             _cmpBoarPin = Root.Q<Label>("cmp-boar-pin");
             _cmpBoarMeta = Root.Q<Label>("cmp-boar-meta");
+            _cmpDeathPin = Root.Q<Label>("cmp-death-pin");
+            _cmpDeathMeta = Root.Q<Label>("cmp-death-meta");
 
             _interactPrompt = Root.Q<VisualElement>("interact-prompt");
             _interactText = Root.Q<Label>("interact-text");
 
+            _healthFill = Root.Q<VisualElement>("health-fill");
+            _healthValue = Root.Q<Label>("health-value");
             _staminaFill = Root.Q<VisualElement>("stamina-fill");
             _staminaValue = Root.Q<Label>("stamina-value");
             _staminaStatus = Root.Q<Label>("stamina-status");
@@ -326,6 +433,20 @@ namespace Incremental.UI
             if (_xpFill != null)
                 _xpFill.style.width = Length.Percent(_displayedXpRatio * 100f);
 
+            _displayedHealthRatio = Mathf.Lerp(_displayedHealthRatio, _targetHealthRatio, Mathf.Clamp01(dt * 12f));
+            if (_healthFill != null)
+                _healthFill.style.width = Length.Percent(_displayedHealthRatio * 100f);
+
+            if (_damageVignette != null)
+            {
+                if (_damageVignetteFlash > 0f)
+                    _damageVignetteFlash = Mathf.Max(0f, _damageVignetteFlash - dt * 2.4f);
+                float lowHpPulse = (_targetHealthRatio < 0.28f && _currentMenu == ActiveMenu.None)
+                    ? (0.16f + 0.14f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5.2f)))
+                    : 0f;
+                _damageVignette.style.opacity = Mathf.Clamp01(Mathf.Max(_damageVignetteFlash, lowHpPulse));
+            }
+
             _displayedStaminaRatio = Mathf.Lerp(_displayedStaminaRatio, _targetStaminaRatio, Mathf.Clamp01(dt * 12f));
             if (_staminaFill != null)
                 _staminaFill.style.width = Length.Percent(_displayedStaminaRatio * 100f);
@@ -383,18 +504,39 @@ namespace Incremental.UI
 
             if (_cmpCampMeta != null)
             {
-                if (dist < 16f)
+                if (_bossActive)
                 {
-                    _cmpCampMeta.text = "STARTER CAMP";
+                    if (dist < 22f)
+                    {
+                        _cmpCampMeta.text = "⚠ CAMP UNDER ATTACK! SLAY THE BOSS!";
+                    }
+                    else
+                    {
+                        float campDeg = Mathf.Atan2(toCamp.x, toCamp.y) * Mathf.Rad2Deg;
+                        string bearing = DegreesToCardinal(campDeg);
+                        string distStr = dist >= 1000f ? $"{dist / 1000f:0.00}km" : $"{Mathf.RoundToInt(dist)}m";
+                        _cmpCampMeta.text = $"⚠ CAMP UNDER ATTACK! {distStr} {bearing}";
+                    }
+                    _cmpCampMeta.style.color = new Color(1.0f, 0.42f, 0.30f, 1f);
                 }
                 else
                 {
-                    float campDeg = Mathf.Atan2(toCamp.x, toCamp.y) * Mathf.Rad2Deg;
-                    string bearing = DegreesToCardinal(campDeg);
-                    string distStr = dist >= 1000f ? $"{dist / 1000f:0.00}km" : $"{Mathf.RoundToInt(dist)}m";
-                    _cmpCampMeta.text = $"★ CAMP {distStr} {bearing}";
+                    _cmpCampMeta.style.color = StyleKeyword.Null;
+                    if (dist < 16f)
+                    {
+                        _cmpCampMeta.text = "STARTER CAMP";
+                    }
+                    else
+                    {
+                        float campDeg = Mathf.Atan2(toCamp.x, toCamp.y) * Mathf.Rad2Deg;
+                        string bearing = DegreesToCardinal(campDeg);
+                        string distStr = dist >= 1000f ? $"{dist / 1000f:0.00}km" : $"{Mathf.RoundToInt(dist)}m";
+                        _cmpCampMeta.text = $"★ CAMP {distStr} {bearing}";
+                    }
                 }
             }
+
+            UpdateBossHudElements(dist);
 
             if (_cmpBoarPin != null && _cmpBoarMeta != null)
             {
@@ -413,6 +555,27 @@ namespace Incremental.UI
                     string bCard = DegreesToCardinal(bDeg);
                     string dStr = _boarTrackDist >= 1000f ? $"{_boarTrackDist / 1000f:0.00}km" : $"{Mathf.RoundToInt(_boarTrackDist)}m";
                     _cmpBoarMeta.text = $"♦ NEAREST BOAR: {dStr} {bCard}";
+                }
+            }
+
+            if (_cmpDeathPin != null && _cmpDeathMeta != null)
+            {
+                _cmpDeathPin.EnableInClassList("hidden", !_deathLootActive);
+                _cmpDeathMeta.EnableInClassList("hidden", !_deathLootActive);
+                if (_deathLootActive)
+                {
+                    Vector2 toDeath = new Vector2(_deathLootWorldPos.x - pPos.x, _deathLootWorldPos.z - pPos.z);
+                    float dDist = toDeath.magnitude;
+                    float dDeg = Mathf.Atan2(toDeath.x, toDeath.y) * Mathf.Rad2Deg;
+                    float delta = Mathf.DeltaAngle(camYaw, dDeg);
+                    float clamped = Mathf.Clamp(delta, -halfFov + 8f, halfFov - 8f);
+                    float px = halfW + (clamped / halfFov) * halfW;
+                    _cmpDeathPin.style.left = px;
+                    _cmpDeathPin.text = delta < -halfFov + 8f ? "◄☠" : (delta > halfFov - 8f ? "☠►" : "☠");
+
+                    string dCard = DegreesToCardinal(dDeg);
+                    string dStr = dDist >= 1000f ? $"{dDist / 1000f:0.00}km" : $"{Mathf.RoundToInt(dDist)}m";
+                    _cmpDeathMeta.text = $"☠ DROPPED PACK ({_deathLootCount}): {dStr} {dCard}";
                 }
             }
         }
@@ -482,7 +645,15 @@ namespace Incremental.UI
                 HandleBoarPopulationChanged(WorldSpawner.Instance.BoarsRemaining, WorldSpawner.Instance.TotalWorldBoars);
 
             if (PlayerVitals.Instance != null)
+            {
                 HandleStaminaChanged(PlayerVitals.Instance.CurrentStamina, PlayerVitals.Instance.MaxStamina);
+                HandleHealthChanged(PlayerVitals.Instance.CurrentHealth, PlayerVitals.Instance.MaxHealth);
+            }
+
+            if (DeathLootPile.ActivePile != null && DeathLootPile.ActivePile.IsInteractAvailable)
+                HandleDeathLootChanged(true, DeathLootPile.ActivePile.transform.position, DeathLootPile.ActivePile.ItemCount);
+            else
+                HandleDeathLootChanged(false, Vector3.zero, 0);
 
             if (PlayerCarryInventory.Instance != null)
             {
@@ -581,7 +752,7 @@ namespace Incremental.UI
                 }
                 else if (physDefeated >= BoarEvolution.TotalPhysicalFrontierBoars)
                 {
-                    _valBoarsPct.text = $"T{tier.TierIndex} {tier.DisplayName} ({tier.CreditPerKill}x) · Frontier Complete: 65,000,000 / 65,000,000";
+                    _valBoarsPct.text = "FINAL BOSS AT CAMP! · WORTH 340,285 BOARS";
                 }
                 else
                 {
@@ -634,6 +805,210 @@ namespace Incremental.UI
             _evoModalBackdrop?.AddToClassList("hidden");
             if (_currentMenu == ActiveMenu.EvolutionModal)
                 GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
+        }
+
+        private void HandleBossSiegeTriggered(string bossName)
+        {
+            _bossActive = true;
+            _bossName = string.IsNullOrEmpty(bossName) ? FinalBossBoar.BossDisplayName : bossName;
+            if (_siegeModalTitle != null)
+                _siegeModalTitle.text = $"{_bossName} ATTACKS!";
+            _siegeModalBackdrop?.RemoveFromClassList("hidden");
+            GameEvents.RaiseMenuStateChanged(ActiveMenu.BossSiegeModal);
+        }
+
+        private void DismissSiegeModal()
+        {
+            GameEvents.RaiseUiClick();
+            _siegeModalBackdrop?.AddToClassList("hidden");
+            if (_currentMenu == ActiveMenu.BossSiegeModal)
+                GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
+        }
+
+        private void HandleBossStatusChanged(bool active, string bossName, double currentHp, double maxHp, Vector3 worldPos)
+        {
+            _bossActive = active;
+            if (!string.IsNullOrEmpty(bossName)) _bossName = bossName;
+            _bossCurHp = System.Math.Max(0.0, currentHp);
+            _bossMaxHp = System.Math.Max(1.0, maxHp);
+            _bossWorldPos = worldPos;
+
+            if (!active)
+            {
+                _bossSiegeBanner?.AddToClassList("hidden");
+                _bossHpWrap?.AddToClassList("hidden");
+            }
+        }
+
+        private void UpdateBossHudElements(float distToCamp)
+        {
+            if (!_bossActive)
+            {
+                _bossSiegeBanner?.AddToClassList("hidden");
+                if (_worldBossHudActive)
+                {
+                    _bossHpWrap?.RemoveFromClassList("hidden");
+                    if (_bossHpName != null) _bossHpName.text = _worldBossName;
+                    if (_bossHpSub != null) _bossHpSub.text = _worldBossSub;
+                    float pct = Mathf.Clamp01((float)(_worldBossCurHp / System.Math.Max(1.0, _worldBossMaxHp)));
+                    if (_bossHpFill != null)
+                    {
+                        _bossHpFill.style.width = Length.Percent(pct * 100f);
+                        _bossHpFill.EnableInClassList("boss-hp-fill-p2", _worldBossTier == 3 || _worldBossTier == 4);
+                        _bossHpFill.EnableInClassList("boss-hp-fill-p3", _worldBossTier >= 5);
+                    }
+                    if (_bossHpNums != null) _bossHpNums.text = $"{BigNum.Format(_worldBossCurHp)} / {BigNum.Format(_worldBossMaxHp)} HP ({pct * 100f:0.0}%)";
+                }
+                else
+                {
+                    _bossHpWrap?.AddToClassList("hidden");
+                }
+                return;
+            }
+
+            bool showBar = distToCamp <= 85f;
+            bool showBanner = distToCamp > 32f;
+
+            _bossSiegeBanner?.EnableInClassList("hidden", !showBanner);
+            if (showBanner && _bossSiegeText != null)
+            {
+                string dStr = distToCamp >= 1000f ? $"{distToCamp / 1000f:0.00}km" : $"{Mathf.RoundToInt(distToCamp)}m";
+                _bossSiegeText.text = $"CAMP UNDER ATTACK ({dStr})! RUN OR PRESS [H] TO DEFEND CAMP!";
+            }
+
+            _bossHpWrap?.EnableInClassList("hidden", !showBar);
+            if (showBar)
+            {
+                if (_bossHpName != null) _bossHpName.text = _bossName;
+                if (_bossHpSub != null) _bossHpSub.text = _bossPhaseLabel;
+                float pct = Mathf.Clamp01((float)(_bossCurHp / _bossMaxHp));
+                if (_bossHpFill != null)
+                {
+                    _bossHpFill.style.width = Length.Percent(pct * 100f);
+                    _bossHpFill.EnableInClassList("boss-hp-fill-p2", _bossPhase == 2);
+                    _bossHpFill.EnableInClassList("boss-hp-fill-p3", _bossPhase >= 3);
+                }
+                if (_bossHpNums != null) _bossHpNums.text = $"{BigNum.Format(_bossCurHp)} / {BigNum.Format(_bossMaxHp)} HP ({pct * 100f:0.0}%)";
+            }
+        }
+
+        private void HandleBossPhaseChanged(int phase, string phaseTitle)
+        {
+            _bossPhase = phase;
+            _bossPhaseLabel = string.IsNullOrEmpty(phaseTitle) ? $"PHASE {phase}" : phaseTitle;
+        }
+
+        private void HandleSplitHordeChanged(bool active, int remaining, int totalSpawned)
+        {
+            _splitHordeActive = active;
+            _splitHordeRemaining = remaining;
+            _splitHordeBanner?.EnableInClassList("hidden", !active);
+            if (active && _splitHordeText != null)
+                _splitHordeText.text = $"THE SOVEREIGN SHATTERED! CLEAVE THE HORDE: {remaining:N0} REMAINING!";
+        }
+
+        private void HandleWorldBossHudChanged(bool active, string bossName, string subtitle, int tier, double curHp, double maxHp)
+        {
+            _worldBossHudActive = active;
+            _worldBossName = bossName;
+            _worldBossSub = subtitle;
+            _worldBossTier = tier;
+            _worldBossCurHp = curHp;
+            _worldBossMaxHp = System.Math.Max(1.0, maxHp);
+        }
+
+        private void HandleWorldBossDefeated(string bossId, string bossName, string rewardSummary)
+        {
+            _worldBossHudActive = false;
+            if (Root == null || _showingEvoModal) return;
+            if (_levelUpRoutine != null) StopCoroutine(_levelUpRoutine);
+            _levelUpRoutine = StartCoroutine(BannerMomentRoutine($"BOSS SLAIN: {bossName}"));
+        }
+
+        private void HandleHealthChanged(double current, double max)
+        {
+            if (_healthValue != null)
+                _healthValue.text = $"{BigNum.Format(System.Math.Ceiling(current))} / {BigNum.Format(System.Math.Round(max))}";
+
+            _targetHealthRatio = max > 0.01 ? Mathf.Clamp01((float)(current / max)) : 0f;
+            if (_healthFill != null)
+            {
+                _healthFill.EnableInClassList("health-low", _targetHealthRatio < 0.25f && !_isResting);
+                _healthFill.EnableInClassList("health-resting", _isResting);
+            }
+        }
+
+        private void HandlePlayerDamaged(double finalDamage, double rawDamage, float mitigatedFraction, Vector3 hitDir, string sourceName)
+        {
+            _damageVignetteFlash = Mathf.Clamp01(_damageVignetteFlash + 0.58f);
+        }
+
+        private void HandlePlayerCollapsed(Vector3 deathPos, int droppedCount)
+        {
+            if (_collapseBanner == null) return;
+            if (_collapseSub != null)
+            {
+                _collapseSub.text = droppedCount > 0
+                    ? $"Dropped {droppedCount} carried items! Follow ☠ on Compass & [M] Map to recover your pack."
+                    : "Respawning back at Starter Camp...";
+            }
+            if (_collapseBannerRoutine != null) StopCoroutine(_collapseBannerRoutine);
+            _collapseBannerRoutine = StartCoroutine(CollapseBannerRoutine());
+        }
+
+        private IEnumerator CollapseBannerRoutine()
+        {
+            _collapseBanner?.RemoveFromClassList("hidden");
+            yield return new WaitForSecondsRealtime(2.35f);
+            _collapseBanner?.AddToClassList("hidden");
+            _collapseBannerRoutine = null;
+        }
+
+        private void HandleDeathLootChanged(bool active, Vector3 worldPos, int itemCount)
+        {
+            _deathLootActive = active && itemCount > 0;
+            _deathLootWorldPos = worldPos;
+            _deathLootCount = itemCount;
+        }
+
+        private void HandleVictoryAchieved()
+        {
+            _bossActive = false;
+            _bossSiegeBanner?.AddToClassList("hidden");
+            _bossHpWrap?.AddToClassList("hidden");
+
+            var state = GameState.Instance;
+            if (state != null)
+            {
+                var ts = System.TimeSpan.FromSeconds(state.PlaytimeSeconds);
+                string dur = ts.TotalHours >= 1.0
+                    ? $"{(int)ts.TotalHours}h {ts.Minutes:00}m {ts.Seconds:00}s"
+                    : $"{ts.Minutes}m {ts.Seconds:00}s";
+                if (_vicStatTime != null) _vicStatTime.text = dur;
+                if (_vicStatLevel != null) _vicStatLevel.text = $"Level {state.Level}";
+                if (_vicStatGear != null) _vicStatGear.text = $"{state.CraftedGearCount} / {GearCatalog.AllGear.Length}";
+                if (_vicStatGather != null) _vicStatGather.text = $"{state.TreesChopped:N0} Trees · {state.StonesSmashed:N0} Rocks";
+                if (_vicStatRes != null) _vicStatRes.text = $"{BigNum.Format(state.Meat)} Meat · {BigNum.Format(state.Wood)} Wood · {BigNum.Format(state.Stone)} Stone";
+            }
+
+            _victoryModalBackdrop?.RemoveFromClassList("hidden");
+            GameEvents.RaiseMenuStateChanged(ActiveMenu.VictoryModal);
+        }
+
+        private void DismissVictoryContinue()
+        {
+            GameEvents.RaiseUiClick();
+            _victoryModalBackdrop?.AddToClassList("hidden");
+            if (_currentMenu == ActiveMenu.VictoryModal)
+                GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
+        }
+
+        private void ReturnToMainMenuFromVictory()
+        {
+            GameEvents.RaiseUiClick();
+            GameState.Instance?.SaveNow();
+            _victoryModalBackdrop?.AddToClassList("hidden");
+            GameEvents.RaiseMenuStateChanged(ActiveMenu.Title);
         }
 
         private void HandleResourceChanged(ResourceType type, double newAmount, double delta)
@@ -699,7 +1074,10 @@ namespace Incremental.UI
                 _staminaStatus.EnableInClassList("hidden", !resting);
             }
             if (PlayerVitals.Instance != null)
+            {
                 HandleStaminaChanged(PlayerVitals.Instance.CurrentStamina, PlayerVitals.Instance.MaxStamina);
+                HandleHealthChanged(PlayerVitals.Instance.CurrentHealth, PlayerVitals.Instance.MaxHealth);
+            }
         }
 
         private void HandleInteractPrompt(string prompt)
@@ -734,6 +1112,10 @@ namespace Incremental.UI
                 _crosshair.EnableInClassList("hidden", _currentMenu != ActiveMenu.None);
             if (_levelupBanner != null && _currentMenu != ActiveMenu.None)
                 _levelupBanner.AddToClassList("hidden");
+            if (_siegeModalBackdrop != null)
+                _siegeModalBackdrop.EnableInClassList("hidden", _currentMenu != ActiveMenu.BossSiegeModal);
+            if (_victoryModalBackdrop != null)
+                _victoryModalBackdrop.EnableInClassList("hidden", _currentMenu != ActiveMenu.VictoryModal);
         }
 
         private void RefreshHotbar(GameState state)

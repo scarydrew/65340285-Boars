@@ -37,6 +37,8 @@ namespace Incremental.Core
         public double xp;
         public long boarsSlain;
         public long physicalBoarsSlain;
+        public bool finalBossSpawned;
+        public bool finalBossDefeated;
         public long treesChopped;
         public long stonesSmashed;
         public string equippedGearId = "";
@@ -51,6 +53,13 @@ namespace Incremental.Core
         public List<StringIntPair> abilityRanks = new List<StringIntPair>();
         public List<string> craftedGearIds = new List<string>();
         public List<StringStringPair> equippedSlots = new List<StringStringPair>();
+        public List<string> defeatedWorldBossIds = new List<string>();
+        public bool hasDeathLoot;
+        public float deathLootX;
+        public float deathLootY;
+        public float deathLootZ;
+        public List<int> deathLootKinds = new List<int>();
+        public List<double> deathLootValues = new List<double>();
     }
 
     public struct SaveSlotSummary
@@ -109,6 +118,7 @@ namespace Incremental.Core
         private readonly Dictionary<string, int> _abilityRanks = new Dictionary<string, int>();
         private readonly HashSet<string> _craftedGear = new HashSet<string>();
         private readonly Dictionary<string, string> _equippedSlots = new Dictionary<string, string>();
+        private readonly HashSet<string> _defeatedWorldBosses = new HashSet<string>();
 
         private readonly BoarClearRegistry _boarRegistry = new BoarClearRegistry();
         private readonly BoarClearRegistry _treeRegistry = new BoarClearRegistry();
@@ -131,9 +141,12 @@ namespace Incremental.Core
         public double Xp => _data.xp;
         public double XpToNextLevel => CalculateXpToNext(_data.level);
         public long BoarsSlain => _data.boarsSlain;
+        public bool FinalBossSpawned => _data.finalBossSpawned;
+        public bool FinalBossDefeated => _data.finalBossDefeated;
+        public int CraftedGearCount => _craftedGear.Count;
         public long TreesChopped => _data.treesChopped;
         public long StonesSmashed => _data.stonesSmashed;
-        public long DefeatedBoarCount => _boarRegistry.TotalDefeatedCount;
+        public long DefeatedBoarCount => Math.Max(_data.physicalBoarsSlain, _boarRegistry.TotalDefeatedCount);
         public long ClearedTreeCount => _treeRegistry.TotalDefeatedCount;
         public long ClearedRockCount => _rockRegistry.TotalDefeatedCount;
         public int TouchedBoarChunks => _boarRegistry.TouchedChunkCount;
@@ -295,6 +308,7 @@ namespace Incremental.Core
             _abilityRanks.Clear();
             _craftedGear.Clear();
             _equippedSlots.Clear();
+            _defeatedWorldBosses.Clear();
             DevBonusAbilityPoints = 0;
             _boarRegistry.Clear();
             _treeRegistry.Clear();
@@ -325,6 +339,7 @@ namespace Incremental.Core
             _abilityRanks.Clear();
             _craftedGear.Clear();
             _equippedSlots.Clear();
+            _defeatedWorldBosses.Clear();
             DevBonusAbilityPoints = 0;
             _boarRegistry.Clear();
             _treeRegistry.Clear();
@@ -376,6 +391,10 @@ namespace Incremental.Core
                     foreach (var id in _data.craftedGearIds)
                         if (!string.IsNullOrEmpty(id)) _craftedGear.Add(id);
 
+                if (_data.defeatedWorldBossIds != null)
+                    foreach (var id in _data.defeatedWorldBossIds)
+                        if (!string.IsNullOrEmpty(id)) _defeatedWorldBosses.Add(id);
+
                 if (_data.equippedSlots != null)
                     foreach (var p in _data.equippedSlots)
                         if (!string.IsNullOrEmpty(p.key) && !string.IsNullOrEmpty(p.value) && _craftedGear.Contains(p.value))
@@ -413,7 +432,8 @@ namespace Incremental.Core
 
                     long phys = Math.Max(_data.physicalBoarsSlain, _boarRegistry.TotalDefeatedCount);
                     _data.physicalBoarsSlain = phys;
-                    long expectedCredit = BoarEvolution.CalculateTotalCredit(phys);
+                    long expectedCredit = BoarEvolution.CalculateTotalCredit(phys) +
+                                          (_data.finalBossDefeated ? BoarEvolution.FinalBossBoarCredit : 0L);
                     if (expectedCredit > _data.boarsSlain)
                         _data.boarsSlain = expectedCredit;
                 }
@@ -479,7 +499,50 @@ namespace Incremental.Core
 
             FindAnyObjectByType<ThirdPersonController>()?.TeleportTo(playerPos);
             DayNightController.Instance?.SetTimeOfDay(timeOfDay);
+            DeathLootPile.ClearActive();
+            if (_data.hasDeathLoot && _data.deathLootKinds != null && _data.deathLootKinds.Count > 0)
+            {
+                var restored = new List<CarriedEntry>(_data.deathLootKinds.Count);
+                for (int i = 0; i < _data.deathLootKinds.Count; i++)
+                {
+                    double v = (_data.deathLootValues != null && i < _data.deathLootValues.Count) ? _data.deathLootValues[i] : 1.0;
+                    restored.Add(new CarriedEntry { Kind = (CarryKind)_data.deathLootKinds[i], Value = v });
+                }
+                DeathLootPile.SpawnOrReplace(new Vector3(_data.deathLootX, _data.deathLootY, _data.deathLootZ), restored);
+            }
+            WorldSpawner.Instance?.DespawnFinalBoss();
             WorldSpawner.Instance?.ReloadAllChunks();
+            if (_data.finalBossSpawned && !_data.finalBossDefeated)
+                WorldSpawner.Instance?.SpawnFinalBossInCamp(showSiegeAlert: false);
+        }
+
+        public void SaveActiveDeathLoot(Vector3 pos, List<CarriedEntry> entries)
+        {
+            _data.hasDeathLoot = entries != null && entries.Count > 0;
+            _data.deathLootX = pos.x;
+            _data.deathLootY = pos.y;
+            _data.deathLootZ = pos.z;
+            _data.deathLootKinds.Clear();
+            _data.deathLootValues.Clear();
+            if (entries != null)
+            {
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    _data.deathLootKinds.Add((int)entries[i].Kind);
+                    _data.deathLootValues.Add(entries[i].Value);
+                }
+            }
+            MarkDirty();
+            if (IsSessionActive) SaveNow();
+        }
+
+        public void ClearSavedDeathLoot()
+        {
+            _data.hasDeathLoot = false;
+            _data.deathLootKinds.Clear();
+            _data.deathLootValues.Clear();
+            MarkDirty();
+            if (IsSessionActive) SaveNow();
         }
 
         // ===== PERMANENT CLEAR REGISTRIES (Boars, Trees, Rocks) =====
@@ -488,12 +551,17 @@ namespace Incremental.Core
 
         public bool MarkBoarDefeated(int chunkIdx, int localSlot, int chunkBoarTotal)
         {
-            var prevTier = BoarEvolution.GetCurrentTier(_boarRegistry.TotalDefeatedCount);
+            long prevPhys = Math.Max(_data.physicalBoarsSlain, _boarRegistry.TotalDefeatedCount);
+            var prevTier = BoarEvolution.GetCurrentTier(prevPhys);
             if (_boarRegistry.MarkDefeated(chunkIdx, localSlot, chunkBoarTotal))
             {
                 _exploredClearedChunks.Add(chunkIdx);
-                _data.physicalBoarsSlain = _boarRegistry.TotalDefeatedCount;
-                _data.boarsSlain = BoarEvolution.CalculateTotalCredit(_data.physicalBoarsSlain);
+                _data.physicalBoarsSlain = Math.Max(_data.physicalBoarsSlain + 1L, _boarRegistry.TotalDefeatedCount);
+                if (_data.physicalBoarsSlain > BoarEvolution.TotalPhysicalFrontierBoars)
+                    _data.physicalBoarsSlain = BoarEvolution.TotalPhysicalFrontierBoars;
+
+                _data.boarsSlain = BoarEvolution.CalculateTotalCredit(_data.physicalBoarsSlain) +
+                                   (_data.finalBossDefeated ? BoarEvolution.FinalBossBoarCredit : 0L);
                 _boarsDirty = true;
                 MarkDirty();
 
@@ -501,9 +569,67 @@ namespace Incremental.Core
                 if (newTier.TierIndex > prevTier.TierIndex)
                     GameEvents.RaiseHerdEvolved(newTier.TierIndex, newTier.DisplayName, newTier.CreditPerKill);
 
+                // The moment the 1,000,000th regular boar falls, summon the building-sized Final Boss Boar attacking Camp!
+                if (_data.physicalBoarsSlain >= BoarEvolution.TotalPhysicalFrontierBoars &&
+                    !_data.finalBossSpawned && !_data.finalBossDefeated)
+                {
+                    _data.finalBossSpawned = true;
+                    MarkDirty();
+                    WorldSpawner.Instance?.SpawnFinalBossInCamp(showSiegeAlert: true);
+                }
+
                 return true;
             }
             return false;
+        }
+
+        public bool IsWorldBossDefeated(string bossId) =>
+            !string.IsNullOrEmpty(bossId) && _defeatedWorldBosses.Contains(bossId);
+
+        public int DefeatedWorldBossCount => _defeatedWorldBosses.Count;
+
+        public bool MarkWorldBossDefeated(string bossId)
+        {
+            if (string.IsNullOrEmpty(bossId) || !_defeatedWorldBosses.Add(bossId))
+                return false;
+            MarkDirty();
+            GameEvents.RaiseCharacterUpgraded(bossId);
+            if (IsSessionActive) SaveNow();
+            return true;
+        }
+
+        public void MarkFinalBossDefeated()
+        {
+            _data.finalBossSpawned = true;
+            _data.finalBossDefeated = true;
+            _data.physicalBoarsSlain = BoarEvolution.TotalPhysicalFrontierBoars;
+            _data.boarsSlain = BoarEvolution.ExactGrandTargetBoars;
+            SaveNow();
+        }
+
+        public void DevForceTier(int tierIndex)
+        {
+            var tier = BoarEvolution.GetTierByIndex(tierIndex);
+            _data.physicalBoarsSlain = tier.StartPhysicalExclusive;
+            _data.finalBossSpawned = false;
+            _data.finalBossDefeated = false;
+            _data.boarsSlain = BoarEvolution.CalculateTotalCredit(_data.physicalBoarsSlain);
+            MarkDirty();
+            WorldSpawner.Instance?.DespawnFinalBoss();
+            WorldSpawner.Instance?.ReapplyActiveTierToStreamedWorld(tier);
+            WorldSpawner.Instance?.BroadcastBoarPopulation();
+        }
+
+        public void DevTriggerFinalBoss()
+        {
+            _data.physicalBoarsSlain = BoarEvolution.TotalPhysicalFrontierBoars;
+            _data.finalBossSpawned = true;
+            _data.finalBossDefeated = false;
+            _data.boarsSlain = BoarEvolution.RegularFrontierCreditTotal;
+            MarkDirty();
+            WorldSpawner.Instance?.ReapplyActiveTierToStreamedWorld(BoarEvolution.GetTierByIndex(5));
+            WorldSpawner.Instance?.BroadcastBoarPopulation();
+            WorldSpawner.Instance?.SpawnFinalBossInCamp(showSiegeAlert: true);
         }
 
         public bool IsNodeCleared(TargetKind kind, int chunkIdx, int localSlot) => kind switch
@@ -1068,6 +1194,10 @@ namespace Incremental.Core
             _data.craftedGearIds.Clear();
             foreach (var id in _craftedGear)
                 _data.craftedGearIds.Add(id);
+
+            _data.defeatedWorldBossIds.Clear();
+            foreach (var id in _defeatedWorldBosses)
+                _data.defeatedWorldBossIds.Add(id);
 
             _data.equippedSlots.Clear();
             foreach (var kv in _equippedSlots)

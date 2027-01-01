@@ -62,6 +62,8 @@ namespace Incremental.Progression
 
         public double GeneralDamageBonus;
         public double SpecialtyDamageBonus;
+        public double DefenseBonus;
+        public double MaxHealthBonus;
         public double SpecialtyYieldMultiplier = 1.0;
         public double AllYieldMultiplier = 1.0;
         public double XpMultiplier = 1.0;
@@ -523,8 +525,8 @@ namespace Incremental.Progression
                 Id = LinenHood, DisplayName = "Wayfarer's Linen Hood", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Head,
                 Description = "Simple stitched adventurer's cowl that keeps forest sun and tusks at bay.",
-                BonusSummary = "+14 Max Stamina · +12% Boar XP",
-                MaxStaminaBonus = 14f, XpMultiplier = 1.12,
+                BonusSummary = "+8 Def · +18 HP · +14 Max Stamina · +12% Boar XP",
+                DefenseBonus = 8, MaxHealthBonus = 18, MaxStaminaBonus = 14f, XpMultiplier = 1.12,
                 CraftCost = new ResourceCost(14, 18, 12)
             },
             new GearDef
@@ -532,8 +534,8 @@ namespace Incremental.Progression
                 Id = ScoutCap, DisplayName = "Frontier Scout's Cap", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Head,
                 Description = "Boar-hide reinforced helm lined with warm fur for extended hunts.",
-                BonusSummary = "+38 Stamina · +20 Base Dmg · +4% Crit · +25% Boar XP",
-                MaxStaminaBonus = 38f, GeneralDamageBonus = 20, CritChanceBonus = 0.04f, XpMultiplier = 1.25,
+                BonusSummary = "+30 Def · +72 HP · +38 Stamina · +20 Base Dmg · +4% Crit · +25% XP",
+                DefenseBonus = 30, MaxHealthBonus = 72, MaxStaminaBonus = 38f, GeneralDamageBonus = 20, CritChanceBonus = 0.04f, XpMultiplier = 1.25,
                 CraftCost = new ResourceCost(900, 800, 900)
             },
             new GearDef
@@ -541,8 +543,8 @@ namespace Incremental.Progression
                 Id = IronHelm, DisplayName = "Footman's Iron Helm", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Head,
                 Description = "Classic brimmed Stormsteel footman helmet hammered on the camp anvil.",
-                BonusSummary = "+85 Stamina · +380 Base Dmg · +7% Crit · +45% Boar XP",
-                MaxStaminaBonus = 85f, GeneralDamageBonus = 380, CritChanceBonus = 0.07f, XpMultiplier = 1.45,
+                BonusSummary = "+120 Def · +270 HP · +85 Stamina · +380 Base Dmg · +7% Crit · +45% XP",
+                DefenseBonus = 120, MaxHealthBonus = 270, MaxStaminaBonus = 85f, GeneralDamageBonus = 380, CritChanceBonus = 0.07f, XpMultiplier = 1.45,
                 CraftCost = new ResourceCost(108_000, 90_000, 125_000)
             },
             new GearDef
@@ -550,8 +552,8 @@ namespace Incremental.Progression
                 Id = LioncrestHelm, DisplayName = "Lioncrest Greathelm", Rarity = GearRarity.Epic,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Head,
                 Description = "Gilded royal crusader greathelm radiating relentless focus across the frontier.",
-                BonusSummary = "+180 Stamina · +9K Base Dmg · +10% Crit · +2 Cleave · +75% Boar XP",
-                MaxStaminaBonus = 180f, GeneralDamageBonus = 9_000, CritChanceBonus = 0.10f, CleaveBonus = 2, XpMultiplier = 1.75,
+                BonusSummary = "+480 Def · +1.05K HP · +180 Stamina · +9K Base Dmg · +10% Crit · +2 Cleave",
+                DefenseBonus = 480, MaxHealthBonus = 1_050, MaxStaminaBonus = 180f, GeneralDamageBonus = 9_000, CritChanceBonus = 0.10f, CleaveBonus = 2, XpMultiplier = 1.75,
                 CraftCost = new ResourceCost(20_000_000, 16_000_000, 23_000_000)
             },
             new GearDef
@@ -559,8 +561,8 @@ namespace Incremental.Progression
                 Id = HighlordCrown, DisplayName = "Crown of the Highlord", Rarity = GearRarity.Legendary,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Head,
                 Description = "Radiant golden sovereign warhelm worn by the ultimate conqueror of 65,340,285 boars.",
-                BonusSummary = "+360 Stamina · +210K Base Dmg · +14% Crit · +4 Cleave · x2.2 Boar XP",
-                MaxStaminaBonus = 360f, GeneralDamageBonus = 210_000, CritChanceBonus = 0.14f, CleaveBonus = 4, XpMultiplier = 2.20,
+                BonusSummary = "+1.95K Def · +4.1K HP · +360 Stamina · +210K Dmg · +14% Crit · +4 Cleave",
+                DefenseBonus = 1_950, MaxHealthBonus = 4_100, MaxStaminaBonus = 360f, GeneralDamageBonus = 210_000, CritChanceBonus = 0.14f, CleaveBonus = 4, XpMultiplier = 2.20,
                 CraftCost = new ResourceCost(2_200_000_000, 1_700_000_000, 2_500_000_000)
             },
 
@@ -572,8 +574,8 @@ namespace Incremental.Progression
                 Id = BurlapMantle, DisplayName = "Burlap Shoulder Mantle", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Shoulders,
                 Description = "Padded peasant shoulder wraps stitched for extra swinging leverage.",
-                BonusSummary = "+2 Base Dmg · +10 Max Stamina",
-                GeneralDamageBonus = 2, MaxStaminaBonus = 10f,
+                BonusSummary = "+7 Def · +16 HP · +2 Base Dmg · +10 Max Stamina",
+                DefenseBonus = 7, MaxHealthBonus = 16, GeneralDamageBonus = 2, MaxStaminaBonus = 10f,
                 CraftCost = new ResourceCost(13, 15, 12)
             },
             new GearDef
@@ -581,8 +583,8 @@ namespace Incremental.Progression
                 Id = BoarhidePauldrons, DisplayName = "Boarhide Fur Pauldrons", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Shoulders,
                 Description = "Thick pelted boar-fur mantle that visibly frames your warrior's shoulders.",
-                BonusSummary = "+30 Base Dmg · +28 Stamina · +1 Cleave",
-                GeneralDamageBonus = 30, MaxStaminaBonus = 28f, CleaveBonus = 1,
+                BonusSummary = "+28 Def · +64 HP · +30 Base Dmg · +28 Stamina · +1 Cleave",
+                DefenseBonus = 28, MaxHealthBonus = 64, GeneralDamageBonus = 30, MaxStaminaBonus = 28f, CleaveBonus = 1,
                 CraftCost = new ResourceCost(960, 860, 960)
             },
             new GearDef
@@ -590,8 +592,8 @@ namespace Incremental.Progression
                 Id = StormSpaulders, DisplayName = "Stormguard Steel Spaulders", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Shoulders,
                 Description = "Riveted royal-blue iron spaulders built to power wide cleaving arcs.",
-                BonusSummary = "+600 Base Dmg · +68 Stamina · +2 Cleave",
-                GeneralDamageBonus = 600, MaxStaminaBonus = 68f, CleaveBonus = 2,
+                BonusSummary = "+112 Def · +245 HP · +600 Base Dmg · +68 Stamina · +2 Cleave",
+                DefenseBonus = 112, MaxHealthBonus = 245, GeneralDamageBonus = 600, MaxStaminaBonus = 68f, CleaveBonus = 2,
                 CraftCost = new ResourceCost(120_000, 98_000, 140_000)
             },
             new GearDef
@@ -599,8 +601,8 @@ namespace Incremental.Progression
                 Id = MarshalPauldrons, DisplayName = "Grand Marshal's Pauldrons", Rarity = GearRarity.Epic,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Shoulders,
                 Description = "Towering gilded lion-crested pauldrons forged for frontline warlords.",
-                BonusSummary = "+14.5K Base Dmg · +145 Stamina · +3 Cleave",
-                GeneralDamageBonus = 14_500, MaxStaminaBonus = 145f, CleaveBonus = 3,
+                BonusSummary = "+440 Def · +960 HP · +14.5K Base Dmg · +145 Stamina · +3 Cleave",
+                DefenseBonus = 440, MaxHealthBonus = 960, GeneralDamageBonus = 14_500, MaxStaminaBonus = 145f, CleaveBonus = 3,
                 CraftCost = new ResourceCost(23_000_000, 18_500_000, 26_500_000)
             },
             new GearDef
@@ -608,8 +610,8 @@ namespace Incremental.Progression
                 Id = TitanMantle, DisplayName = "Mantle of the Boar-Titan", Rarity = GearRarity.Legendary,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Shoulders,
                 Description = "Colossal radiant shoulder plates infused with the fury of a million vanquished boars.",
-                BonusSummary = "+340K Base Dmg · +290 Stamina · +6 Cleave",
-                GeneralDamageBonus = 340_000, MaxStaminaBonus = 290f, CleaveBonus = 6,
+                BonusSummary = "+1.80K Def · +3.8K HP · +340K Base Dmg · +290 Stamina · +6 Cleave",
+                DefenseBonus = 1_800, MaxHealthBonus = 3_800, GeneralDamageBonus = 340_000, MaxStaminaBonus = 290f, CleaveBonus = 6,
                 CraftCost = new ResourceCost(2_800_000_000, 2_200_000_000, 3_200_000_000)
             },
 
@@ -621,8 +623,8 @@ namespace Incremental.Progression
                 Id = QuiltedTunic, DisplayName = "Quilted Leather Harness", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Chest,
                 Description = "Reinforced leather chest straps and belt for early hunting & hauling.",
-                BonusSummary = "+18 Stamina · +2 Base Carry · +3 Base Dmg",
-                MaxStaminaBonus = 18f, CarryFlatBonus = 2, GeneralDamageBonus = 3,
+                BonusSummary = "+14 Def · +32 HP · +18 Stamina · +2 Base Carry · +3 Base Dmg",
+                DefenseBonus = 14, MaxHealthBonus = 32, MaxStaminaBonus = 18f, CarryFlatBonus = 2, GeneralDamageBonus = 3,
                 CraftCost = new ResourceCost(18, 20, 14)
             },
             new GearDef
@@ -630,8 +632,8 @@ namespace Incremental.Progression
                 Id = RangerJerkin, DisplayName = "Outrider's Bristle Jerkin", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Chest,
                 Description = "Tough boiled boar-hide vest studded with iron clasps and extra haul hooks.",
-                BonusSummary = "+48 Stamina · +4 Base Carry · +40 Base Dmg",
-                MaxStaminaBonus = 48f, CarryFlatBonus = 4, GeneralDamageBonus = 40,
+                BonusSummary = "+56 Def · +125 HP · +48 Stamina · +4 Base Carry · +40 Base Dmg",
+                DefenseBonus = 56, MaxHealthBonus = 125, MaxStaminaBonus = 48f, CarryFlatBonus = 4, GeneralDamageBonus = 40,
                 CraftCost = new ResourceCost(1_250, 1_100, 1_250)
             },
             new GearDef
@@ -639,8 +641,8 @@ namespace Incremental.Progression
                 Id = ChainHauberk, DisplayName = "Stormguard Chain Hauberk", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Chest,
                 Description = "Steel breastplate and royal blue tabard worn by veteran frontier guards.",
-                BonusSummary = "+110 Stamina · +7 Base Carry · +780 Base Dmg",
-                MaxStaminaBonus = 110f, CarryFlatBonus = 7, GeneralDamageBonus = 780,
+                BonusSummary = "+220 Def · +480 HP · +110 Stamina · +7 Base Carry · +780 Base Dmg",
+                DefenseBonus = 220, MaxHealthBonus = 480, MaxStaminaBonus = 110f, CarryFlatBonus = 7, GeneralDamageBonus = 780,
                 CraftCost = new ResourceCost(150_000, 120_000, 168_000)
             },
             new GearDef
@@ -648,8 +650,8 @@ namespace Incremental.Progression
                 Id = MarshalPlate, DisplayName = "Grand Marshal's Breastplate", Rarity = GearRarity.Epic,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Chest,
                 Description = "Gleaming gold-trimmed plate armor of an Alderwood frontier commander.",
-                BonusSummary = "+240 Stamina · +12 Base Carry · +19K Base Dmg · x1.30 Yield",
-                MaxStaminaBonus = 240f, CarryFlatBonus = 12, GeneralDamageBonus = 19_000, AllYieldMultiplier = 1.30,
+                BonusSummary = "+880 Def · +1.85K HP · +240 Stamina · +12 Carry · +19K Dmg · x1.30 Yield",
+                DefenseBonus = 880, MaxHealthBonus = 1_850, MaxStaminaBonus = 240f, CarryFlatBonus = 12, GeneralDamageBonus = 19_000, AllYieldMultiplier = 1.30,
                 CraftCost = new ResourceCost(29_000_000, 23_000_000, 33_000_000)
             },
             new GearDef
@@ -657,8 +659,8 @@ namespace Incremental.Progression
                 Id = BoarslayerAegis, DisplayName = "Aegis of the Boarslayer", Rarity = GearRarity.Legendary,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Chest,
                 Description = "Mythic sovereign warplate forged in dragon-fire to withstand Colossal Warboars.",
-                BonusSummary = "+480 Stamina · +20 Base Carry · +440K Base Dmg · x1.60 Yield",
-                MaxStaminaBonus = 480f, CarryFlatBonus = 20, GeneralDamageBonus = 440_000, AllYieldMultiplier = 1.60,
+                BonusSummary = "+3.5K Def · +7.2K HP · +480 Stamina · +20 Carry · +440K Dmg · x1.60 Yield",
+                DefenseBonus = 3_500, MaxHealthBonus = 7_200, MaxStaminaBonus = 480f, CarryFlatBonus = 20, GeneralDamageBonus = 440_000, AllYieldMultiplier = 1.60,
                 CraftCost = new ResourceCost(5_500_000_000, 4_300_000_000, 6_200_000_000)
             },
 
@@ -670,8 +672,8 @@ namespace Incremental.Progression
                 Id = HempHandwraps, DisplayName = "Hemp Fighter's Handwraps", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Hands,
                 Description = "Tightly bound forearm wraps that protect your knuckles and speed up punches.",
-                BonusSummary = "+5% Swing Speed · +2 Base Dmg",
-                SwingSpeedBonus = 0.05f, GeneralDamageBonus = 2,
+                BonusSummary = "+5 Def · +12 HP · +5% Swing Speed · +2 Base Dmg",
+                DefenseBonus = 5, MaxHealthBonus = 12, SwingSpeedBonus = 0.05f, GeneralDamageBonus = 2,
                 CraftCost = new ResourceCost(12, 14, 11)
             },
             new GearDef
@@ -679,8 +681,8 @@ namespace Incremental.Progression
                 Id = BoarGrips, DisplayName = "Boar-Hide War Grips", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Hands,
                 Description = "Heavy leather bracers and fingerless gloves giving iron grip on any weapon.",
-                BonusSummary = "+10% Swing Speed · +28 Base Dmg · +3% Crit",
-                SwingSpeedBonus = 0.10f, GeneralDamageBonus = 28, CritChanceBonus = 0.03f,
+                BonusSummary = "+20 Def · +48 HP · +10% Swing Speed · +28 Base Dmg · +3% Crit",
+                DefenseBonus = 20, MaxHealthBonus = 48, SwingSpeedBonus = 0.10f, GeneralDamageBonus = 28, CritChanceBonus = 0.03f,
                 CraftCost = new ResourceCost(880, 780, 880)
             },
             new GearDef
@@ -688,8 +690,8 @@ namespace Incremental.Progression
                 Id = IronGauntlets, DisplayName = "Stormsteel Iron Gauntlets", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Hands,
                 Description = "Articulated steel gauntlets that turn every blow into a weighted hammer strike.",
-                BonusSummary = "+15% Swing Speed · +540 Base Dmg · +5% Crit",
-                SwingSpeedBonus = 0.15f, GeneralDamageBonus = 540, CritChanceBonus = 0.05f,
+                BonusSummary = "+82 Def · +180 HP · +15% Swing Speed · +540 Base Dmg · +5% Crit",
+                DefenseBonus = 82, MaxHealthBonus = 180, SwingSpeedBonus = 0.15f, GeneralDamageBonus = 540, CritChanceBonus = 0.05f,
                 CraftCost = new ResourceCost(105_000, 86_000, 120_000)
             },
             new GearDef
@@ -697,8 +699,8 @@ namespace Incremental.Progression
                 Id = PlateCrushers, DisplayName = "Marshal's Plate Crushers", Rarity = GearRarity.Epic,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Hands,
                 Description = "Gilded battle-gauntlets with spiked knuckles for devastating critical strikes.",
-                BonusSummary = "+22% Swing Speed · +13K Base Dmg · +8% Crit · +0.40x Crit Dmg",
-                SwingSpeedBonus = 0.22f, GeneralDamageBonus = 13_000, CritChanceBonus = 0.08f, CritMultBonus = 0.40,
+                BonusSummary = "+330 Def · +720 HP · +22% Swing Speed · +13K Dmg · +8% Crit · +0.40x Crit",
+                DefenseBonus = 330, MaxHealthBonus = 720, SwingSpeedBonus = 0.22f, GeneralDamageBonus = 13_000, CritChanceBonus = 0.08f, CritMultBonus = 0.40,
                 CraftCost = new ResourceCost(19_500_000, 15_500_000, 22_500_000)
             },
             new GearDef
@@ -706,8 +708,8 @@ namespace Incremental.Progression
                 Id = FistsOfBoars, DisplayName = "Gauntlets of a Thousand Boars", Rarity = GearRarity.Legendary,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Hands,
                 Description = "Radiant runeforged gauntlets pulsing with unstoppable battle haste.",
-                BonusSummary = "+30% Swing Speed · +310K Base Dmg · +12% Crit · +0.80x Crit Dmg",
-                SwingSpeedBonus = 0.30f, GeneralDamageBonus = 310_000, CritChanceBonus = 0.12f, CritMultBonus = 0.80,
+                BonusSummary = "+1.35K Def · +2.8K HP · +30% Swing Speed · +310K Dmg · +12% Crit",
+                DefenseBonus = 1_350, MaxHealthBonus = 2_800, SwingSpeedBonus = 0.30f, GeneralDamageBonus = 310_000, CritChanceBonus = 0.12f, CritMultBonus = 0.80,
                 CraftCost = new ResourceCost(2_000_000_000, 1_550_000_000, 2_300_000_000)
             },
 
@@ -719,8 +721,8 @@ namespace Incremental.Progression
                 Id = LeatherBreeches, DisplayName = "Stitched Strider Breeches", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Legs,
                 Description = "Supple leather leggings tailored for leaping over dense wild boar herds.",
-                BonusSummary = "+14 Max Stamina · +5% Move Speed",
-                MaxStaminaBonus = 14f, MoveSpeedBonus = 0.05f,
+                BonusSummary = "+9 Def · +20 HP · +14 Max Stamina · +5% Move Speed",
+                DefenseBonus = 9, MaxHealthBonus = 20, MaxStaminaBonus = 14f, MoveSpeedBonus = 0.05f,
                 CraftCost = new ResourceCost(15, 15, 12)
             },
             new GearDef
@@ -728,8 +730,8 @@ namespace Incremental.Progression
                 Id = HideLegguards, DisplayName = "Bristle-Hide Legguards", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Legs,
                 Description = "Thick pelted thigh guards stitched with iron studs for relentless frontier marches.",
-                BonusSummary = "+40 Stamina · +9% Move Speed · +25 Base Dmg",
-                MaxStaminaBonus = 40f, MoveSpeedBonus = 0.09f, GeneralDamageBonus = 25,
+                BonusSummary = "+36 Def · +80 HP · +40 Stamina · +9% Move Speed · +25 Base Dmg",
+                DefenseBonus = 36, MaxHealthBonus = 80, MaxStaminaBonus = 40f, MoveSpeedBonus = 0.09f, GeneralDamageBonus = 25,
                 CraftCost = new ResourceCost(1_060, 940, 1_060)
             },
             new GearDef
@@ -737,8 +739,8 @@ namespace Incremental.Progression
                 Id = SteelGreaves, DisplayName = "Riveted Steel Greaves", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Legs,
                 Description = "Balanced Stormguard tassets and thigh plates boosting sprint & strike momentum.",
-                BonusSummary = "+95 Stamina · +14% Move Speed · +480 Base Dmg",
-                MaxStaminaBonus = 95f, MoveSpeedBonus = 0.14f, GeneralDamageBonus = 480,
+                BonusSummary = "+142 Def · +305 HP · +95 Stamina · +14% Move Speed · +480 Base Dmg",
+                DefenseBonus = 142, MaxHealthBonus = 305, MaxStaminaBonus = 95f, MoveSpeedBonus = 0.14f, GeneralDamageBonus = 480,
                 CraftCost = new ResourceCost(128_000, 104_000, 145_000)
             },
             new GearDef
@@ -746,8 +748,8 @@ namespace Incremental.Progression
                 Id = ChampionPlates, DisplayName = "Champion's Warplates", Rarity = GearRarity.Epic,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Legs,
                 Description = "Gold-crested plate leggings turning your hero into an unstoppable juggernaut.",
-                BonusSummary = "+200 Stamina · +20% Move Speed · +11.5K Base Dmg · +1 Cleave",
-                MaxStaminaBonus = 200f, MoveSpeedBonus = 0.20f, GeneralDamageBonus = 11_500, CleaveBonus = 1,
+                BonusSummary = "+560 Def · +1.18K HP · +200 Stamina · +20% Speed · +11.5K Dmg · +1 Cleave",
+                DefenseBonus = 560, MaxHealthBonus = 1_180, MaxStaminaBonus = 200f, MoveSpeedBonus = 0.20f, GeneralDamageBonus = 11_500, CleaveBonus = 1,
                 CraftCost = new ResourceCost(24_500_000, 19_500_000, 27_500_000)
             },
             new GearDef
@@ -755,8 +757,8 @@ namespace Incremental.Progression
                 Id = SovereignLegs, DisplayName = "Sovereign Titan Legplates", Rarity = GearRarity.Legendary,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Legs,
                 Description = "Mythic gilded war-greaves built to stride effortlessly across all 2.84 km of frontier.",
-                BonusSummary = "+400 Stamina · +26% Move Speed · +280K Base Dmg · +3 Cleave",
-                MaxStaminaBonus = 400f, MoveSpeedBonus = 0.26f, GeneralDamageBonus = 280_000, CleaveBonus = 3,
+                BonusSummary = "+2.25K Def · +4.6K HP · +400 Stamina · +26% Speed · +280K Dmg · +3 Cleave",
+                DefenseBonus = 2_250, MaxHealthBonus = 4_600, MaxStaminaBonus = 400f, MoveSpeedBonus = 0.26f, GeneralDamageBonus = 280_000, CleaveBonus = 3,
                 CraftCost = new ResourceCost(3_100_000_000, 2_400_000_000, 3_500_000_000)
             },
 
@@ -768,8 +770,8 @@ namespace Incremental.Progression
                 Id = PeasantSandals, DisplayName = "Cobbled Leather Boots", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 1, Slot = GearSlot.Feet,
                 Description = "Sturdy stitched peasant boots so you stop chasing boars barefoot.",
-                BonusSummary = "+7% Move Speed · +8 Max Stamina",
-                MoveSpeedBonus = 0.07f, MaxStaminaBonus = 8f,
+                BonusSummary = "+5 Def · +12 HP · +7% Move Speed · +8 Max Stamina",
+                DefenseBonus = 5, MaxHealthBonus = 12, MoveSpeedBonus = 0.07f, MaxStaminaBonus = 8f,
                 CraftCost = new ResourceCost(12, 13, 10)
             },
             new GearDef
@@ -777,8 +779,8 @@ namespace Incremental.Progression
                 Id = TrailblazerBoots, DisplayName = "Trailblazer Fur-Lined Boots", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 2, Slot = GearSlot.Feet,
                 Description = "Thick boar-fur trimmed frontier boots engineered for heavy hauling.",
-                BonusSummary = "+14% Move Speed · +25 Stamina · +2 Base Carry",
-                MoveSpeedBonus = 0.14f, MaxStaminaBonus = 25f, CarryFlatBonus = 2,
+                BonusSummary = "+20 Def · +46 HP · +14% Move Speed · +25 Stamina · +2 Base Carry",
+                DefenseBonus = 20, MaxHealthBonus = 46, MoveSpeedBonus = 0.14f, MaxStaminaBonus = 25f, CarryFlatBonus = 2,
                 CraftCost = new ResourceCost(840, 720, 840)
             },
             new GearDef
@@ -786,8 +788,8 @@ namespace Incremental.Progression
                 Id = IronSabatons, DisplayName = "Stormguard Iron Sabatons", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 3, Slot = GearSlot.Feet,
                 Description = "Steel-plated battle boots that stomp clean paths through thick brush.",
-                BonusSummary = "+22% Move Speed · +60 Stamina · +4 Base Carry",
-                MoveSpeedBonus = 0.22f, MaxStaminaBonus = 60f, CarryFlatBonus = 4,
+                BonusSummary = "+78 Def · +175 HP · +22% Move Speed · +60 Stamina · +4 Base Carry",
+                DefenseBonus = 78, MaxHealthBonus = 175, MoveSpeedBonus = 0.22f, MaxStaminaBonus = 60f, CarryFlatBonus = 4,
                 CraftCost = new ResourceCost(100_000, 82_000, 115_000)
             },
             new GearDef
@@ -795,8 +797,8 @@ namespace Incremental.Progression
                 Id = WarstriderBoots, DisplayName = "Warstrider Plated Boots", Rarity = GearRarity.Epic,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 4, Slot = GearSlot.Feet,
                 Description = "Enchanted gilded sabatons that make sprinting across miles feel weightless.",
-                BonusSummary = "+30% Move Speed · +130 Stamina · +8 Base Carry",
-                MoveSpeedBonus = 0.30f, MaxStaminaBonus = 130f, CarryFlatBonus = 8,
+                BonusSummary = "+310 Def · +680 HP · +30% Move Speed · +130 Stamina · +8 Base Carry",
+                DefenseBonus = 310, MaxHealthBonus = 680, MoveSpeedBonus = 0.30f, MaxStaminaBonus = 130f, CarryFlatBonus = 8,
                 CraftCost = new ResourceCost(18_500_000, 14_800_000, 21_200_000)
             },
             new GearDef
@@ -804,8 +806,8 @@ namespace Incremental.Progression
                 Id = WindrunnerBoots, DisplayName = "Boots of the Endless Frontier", Rarity = GearRarity.Legendary,
                 Station = CraftingStationKind.ArmorForge, RequiredStationRank = 5, Slot = GearSlot.Feet,
                 Description = "Winged mythic warboots that turn your hero into a golden blur across the plains.",
-                BonusSummary = "+40% Move Speed · +260 Stamina · +14 Base Carry",
-                MoveSpeedBonus = 0.40f, MaxStaminaBonus = 260f, CarryFlatBonus = 14,
+                BonusSummary = "+1.25K Def · +2.6K HP · +40% Move Speed · +260 Stamina · +14 Carry",
+                DefenseBonus = 1_250, MaxHealthBonus = 2_600, MoveSpeedBonus = 0.40f, MaxStaminaBonus = 260f, CarryFlatBonus = 14,
                 CraftCost = new ResourceCost(1_850_000_000, 1_450_000_000, 2_150_000_000)
             },
 
@@ -910,9 +912,9 @@ namespace Incremental.Progression
             {
                 Id = BoneCharm, DisplayName = "Carved Boar-Bone Charm", Rarity = GearRarity.Common,
                 Station = CraftingStationKind.JewelerBench, RequiredStationRank = 1, Slot = GearSlot.Necklace,
-                Description = "Simple knotted bone talisman that bolsters early stamina and XP.",
-                BonusSummary = "+20 Max Stamina · +15% Boar XP",
-                MaxStaminaBonus = 20f, XpMultiplier = 1.15,
+                Description = "Simple knotted bone talisman that bolsters early health, stamina and XP.",
+                BonusSummary = "+10 Def · +30 HP · +20 Max Stamina · +15% Boar XP",
+                DefenseBonus = 10, MaxHealthBonus = 30, MaxStaminaBonus = 20f, XpMultiplier = 1.15,
                 CraftCost = new ResourceCost(82, 72, 82)
             },
             new GearDef
@@ -920,8 +922,8 @@ namespace Incremental.Progression
                 Id = HearthPendant, DisplayName = "Hearthfire Pendant", Rarity = GearRarity.Uncommon,
                 Station = CraftingStationKind.JewelerBench, RequiredStationRank = 2, Slot = GearSlot.Necklace,
                 Description = "Warm amber crystal medallion linked to the frontier campfire.",
-                BonusSummary = "+55 Stamina · +10% Move Speed · +35% Boar XP · x1.18 Yield",
-                MaxStaminaBonus = 55f, MoveSpeedBonus = 0.10f, XpMultiplier = 1.35, AllYieldMultiplier = 1.18,
+                BonusSummary = "+38 Def · +115 HP · +55 Stamina · +10% Speed · +35% XP · x1.18 Yield",
+                DefenseBonus = 38, MaxHealthBonus = 115, MaxStaminaBonus = 55f, MoveSpeedBonus = 0.10f, XpMultiplier = 1.35, AllYieldMultiplier = 1.18,
                 CraftCost = new ResourceCost(3_200, 2_600, 3_200)
             },
             new GearDef
@@ -929,8 +931,8 @@ namespace Incremental.Progression
                 Id = ValorMedallion, DisplayName = "Stormguard Valor Medallion", Rarity = GearRarity.Rare,
                 Station = CraftingStationKind.JewelerBench, RequiredStationRank = 3, Slot = GearSlot.Necklace,
                 Description = "Crested sapphire-and-steel amulet awarded to veterans of the Ironhide purge.",
-                BonusSummary = "+120 Stamina · +15% Speed · +60% XP · +900 Base Dmg · x1.42 Yield",
-                MaxStaminaBonus = 120f, MoveSpeedBonus = 0.15f, XpMultiplier = 1.60, GeneralDamageBonus = 900, AllYieldMultiplier = 1.42,
+                BonusSummary = "+155 Def · +440 HP · +120 Stamina · +15% Speed · +60% XP · +900 Dmg",
+                DefenseBonus = 155, MaxHealthBonus = 440, MaxStaminaBonus = 120f, MoveSpeedBonus = 0.15f, XpMultiplier = 1.60, GeneralDamageBonus = 900, AllYieldMultiplier = 1.42,
                 CraftCost = new ResourceCost(305_000, 248_000, 305_000)
             },
             new GearDef
@@ -938,8 +940,8 @@ namespace Incremental.Progression
                 Id = ForestHeart, DisplayName = "Heart of Alderwood", Rarity = GearRarity.Epic,
                 Station = CraftingStationKind.JewelerBench, RequiredStationRank = 4, Slot = GearSlot.Necklace,
                 Description = "Living emerald core pulsing with ancient woodland power across every stat.",
-                BonusSummary = "+240 Stamina · +20% Speed · x2.0 XP · +3 Cleave · +21K Dmg · x1.80 Yield",
-                MaxStaminaBonus = 240f, MoveSpeedBonus = 0.20f, XpMultiplier = 2.00, CleaveBonus = 3, GeneralDamageBonus = 21_000, AllYieldMultiplier = 1.80,
+                BonusSummary = "+620 Def · +1.7K HP · +240 Stamina · +20% Speed · +3 Cleave · +21K Dmg",
+                DefenseBonus = 620, MaxHealthBonus = 1_700, MaxStaminaBonus = 240f, MoveSpeedBonus = 0.20f, XpMultiplier = 2.00, CleaveBonus = 3, GeneralDamageBonus = 21_000, AllYieldMultiplier = 1.80,
                 CraftCost = new ResourceCost(52_000_000, 42_000_000, 52_000_000)
             },
             new GearDef
@@ -947,8 +949,8 @@ namespace Incremental.Progression
                 Id = GrindAmulet, DisplayName = "Amulet of the Eternal Grind", Rarity = GearRarity.Legendary,
                 Station = CraftingStationKind.JewelerBench, RequiredStationRank = 5, Slot = GearSlot.Necklace,
                 Description = "Live to Win! The ultimate mythic pendant radiating pure incremental momentum across every stat.",
-                BonusSummary = "x2.40 Yield · x2.80 XP · +25% Swing Speed · +7 Cleave · +460K Dmg · +460 Stamina",
-                AllYieldMultiplier = 2.40, XpMultiplier = 2.80, SwingSpeedBonus = 0.25f, CleaveBonus = 7, GeneralDamageBonus = 460_000, MaxStaminaBonus = 460f,
+                BonusSummary = "+2.5K Def · +6.5K HP · x2.40 Yield · x2.80 XP · +25% Speed · +7 Cleave",
+                DefenseBonus = 2_500, MaxHealthBonus = 6_500, AllYieldMultiplier = 2.40, XpMultiplier = 2.80, SwingSpeedBonus = 0.25f, CleaveBonus = 7, GeneralDamageBonus = 460_000, MaxStaminaBonus = 460f,
                 CraftCost = new ResourceCost(14_000_000_000, 11_000_000_000, 14_000_000_000)
             }
         };

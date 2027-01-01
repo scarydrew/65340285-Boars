@@ -30,6 +30,11 @@ namespace Incremental.Feel
         private void OnEnable()
         {
             GameEvents.OnTargetHit += HandleTargetHit;
+            GameEvents.OnPlayerDamaged += HandlePlayerDamaged;
+            GameEvents.OnPlayerCollapsed += HandlePlayerCollapsed;
+            GameEvents.OnDeathLootRecovered += HandleDeathLootRecovered;
+            GameEvents.OnBossPhaseChanged += HandleBossPhaseChanged;
+            GameEvents.OnBossAbilityTriggered += HandleBossAbilityTriggered;
             GameEvents.OnLevelUp += HandleLevelUp;
             GameEvents.OnCampUpgraded += HandleCampUpgraded;
         }
@@ -37,6 +42,11 @@ namespace Incremental.Feel
         private void OnDisable()
         {
             GameEvents.OnTargetHit -= HandleTargetHit;
+            GameEvents.OnPlayerDamaged -= HandlePlayerDamaged;
+            GameEvents.OnPlayerCollapsed -= HandlePlayerCollapsed;
+            GameEvents.OnDeathLootRecovered -= HandleDeathLootRecovered;
+            GameEvents.OnBossPhaseChanged -= HandleBossPhaseChanged;
+            GameEvents.OnBossAbilityTriggered -= HandleBossAbilityTriggered;
             GameEvents.OnLevelUp -= HandleLevelUp;
             GameEvents.OnCampUpgraded -= HandleCampUpgraded;
         }
@@ -66,6 +76,56 @@ namespace Incremental.Feel
             // Brief unscaled hitstop on crits and kills for tactile punchiness
             if (GameSettings.HitStopEnabled && (data.IsKill || data.IsCrit))
                 TriggerHitstop(data.IsKill ? 0.055f : 0.042f);
+        }
+
+        private void HandlePlayerDamaged(double finalDmg, double rawDmg, float mitigatedFrac, Vector3 hitDir, string sourceName)
+        {
+            float shakeScale = GameSettings.ScreenShakeIntensity;
+            if (impulseSource != null && shakeScale > 0.01f)
+            {
+                float force = 0.28f * shakeScale;
+                impulseSource.GenerateImpulseWithVelocity(new Vector3(hitDir.x, -0.45f, hitDir.z) * force);
+            }
+            var player = Incremental.World.WorldSpawner.PlayerTransform;
+            if (player != null)
+                EmitBurst(player.position + Vector3.up * 1.1f, new Color(0.95f, 0.20f, 0.16f), 10, 3.8f);
+        }
+
+        private void HandlePlayerCollapsed(Vector3 deathPos, int droppedCount)
+        {
+            float shakeScale = GameSettings.ScreenShakeIntensity;
+            if (impulseSource != null && shakeScale > 0.01f)
+                impulseSource.GenerateImpulseWithVelocity(Vector3.down * (0.55f * shakeScale));
+            EmitBurst(deathPos + Vector3.up * 0.9f, new Color(0.95f, 0.22f, 0.16f), 26, 4.8f);
+        }
+
+        private void HandleDeathLootRecovered(int itemCount)
+        {
+            var player = Incremental.World.WorldSpawner.PlayerTransform;
+            Vector3 pos = player != null ? player.position + Vector3.up * 1.2f : Vector3.up * 1.2f;
+            EmitBurst(pos, Palette.XpGold, 24, 5.2f);
+        }
+
+        private void HandleBossPhaseChanged(int phase, string phaseTitle)
+        {
+            if (phase < 2) return;
+            float shakeScale = GameSettings.ScreenShakeIntensity;
+            if (impulseSource != null && shakeScale > 0.01f)
+                impulseSource.GenerateImpulseWithVelocity(Vector3.down * (0.65f * shakeScale));
+        }
+
+        private void HandleBossAbilityTriggered(string abilityKind, Vector3 pos)
+        {
+            float shakeScale = GameSettings.ScreenShakeIntensity;
+            if (impulseSource != null && shakeScale > 0.01f)
+            {
+                if (abilityKind == "aoe_blast" || abilityKind == "split_burst")
+                    impulseSource.GenerateImpulseWithVelocity(Vector3.down * (0.48f * shakeScale));
+                else if (abilityKind == "charge_dash")
+                    impulseSource.GenerateImpulseWithVelocity(new Vector3(Random.Range(-0.3f, 0.3f), -0.35f, Random.Range(-0.3f, 0.3f)) * shakeScale);
+            }
+            if (abilityKind == "split_pop")
+                EmitBurst(pos + Vector3.up * 0.7f, Palette.XpGold, 10, 4.2f);
         }
 
         private void HandleLevelUp(int newLevel)

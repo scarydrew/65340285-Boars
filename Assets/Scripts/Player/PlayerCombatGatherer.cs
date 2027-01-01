@@ -80,7 +80,7 @@ namespace Incremental.Player
             if (_recallCooldownRemaining > 0f)
                 _recallCooldownRemaining = Mathf.Max(0f, _recallCooldownRemaining - Time.deltaTime);
 
-            if (_menuOpen || _devToolsOpen)
+            if (_menuOpen || _devToolsOpen || (vitals != null && vitals.IsDead))
             {
                 if (_isCastingRecall) CancelRecallCast(silent: true);
                 return;
@@ -195,7 +195,7 @@ namespace Incremental.Player
 
         public bool TryPerformManualSwing()
         {
-            if (_menuOpen || _cooldownTimer > 0f) return false;
+            if (_menuOpen || _cooldownTimer > 0f || (vitals != null && vitals.IsDead)) return false;
 
             var state = GameState.Instance;
             if (vitals != null && !vitals.TryConsumeStamina(vitals.PunchStaminaCost))
@@ -337,13 +337,18 @@ namespace Incremental.Player
                 var target = col.GetComponentInParent<HitTargetBase>();
                 if (target == null || !target.IsAlive || !_seen.Add(target)) continue;
 
-                Vector3 toTarget = target.transform.position - transform.position;
-                toTarget.y = 0f;
-                float dist = toTarget.magnitude;
-                if (dist > reachRadius + 1.3f) continue;
+                // Measure to closest point on collider so huge targets (e.g. building-sized Final Boss) are always hittable in melee!
+                Vector3 closestPt = col.ClosestPoint(probeCenter);
+                Vector3 toClosest = closestPt - transform.position;
+                toClosest.y = 0f;
+                float dist = toClosest.magnitude;
+                if (dist > reachRadius + 1.5f) continue;
 
-                float dot = dist > 0.01f ? Vector3.Dot(transform.forward, toTarget / dist) : 1f;
-                if (dot < -0.35f && dist > 2.2f) continue;
+                Vector3 toCenter = target.transform.position - transform.position;
+                toCenter.y = 0f;
+                float centerDist = toCenter.magnitude;
+                float dot = centerDist > 0.01f ? Vector3.Dot(transform.forward, toCenter / centerDist) : 1f;
+                if (dot < -0.35f && dist > 2.4f) continue;
 
                 float score = dist - dot * 1.1f;
                 _candidates.Add((target, score));

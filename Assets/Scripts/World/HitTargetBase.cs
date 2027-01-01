@@ -39,6 +39,7 @@ namespace Incremental.World
 
         protected Vector3 BaseVisualScale = Vector3.one;
         protected Vector3 HomePosition;
+        protected Renderer[] Renderers => _renderers;
         private Renderer[] _renderers;
         private Collider[] _colliders;
         private MaterialPropertyBlock _mpb;
@@ -261,14 +262,19 @@ namespace Incremental.World
             if (_deathRoutine != null) { StopCoroutine(_deathRoutine); _deathRoutine = null; }
         }
 
-        private IEnumerator HitFlashRoutine()
+        protected virtual void RestoreRestingVisuals()
         {
-            ApplyTintOverride(Palette.HitFlash);
-            yield return new WaitForSeconds(0.08f);
             if (IsGolden)
                 ApplyTintOverride(Palette.GoldenBoar);
             else
                 ApplyTintOverride(null);
+        }
+
+        private IEnumerator HitFlashRoutine()
+        {
+            ApplyTintOverride(Palette.HitFlash);
+            yield return new WaitForSeconds(0.08f);
+            RestoreRestingVisuals();
             _flashRoutine = null;
         }
 

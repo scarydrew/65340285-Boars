@@ -222,6 +222,8 @@
 .dot-player { background-color: #4DD9FF; }
 .dot-cleared { background-color: #D8B95B; }
 .dot-forest { background-color: #2E6836; }
+.dot-death { background-color: #FF4D4D; }
+.dot-boss { background-color: #C86BFF; }
 
 .legend-text {
     font-size: 14px;

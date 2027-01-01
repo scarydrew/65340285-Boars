@@ -3,6 +3,7 @@
     <ui:Style src="HUD.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="floating-layer" class="floating-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="damage-vignette" class="damage-vignette" picking-mode="Ignore" />
         <ui:VisualElement name="levelup-flash" class="levelup-flash" picking-mode="Ignore" />
 
         <!-- Top Row: Floating Resource Icons + Minimal Compass & Processor + Floating Boar Counter -->
@@ -43,9 +44,11 @@
                         <ui:Label name="cmp-nw" text="NW" class="cmp-cardinal" picking-mode="Ignore" />
                         <ui:Label name="cmp-camp-pin" text="★" class="cmp-camp-pin" picking-mode="Ignore" />
                         <ui:Label name="cmp-boar-pin" text="♦" class="cmp-boar-pin hidden" picking-mode="Ignore" />
+                        <ui:Label name="cmp-death-pin" text="☠" class="cmp-death-pin hidden" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:Label name="cmp-camp-meta" text="IN STARTER CAMP" class="cmp-camp-meta" picking-mode="Ignore" />
                     <ui:Label name="cmp-boar-meta" text="" class="cmp-boar-meta hidden" picking-mode="Ignore" />
+                    <ui:Label name="cmp-death-meta" text="" class="cmp-death-meta hidden" picking-mode="Ignore" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="processor-pill" class="processor-strip hidden" picking-mode="Ignore">
@@ -53,6 +56,31 @@
                     <ui:VisualElement class="proc-track" picking-mode="Ignore">
                         <ui:VisualElement name="proc-fill" class="proc-fill" picking-mode="Ignore" />
                     </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Pulsing Crimson Camp Siege Alert Banner (when Boss is attacking Camp and player is away) -->
+                <ui:VisualElement name="boss-siege-banner" class="boss-siege-banner hidden" picking-mode="Ignore">
+                    <ui:Label name="boss-siege-text" text="CAMP UNDER ATTACK! RETURN TO CAMP ([H] RECALL OR RUN HOME)" class="boss-siege-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <!-- AAA Multi-Phase Final Boss Health Bar with 25% Phase Markers -->
+                <ui:VisualElement name="boss-hp-wrap" class="boss-hp-wrap hidden" picking-mode="Ignore">
+                    <ui:VisualElement class="boss-hp-header" picking-mode="Ignore">
+                        <ui:Label name="boss-hp-name" text="THE DREAD SOVEREIGN" class="boss-hp-name" picking-mode="Ignore" />
+                        <ui:Label name="boss-hp-sub" text="PHASE I · CAMP SIEGE" class="boss-hp-sub" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="boss-hp-track" picking-mode="Ignore">
+                        <ui:VisualElement name="boss-hp-fill" class="boss-hp-fill" picking-mode="Ignore" />
+                        <ui:VisualElement class="boss-phase-tick boss-tick-25" picking-mode="Ignore" />
+                        <ui:VisualElement class="boss-phase-tick boss-tick-50" picking-mode="Ignore" />
+                        <ui:VisualElement class="boss-phase-tick boss-tick-75" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="boss-hp-nums" text="48.0B / 48.0B HP" class="boss-hp-nums" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <!-- Final Splitting Horde Finale Banner -->
+                <ui:VisualElement name="split-horde-banner" class="split-horde-banner hidden" picking-mode="Ignore">
+                    <ui:Label name="split-horde-text" text="FINAL HORDE CASCADE · 5 BOARS REMAINING!" class="split-horde-text" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
@@ -73,6 +101,12 @@
             <ui:Label text="+1 Ability Point · Press [U] to Spend!" class="levelup-sub" picking-mode="Ignore" />
         </ui:VisualElement>
 
+        <!-- Player Collapse / Respawn Overlay -->
+        <ui:VisualElement name="collapse-banner" class="collapse-banner hidden" picking-mode="Ignore">
+            <ui:Label text="YOU COLLAPSED!" class="collapse-title" picking-mode="Ignore" />
+            <ui:Label name="collapse-sub" text="Respawning at Starter Camp · Follow ☠ on Compass &amp; Map to recover your dropped pack!" class="collapse-sub" picking-mode="Ignore" />
+        </ui:VisualElement>
+
         <!-- Herd Evolution Milestone Modal (Requires Clicking OK — Never Cleared by Level-Ups!) -->
         <ui:VisualElement name="evo-modal-backdrop" class="evo-modal-backdrop hidden">
             <ui:VisualElement class="evo-modal-card">
@@ -83,6 +117,57 @@
                 </ui:VisualElement>
                 <ui:Label name="evo-modal-desc" text="All remaining wild boars across the 2.84 km Frontier have mutated — growing larger, tougher, and awarding massively increased boar clear credit toward 65,340,285!" class="evo-modal-desc" />
                 <ui:Button name="btn-evo-ok" text="OK — CONTINUE HUNTING" class="evo-modal-ok-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Final Boss Camp Siege Warning Modal (fires on last non-boss boar kill!) -->
+        <ui:VisualElement name="siege-modal-backdrop" class="evo-modal-backdrop hidden">
+            <ui:VisualElement class="evo-modal-card siege-modal-card">
+                <ui:Label text="ALARM · SOMETHING IS HAPPENING BACK AT CAMP!" class="siege-modal-kicker" />
+                <ui:Label name="siege-modal-title" text="THE DREAD SOVEREIGN ATTACKS!" class="siege-modal-title" />
+                <ui:VisualElement class="siege-modal-badge">
+                    <ui:Label text="FINAL BOAR BOSS · WORTH THE LAST 340,285 BOARS!" class="siege-modal-mult" />
+                </ui:VisualElement>
+                <ui:Label name="siege-modal-desc" text="The earth trembles! With the 1,000,000th frontier boar slain, a colossal, flame-eyed Dread Sovereign the size of your Inn has descended upon Starter Camp! Sprint back or cast [H] Camp Recall to slay the final beast and liberate the realm!" class="evo-modal-desc" />
+                <ui:Button name="btn-siege-ok" text="DEFEND THE CAMP!" class="siege-modal-ok-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Grand Victory Screen Modal (fires when the Final Boss Boar falls -> 65,340,285!) -->
+        <ui:VisualElement name="victory-modal-backdrop" class="evo-modal-backdrop hidden">
+            <ui:VisualElement class="victory-modal-card">
+                <ui:Label text="THE GRAND FRONTIER IS LIBERATED!" class="victory-kicker" />
+                <ui:Label text="VICTORY!" class="victory-title" />
+                <ui:VisualElement class="victory-banner-badge">
+                    <ui:Label text="65,340,285 / 65,340,285 BOARS SLAIN  ·  100% COMPLETE" class="victory-banner-text" />
+                </ui:VisualElement>
+                <ui:Label name="victory-thanks" text="From bare fists and a loincloth to felling the flame-eyed Dread Sovereign at your very doorstep — you have cleared every last boar across the realm. Thank you for playing 65,340,285 Boars!" class="victory-thanks" />
+                <ui:VisualElement class="victory-stats-grid">
+                    <ui:VisualElement class="victory-stat-row">
+                        <ui:Label text="Total Playtime" class="victory-stat-key" />
+                        <ui:Label name="vic-stat-time" text="0m 00s" class="victory-stat-val" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="victory-stat-row">
+                        <ui:Label text="Final Hero Level" class="victory-stat-key" />
+                        <ui:Label name="vic-stat-level" text="Level 1" class="victory-stat-val" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="victory-stat-row">
+                        <ui:Label text="Gear Forged" class="victory-stat-key" />
+                        <ui:Label name="vic-stat-gear" text="0 / 75" class="victory-stat-val" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="victory-stat-row">
+                        <ui:Label text="Trees Chopped · Stones Smashed" class="victory-stat-key" />
+                        <ui:Label name="vic-stat-gather" text="0 · 0" class="victory-stat-val" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="victory-stat-row">
+                        <ui:Label text="Final Stockpile" class="victory-stat-key" />
+                        <ui:Label name="vic-stat-res" text="0 Meat · 0 Wood · 0 Stone" class="victory-stat-val" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="victory-btn-row">
+                    <ui:Button name="btn-victory-continue" text="CONTINUE EXPLORING" class="victory-btn victory-btn-secondary" />
+                    <ui:Button name="btn-victory-menu" text="RETURN TO MAIN MENU" class="victory-btn victory-btn-primary" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -107,12 +192,22 @@
             <ui:VisualElement name="hud-bottom-left" class="bottom-left-strip hud-cluster" picking-mode="Ignore">
                 <ui:Label name="level-label" text="LV 1" class="level-badge" picking-mode="Ignore" />
                 <ui:Label name="ap-badge" text="+1 AP [U]" class="ap-badge hidden" picking-mode="Ignore" />
-                <ui:VisualElement class="stamina-wrap" picking-mode="Ignore">
-                    <ui:VisualElement class="stamina-track" picking-mode="Ignore">
-                        <ui:VisualElement name="stamina-fill" class="stamina-fill" picking-mode="Ignore" />
+                <ui:VisualElement class="vitals-stack" picking-mode="Ignore">
+                    <ui:VisualElement class="vital-row" picking-mode="Ignore">
+                        <ui:Label text="HP" class="vital-tag vital-tag-hp" picking-mode="Ignore" />
+                        <ui:VisualElement class="health-track" picking-mode="Ignore">
+                            <ui:VisualElement name="health-fill" class="health-fill" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="health-value" text="100 / 100" class="stamina-num" picking-mode="Ignore" />
                     </ui:VisualElement>
-                    <ui:Label name="stamina-value" text="40/40" class="stamina-num" picking-mode="Ignore" />
-                    <ui:Label name="stamina-status" text="RESTING" class="campfire-badge hidden" picking-mode="Ignore" />
+                    <ui:VisualElement class="vital-row" picking-mode="Ignore">
+                        <ui:Label text="ST" class="vital-tag vital-tag-st" picking-mode="Ignore" />
+                        <ui:VisualElement class="stamina-track" picking-mode="Ignore">
+                            <ui:VisualElement name="stamina-fill" class="stamina-fill" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="stamina-value" text="44 / 44" class="stamina-num" picking-mode="Ignore" />
+                        <ui:Label name="stamina-status" text="RESTING" class="campfire-badge hidden" picking-mode="Ignore" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
 
                 <ui:VisualElement class="hotbar-row" picking-mode="Ignore">

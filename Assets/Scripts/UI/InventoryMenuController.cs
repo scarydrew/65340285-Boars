@@ -342,6 +342,10 @@ namespace Incremental.UI
             if (_statsSheet == null) return;
             _statsSheet.Clear();
 
+            AddStat("Max Health", BigNum.Format(StatCalculator.GetMaxHealth(state)));
+            int activeTier = state.GetCurrentHerdTierIndex();
+            float drPct = StatCalculator.GetDamageReductionFraction(state, activeTier) * 100f;
+            AddStat("Armor / Defense", $"{BigNum.Format(StatCalculator.GetTotalDefense(state))} ({drPct:0.0}% DR vs T{activeTier})");
             AddStat("Base Punch Damage", BigNum.Format(StatCalculator.GetBaseDamage(state)));
             AddStat("Damage vs Boars", BigNum.Format(StatCalculator.GetDamageAgainst(state, TargetKind.Boar, out _)));
             AddStat("Damage vs Trees", BigNum.Format(StatCalculator.GetDamageAgainst(state, TargetKind.Tree, out _)));
@@ -358,6 +362,7 @@ namespace Incremental.UI
             AddStat("Meat / Wood / Stone Yield", $"x{BigNum.Format(StatCalculator.GetTotalYieldMultiplier(state, TargetKind.Boar))} / x{BigNum.Format(StatCalculator.GetTotalYieldMultiplier(state, TargetKind.Tree))} / x{BigNum.Format(StatCalculator.GetTotalYieldMultiplier(state, TargetKind.Stone))}");
             AddStat("Golden Boar / Tree / Rock", $"{Mathf.RoundToInt(StatCalculator.GetGoldenBoarChance(state) * 100f)}% / {Mathf.RoundToInt(StatCalculator.GetGoldenTreeChance(state) * 100f)}% / {Mathf.RoundToInt(StatCalculator.GetGoldenRockChance(state) * 100f)}%");
             AddStat("Boar XP Per Kill", $"{BigNum.Format(StatCalculator.GetBoarXp(state))} XP");
+            AddStat("World Boss Blessings", $"{state.DefeatedWorldBossCount} / {WorldBossCatalog.AllBosses.Length} Slain");
         }
 
         private void AddStat(string k, string v)

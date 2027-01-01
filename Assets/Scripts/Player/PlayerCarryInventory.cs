@@ -463,6 +463,53 @@ namespace Incremental.Player
             BroadcastCarry();
         }
 
+        /// <summary>
+        /// Extracts and clears every carried item when the player collapses, returning them to spawn a DeathLootPile.
+        /// </summary>
+        public List<CarriedEntry> ExtractAllCarriedEntries()
+        {
+            var dropped = new List<CarriedEntry>(_items);
+            _items.Clear();
+            RebuildHandVisuals();
+            BroadcastCarry();
+            return dropped;
+        }
+
+        /// <summary>
+        /// Restores recovered death loot into the player's carry inventory; any overflow beyond current capacity
+        /// is safely auto-deposited into Camp Storage / Meat Processor so ZERO items are ever lost!
+        /// </summary>
+        public void RestoreCarriedEntries(List<CarriedEntry> entries)
+        {
+            if (entries == null || entries.Count == 0) return;
+            var state = GameState.Instance;
+            var proc = FindAnyObjectByType<CampMeatProcessor>();
+
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var e = entries[i];
+                if (CanCarryMore)
+                {
+                    _items.Add(e);
+                }
+                else
+                {
+                    // Safe overflow handling: bank resources or queue boars so nothing vanishes!
+                    switch (e.Kind)
+                    {
+                        case CarryKind.Meat: state?.AddResource(ResourceType.Meat, e.Value); break;
+                        case CarryKind.Wood: state?.AddResource(ResourceType.Wood, e.Value); break;
+                        case CarryKind.Stone: state?.AddResource(ResourceType.Stone, e.Value); break;
+                        case CarryKind.Boar: proc?.EnqueueBoarSilent(false); break;
+                        case CarryKind.GoldenBoar: proc?.EnqueueBoarSilent(true); break;
+                    }
+                }
+            }
+
+            RebuildHandVisuals();
+            BroadcastCarry();
+        }
+
         private void AddEntryForResource(ResourceType type, double value)
         {
             CarryKind ck = type switch

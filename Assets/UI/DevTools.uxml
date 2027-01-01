@@ -63,6 +63,11 @@
                 <!-- Live Stat Editing & Overrides -->
                 <ui:Label text="LIVE STAT OVERRIDES (TESTING)" class="dev-section" />
                 <ui:VisualElement class="dev-row">
+                    <ui:Label text="God Mode (No Dmg)" class="dev-label" />
+                    <ui:Toggle name="tgl-dev-godmode" value="false" class="dev-toggle" />
+                    <ui:Label text="" class="dev-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-row">
                     <ui:Label text="Infinite Stamina" class="dev-label" />
                     <ui:Toggle name="tgl-dev-stamina" value="false" class="dev-toggle" />
                     <ui:Label text="" class="dev-val" />
@@ -158,6 +163,34 @@
                 <ui:VisualElement class="dev-btn-row">
                     <ui:Button name="btn-clear-nearby" text="Clear 25m Boars" class="dev-mini-btn" />
                     <ui:Button name="btn-cycle-music" text="Next Music Track" class="dev-mini-btn" />
+                </ui:VisualElement>
+
+                <!-- Evolution Tier Preview & Final Boss Testing -->
+                <ui:Label text="EVOLUTION TIERS &amp; FINAL BOSS" class="dev-section" />
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-dev-t1" text="T1" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-t2" text="T2" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-t3" text="T3" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-t4" text="T4" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-t5" text="T5" class="dev-mini-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-dev-spawn-boss" text="Spawn Final Boss" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-boss-phase" text="Next Boss Phase" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-slay-boss" text="Trigger Split" class="dev-mini-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-dev-dmg-player" text="-35% Player HP" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-collapse" text="Test Collapse" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-split-k" text="Split K: 3" class="dev-mini-btn" />
+                </ui:VisualElement>
+                <ui:Label text="TELEPORT TO WORLD BOSSES (T1–T5)" class="dev-mini-header" />
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-tp-wb1" text="T1 Wolf" class="dev-mini-btn" />
+                    <ui:Button name="btn-tp-wb2" text="T2 Orc" class="dev-mini-btn" />
+                    <ui:Button name="btn-tp-wb3" text="T3 Cyc" class="dev-mini-btn" />
+                    <ui:Button name="btn-tp-wb4" text="T4 Hyd" class="dev-mini-btn" />
+                    <ui:Button name="btn-tp-wb5" text="T5 Dem" class="dev-mini-btn" />
                 </ui:VisualElement>
             </ui:ScrollView>
         </ui:VisualElement>

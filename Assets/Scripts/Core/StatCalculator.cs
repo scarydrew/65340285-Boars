@@ -22,6 +22,7 @@ namespace Incremental.Core
         public static int DevCarryOverride { get; set; } = 0;        // 0 = disabled
         public static float DevCritChanceOverride { get; set; } = -1f; // <0 = disabled
         public static bool DevZeroRecallCooldown { get; set; } = false;
+        public static bool DevGodMode { get; set; } = false;
 
         public static void ResetDevOverrides()
         {
@@ -31,6 +32,7 @@ namespace Incremental.Core
             DevCarryOverride = 0;
             DevCritChanceOverride = -1f;
             DevZeroRecallCooldown = false;
+            DevGodMode = false;
         }
 
         private static double GetStationGearMult(GameState state, CraftingStationKind station)
@@ -78,7 +80,11 @@ namespace Incremental.Core
             int ligCap = state.GetAbilityRank(AbilityCatalog.LigAscension);
             if (ligCap > 0) abilityMult *= Math.Pow(1.24, ligCap);
 
-            return Math.Max(1.0, Math.Round((linear * expMult + gearGeneral) * frenzyMult * bannerMult * abilityMult * DevDamageMultiplier));
+            // Permanent World Boss Blessings (T1 Werewolf +20% Dmg, T5 Demon Lord +25% Dmg)
+            double bossBlessMult = (state.IsWorldBossDefeated(WorldBossCatalog.BossT1Werewolf) ? 1.20 : 1.0)
+                                 * (state.IsWorldBossDefeated(WorldBossCatalog.BossT5DemonLord) ? 1.25 : 1.0);
+
+            return Math.Max(1.0, Math.Round((linear * expMult + gearGeneral) * frenzyMult * bannerMult * abilityMult * bossBlessMult * DevDamageMultiplier));
         }
 
         public static double GetDamageAgainst(GameState state, TargetKind target, out string usedGearId)
@@ -132,6 +138,8 @@ namespace Incremental.Core
 
             foreach (var g in state.GetAllEquippedGear())
                 total += g.CleaveBonus;
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT3Cyclops))
+                total += 3;
             return total;
         }
 
@@ -141,6 +149,8 @@ namespace Incremental.Core
             float r = 3.1f + state.GetCharacterUpgradeRank(UpgradeCatalog.CharWideCleave) * 0.45f;
             r += state.GetAbilityRank(AbilityCatalog.VanWhirlwind) * 1.20f;
             r += state.GetCharacterUpgradeRank(UpgradeCatalog.CharShockwave) * 1.55f;
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT3Cyclops))
+                r += 1.25f;
             return r;
         }
 
@@ -161,6 +171,8 @@ namespace Incremental.Core
             chance += state.GetAbilityRank(AbilityCatalog.ShaBladeMastery) * 0.12f;
             foreach (var g in state.GetAllEquippedGear())
                 chance += g.CritChanceBonus * (float)GetStationGearMult(state, g.Station);
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT4Hydra))
+                chance += 0.15f;
             return Mathf.Clamp(chance, 0f, 0.95f);
         }
 
@@ -172,6 +184,8 @@ namespace Incremental.Core
             mult += state.GetAbilityRank(AbilityCatalog.ShaBladeMastery) * 0.90;
             foreach (var g in state.GetAllEquippedGear())
                 mult += g.CritMultBonus * GetStationGearMult(state, g.Station);
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT4Hydra))
+                mult += 0.75;
             return mult;
         }
 
@@ -235,6 +249,8 @@ namespace Incremental.Core
             if (harness > 1) mult += (harness - 1) * 0.10f;
             foreach (var g in state.GetAllEquippedGear())
                 mult += g.MoveSpeedBonus * (float)GetStationGearMult(state, g.Station);
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT1Werewolf))
+                mult += 0.15f;
             return Mathf.Min(36.0f, 6.6f * mult);
         }
 
@@ -279,6 +295,81 @@ namespace Incremental.Core
         {
             int spit = state != null ? state.GetCampUpgradeRank(UpgradeCatalog.CampRoastingSpit) : 0;
             return 6.5f + spit * 1.0f;
+        }
+
+        // ===== HEALTH, ARMOR DEFENSE & DAMAGE MITIGATION (v0.7.0) =====
+        public static double GetMaxHealth(GameState state)
+        {
+            if (state == null) return 100.0;
+            int vitRank = state.GetCharacterUpgradeRank(UpgradeCatalog.CharIronVitality);
+            double baseHp = 100.0 + Math.Max(0, state.Level - 1) * 18.0 + Math.Min(vitRank, 4) * 25.0;
+            double expMult = vitRank > 4 ? Math.Pow(1.22, vitRank - 4) : 1.0;
+
+            double gearHp = 0.0;
+            foreach (var g in state.GetAllEquippedGear())
+                if (g.MaxHealthBonus > 0.0)
+                    gearHp += g.MaxHealthBonus * GetStationGearMult(state, g.Station);
+
+            double abilityMult = (1.0 + state.GetAbilityRank(AbilityCatalog.VanThickSkinned) * 0.18)
+                               * (1.0 + state.GetAbilityRank(AbilityCatalog.LigAuraVigor) * 0.12)
+                               * (1.0 + state.GetAbilityRank(AbilityCatalog.VanBoarslayer) * 0.18)
+                               * (1.0 + state.GetAbilityRank(AbilityCatalog.LigAscension) * 0.22);
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT2Orc))
+                abilityMult *= 1.25;
+
+            return Math.Max(50.0, Math.Round((baseHp * expMult + gearHp) * abilityMult));
+        }
+
+        public static double GetTotalDefense(GameState state)
+        {
+            if (state == null) return 2.0;
+            int vitRank = state.GetCharacterUpgradeRank(UpgradeCatalog.CharIronVitality);
+            double baseDef = 2.0 + Math.Max(0, state.Level - 1) * 1.5 + vitRank * 4.0;
+            if (vitRank > 4)
+                baseDef *= Math.Pow(1.16, vitRank - 4);
+
+            double gearDef = 0.0;
+            foreach (var g in state.GetAllEquippedGear())
+                if (g.DefenseBonus > 0.0)
+                    gearDef += g.DefenseBonus * GetStationGearMult(state, g.Station);
+
+            double abilityMult = (1.0 + state.GetAbilityRank(AbilityCatalog.VanThickSkinned) * 0.16)
+                               * (1.0 + state.GetAbilityRank(AbilityCatalog.LigAuraVigor) * 0.10);
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT2Orc))
+                abilityMult *= 1.25;
+
+            return Math.Max(0.0, Math.Round((baseDef + gearDef) * abilityMult));
+        }
+
+        /// <summary>
+        /// Smooth RPG diminishing-returns Armor Mitigation: Def / (Def + K_tier), capped at 78% DR.
+        /// Keeps armor upgrades deeply impactful at every Evolution Tier without making boss attacks trivial.
+        /// </summary>
+        public static float GetDamageReductionFraction(GameState state, int attackerTier = 1)
+        {
+            double def = GetTotalDefense(state);
+            if (def <= 0.0) return 0f;
+            int t = Mathf.Clamp(attackerTier, 1, 6);
+            double k = t == 6 ? 12_000.0 : 45.0 * Math.Pow(3.6, t - 1);
+            double dr = def / (def + k);
+            return Mathf.Clamp((float)dr, 0f, 0.78f);
+        }
+
+        public static double GetCampfireHealthRegenPerSec(GameState state)
+        {
+            double maxHp = GetMaxHealth(state);
+            int spit = state != null ? state.GetCampUpgradeRank(UpgradeCatalog.CampRoastingSpit) : 0;
+            return maxHp * (0.28 + spit * 0.06);
+        }
+
+        public static double GetPassiveHealthRegenPerSec(GameState state)
+        {
+            if (state == null) return 2.0;
+            double maxHp = GetMaxHealth(state);
+            int vitRank = state.GetCharacterUpgradeRank(UpgradeCatalog.CharIronVitality);
+            int ligAura = state.GetAbilityRank(AbilityCatalog.LigAuraVigor);
+            double frac = 0.020 + vitRank * 0.0025 + ligAura * 0.008;
+            return Math.Max(1.0, maxHp * frac);
         }
 
         public static float GetGoldenBoarChance(GameState state)
@@ -483,6 +574,8 @@ namespace Incremental.Core
             // Herd Evolution Tier Yield Scaling (keeps Meat : W/S balanced ~1.3x-1.8x across all 5 tiers!)
             var tier = GetActiveTier(state);
             yieldVal *= target == TargetKind.Boar ? tier.MeatYieldMultiplier : tier.WoodStoneYieldMultiplier;
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT5DemonLord))
+                yieldVal *= 1.35;
 
             return yieldVal * Math.Max(0.1, DevYieldMultiplier);
         }
@@ -529,6 +622,8 @@ namespace Incremental.Core
                     if (g.XpMultiplier > 1.0)
                         xp *= 1.0 + (g.XpMultiplier - 1.0) * GetStationGearMult(state, g.Station);
                 }
+                if (state.IsWorldBossDefeated(WorldBossCatalog.BossT5DemonLord))
+                    xp *= 1.35;
             }
             if (isGolden) xp *= 5.0;
             return Math.Max(1.0, Math.Round(xp));

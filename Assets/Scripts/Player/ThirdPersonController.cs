@@ -44,7 +44,9 @@ namespace Incremental.Player
 
         public Vector3 ForwardDirection => transform.forward;
         public bool IsMenuOpen => _activeMenu != ActiveMenu.None;
-        public bool IsInputBlocked => _activeMenu != ActiveMenu.None || _devToolsOpen;
+        public bool IsInputBlocked => _activeMenu != ActiveMenu.None || _devToolsOpen || (PlayerVitals.Instance != null && PlayerVitals.Instance.IsDead);
+        public bool IsMovingOnGround { get; private set; }
+        public float CurrentPlanarSpeed { get; private set; }
         public Transform CameraFollowTarget => cameraFollowTarget;
 
         private void Awake()
@@ -109,10 +111,16 @@ namespace Incremental.Player
             float baseSpeed = StatCalculator.GetMoveSpeed(GameState.Instance) * Mathf.Max(0.5f, DevMoveSpeedMultiplier);
             float moveSpeed = sprint ? baseSpeed * sprintMultiplier : baseSpeed;
 
-            // Cap blazing late-game movement speed while inside Starter Camp so walking between stations feels crisp & controllable!
+            // Cap blazing late-game movement speed while inside Starter Camp so walking between stations feels crisp & controllable,
+            // while allowing snappy dodging during the Final Boss siege!
             Vector3 curPos = transform.position;
             if ((curPos.x * curPos.x + curPos.z * curPos.z) <= campSpeedCapRadius * campSpeedCapRadius)
-                moveSpeed = Mathf.Min(moveSpeed, campMaxMoveSpeed);
+            {
+                bool bossFightInCamp = WorldSpawner.Instance != null &&
+                    (WorldSpawner.Instance.ActiveFinalBoss != null || WorldSpawner.Instance.IsSplitHordeActive);
+                float cap = bossFightInCamp ? Mathf.Max(campMaxMoveSpeed, 14.5f) : campMaxMoveSpeed;
+                moveSpeed = Mathf.Min(moveSpeed, cap);
+            }
 
             Vector3 camForward = _mainCam != null ? _mainCam.transform.forward : Vector3.forward;
             Vector3 camRight = _mainCam != null ? _mainCam.transform.right : Vector3.right;
@@ -167,6 +175,8 @@ namespace Incremental.Player
             }
 
             float normSpeed = desiredDir.magnitude * (sprint ? 1.2f : 1f);
+            IsMovingOnGround = grounded && desiredDir.sqrMagnitude > 0.04f;
+            CurrentPlanarSpeed = IsMovingOnGround ? moveSpeed * desiredDir.magnitude : 0f;
             proceduralAnim?.UpdateAnimation(normSpeed, grounded, Time.deltaTime);
         }
 

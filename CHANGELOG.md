@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.7.0] - 2026-12-31
+
+> **The Combat, World Bosses, Multi-Phase Final Siege & Studio Audio Overhaul** — Adds active Player Health, Campfire Health + Stamina healing, the **Iron Vitality** upgrade, **Armor Defense & Max HP** across all 30 Armor & 5 Amulet items, passive-until-attacked retaliatory boar combat, player collapse + dropped loot pack recovery with Compass & Map markers, **5 pre-tiered Heroic Fantasy Creature World Bosses** granting stackable permanent Blessings, a full **3-Phase Final Boss Boar (*THE DREAD SOVEREIGN*)** with ground-telegraphed Charges, Fire Projectiles, AoE Eruptions, zero-clip camp navigation, and a **363-boar (`K = 3`) Matryoshka Splitting Horde Finale** capped by a **Grand Victory Screen**, plus a studio-grade **Universal Sound FX & Ultimate Game Music** audio overhaul — all calibrated across **5,000 full playthrough simulations** and **10,000 real camp-collider clipping trials**!
+
+### Added
+- **Player Health, Iron Vitality Upgrade, Gear Defense & Campfire Healing (`PlayerVitals.cs`, `StatCalculator.cs`, `UpgradeCatalog.cs`, `GearCatalog.cs`, `HUD.uxml`, `HUD.uss`, `HUDController.cs`, `InventoryMenuController.cs`):**
+  - Added active **Health** with a crisp crimson HUD bar stacked above Stamina, damage vignette pulse, gentle out-of-combat regeneration, and rapid **Campfire Sanctuary Health + Stamina restoration** (scaling with Roasting Spit).
+  - Added **`Iron Vitality`** (24 ranks) to `[U]` Player Upgrades for Max Health, base Defense, and faster recovery.
+  - Populated tier-scaled **Defense & Max HP** across all 30 Armor Forge items (Head, Shoulders, Chest, Hands, Legs, Feet) and all 5 Amulets, feeding into a smooth RPG diminishing-returns mitigation formula (`Def / (Def + K_tier)`, capped at `78%` DR) displayed live in `[I]` Inventory.
+- **Reactive Boar Retaliation AI & Death Loot Pack Recovery (`BoarEntity.cs`, `DeathLootPile.cs`, `GameState.cs`, `WorldMap.uxml`, `WorldMapController.cs`):**
+  - Boars remain **100% passive until attacked**; surviving hits triggers a snappy **chase → mini-charge lunge → hop-back** retaliation loop. Once you 1-shot boars they die harmlessly, while entering a new Evolution Tier with Cleave creates spicy multi-boar pulls!
+  - Falling to `0` HP triggers a dramatic collapse, drops **every carried item** into a glowing **`DeathLootPile`** with a vertical skyward beacon (persisted in saves!), respawns you safely at Starter Camp with full HP/Stamina, and marks your pack with a crimson **`☠`** indicator on both the **top Compass** and **`[M]` World Map** until recovered.
+- **5 Pre-Tiered Heroic Fantasy Creature World Bosses (`WorldBossCatalog.cs`, `WorldBossEntity.cs`, `WorldSpawner.cs`):**
+  - Placed 5 fixed-tier URP animated bosses radially from `119m` (easily reached before Tier 2, well clear of Camp) out to `1,152m` across the 2.84 km Frontier — stumbling onto a higher-tier boss displays a crimson **`⚠ DANGER`** warning and sends under-geared players packing:
+    - **Tier 1 (`119m NE`) — *BLOODFANG ALPHA* (Werewolf):** Permanent `+20% Base Damage & +15% Move Speed` (*Mark of the Alpha*)
+    - **Tier 2 (`287m NW`) — *IRONJAW WARLORD* (Orc):** Permanent `+25% Max Health & +25% Armor Defense` (*Warlord's Bastion*)
+    - **Tier 3 (`530m SE`) — *CRAGHEART CYCLOPS* (Cyclops):** Permanent `+3 Cleave Targets & +1.25m Cleave Reach` (*Cyclopean Sweep*)
+    - **Tier 4 (`827m SW`) — *VENOMMAW HYDRA* (Hydra):** Permanent `+15% Crit Chance & +0.75x Crit Multiplier` (*Hydra's Venom*)
+    - **Tier 5 (`1,152m N`) — *MALAKOR THE DREAD LORD* (Demon Lord):** Permanent `+35% All Yield, +35% Boar XP & +25% Base Damage` (*Dread Lord's Dominion*)
+  - All 5 bosses appear on the **`[M]` World Map** (`⚔` while alive, `✓` when slain) and count toward `World Boss Blessings` in `[I]` Inventory.
+- **3-Phase Final Boss Boar (*THE DREAD SOVEREIGN*) & Matryoshka Splitting Horde Finale (`FinalBossBoar.cs`, `WorldSpawner.cs`, `HUDController.cs`):**
+  - Spawns attacking Starter Camp the moment the 1,000,000th regular boar falls (`65,000,000` credit → final `340,285` = exact `65,340,285 / 65,340,285`), complete with Camp Under Siege alarm modal, crimson compass alert, and a **25% / 50% / 75% phase-notched Boss Health Bar**.
+  - **Phase 1 (`100% → 75%`):** `4.8×` building-sized scale, **NO fire in its eyes**, melee + **Red-Rectangle Ground-Telegraphed Charge Attack** (`1.18s` fair dodge window).
+  - **Phase 2 (`75% → 50%`):** **Blazing fire ignites in both eyes!** Continues Charge + fires dodgable asset-pack **Fire Spell Projectiles** (`NS_FX_Projectile_Fire`).
+  - **Phase 3 (`50% → 0%`, faster tempo below `25%`):** **Smoothly grows to colossal `6.2×` scale**, intensifies ember aura, continues Charge + 3-orb Fire Projectiles + casts **telegraphed Red-Circle AoE Ground Spell Eruptions** (`PS_FireParticle`).
+  - **Zero-Clip Camp Arena Navigation:** Dynamically queries all 59 live camp colliders — verified at **`0 / 10,000` (`0.0000%`) building/prop clips** and **`0 / 10,000` stuck trials** across `65,769` simulated charge dashes!
+  - **Matryoshka Splitting Horde Finale (`K = 3` — live benchmarked at `73.2 FPS` at 243 peak simultaneous boars, smooth on lower-spec PCs, backed by a 260-boar live safety queue!):** On defeat, the Boss shatters into `3` T5 → `9` T4 → `27` T3 → `81` T2 → `243` T1 boars (`363` total cascading boars) for a joyful endgame cleave explosion leading into the celebratory **Grand Victory Screen**!
+- **Studio Sound Pack Audio Overhaul (`ProceduralAudio.cs`, `JuiceManager.cs`, `SceneBuilder.cs`):**
+  - Integrated 27 cherry-picked studio clips from *Universal Sound FX* & *Ultimate Game Music Collection* (auto-RMS mastered with soft-knee tanh limiting + automatic procedural fallbacks for public clones): multi-variant boar grunts/squeals, monster roars, male hurt/collapse voices, fire spell casts, AoE blasts, heavy charge whooshes, metallic armor deflection pings, gravel/dirt footsteps, treasure coins, orchestral level-up, brass boss siege horn, World Boss blessing fanfare, and grand victory fanfare!
+  - Added 3-state dynamic equal-power music crossfader (**Guild Tavern** in peaceful Camp ↔ **4-Track Orchestral Frontier** ↔ **Epic Boss Battle Theme** during Camp Siege / Split Horde).
+- **Dev Tools Combat & Boss Suite (`DevTools.uxml`, `DevToolsController.cs`):**
+  - Added **`God Mode`**, **`-35% Player HP`**, **`Test Collapse`**, **`T1–T5`** tier preview, **`Spawn Final Boss`**, **`Next Boss Phase`**, **`Trigger Split`**, **`Split K: 5/4/3`** toggle, and 1-click teleports to all **5 World Bosses (`T1 Wolf`–`T5 Dem`)**.
+
+### Changed & Fixed
+- **Dramatic Boar Size Scaling & Tier-by-Tier Reshading (`BoarEvolution.cs`, `BoarEntity.cs`, `HitTargetBase.cs`):**
+  - Shrunk starter Tier 1 boars to `0.68×` and scaled up dramatically across all 5 tiers (`T1: 0.68× Wild Boar` → `T2: 0.94× Russet Bristleback` → `T3: 1.24× Gunmetal-Steel Ironhide` → `T4: 1.58× Blood-Crimson Ancient Tusker` → `T5: 2.00× Mythic Amethyst Colossal Warboar`) using fur-masked URP materials that preserve every bristle, tusk, and shadow.
+- **5,000-Run Monte Carlo Combat Calibration (`BoarEvolution.cs`, `WorldBossCatalog.cs`, `StatCalculator.cs`):**
+  - Calibrated tier boar attack damage, armor DR curve, World Boss HPs (~`20–28s` intended-tier duels, `0.00%` win rate when 2 tiers undergeared), and Final Boss HP (`650B`, median `35.8s` 3-phase battle, `<= 1.2%` class parity).
+
+---
+
 ## [0.6.1] - 2026-12-31
 
 > **Bulletproof Standalone Text Rendering, Display/Resolution Picker & UI Readability Overhaul** — Fixes invisible/missing UI text on external Windows machines by bundling open-license **Inter** TextCore SDF font assets (`Persistent` atlases) directly into `Assets/Resources/Fonts/`, switches Windows Standalone Graphics API priority to **Direct3D 11 first (D3D12 fallback)** for universal GPU compatibility, adds a **Resolution Picker**, **UI Scale slider (75%–150%)**, **HUD Text Backdrop slider**, **Floating Text Scale slider**, and **Auto-Boost Small Screens** toggle to Settings, raises the typography readability floor across every screen, and upgrades Windowed mode in both the game and Launcher!

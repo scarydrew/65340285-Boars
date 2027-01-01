@@ -39,6 +39,32 @@
                         <ui:Label text="♦" class="marker-camp-icon" style="color: #FF6B4A;" picking-mode="Ignore" />
                         <ui:Label text="NEAREST BOAR" class="marker-camp-label" style="color: #FF9C84;" picking-mode="Ignore" />
                     </ui:VisualElement>
+
+                    <ui:VisualElement name="marker-death-loot" class="marker-camp hidden" picking-mode="Ignore">
+                        <ui:Label text="☠" class="marker-camp-icon" style="color: #FF4D4D;" picking-mode="Ignore" />
+                        <ui:Label text="DROPPED PACK" class="marker-camp-label" style="color: #FF9494;" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="marker-wb-0" class="marker-camp" picking-mode="Ignore">
+                        <ui:Label name="marker-wb-icon-0" text="⚔" class="marker-camp-icon" style="color: #FF6B4A;" picking-mode="Ignore" />
+                        <ui:Label name="marker-wb-lbl-0" text="T1 BOSS" class="marker-camp-label" style="color: #FFB090;" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="marker-wb-1" class="marker-camp" picking-mode="Ignore">
+                        <ui:Label name="marker-wb-icon-1" text="⚔" class="marker-camp-icon" style="color: #FF9436;" picking-mode="Ignore" />
+                        <ui:Label name="marker-wb-lbl-1" text="T2 BOSS" class="marker-camp-label" style="color: #FFD090;" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="marker-wb-2" class="marker-camp" picking-mode="Ignore">
+                        <ui:Label name="marker-wb-icon-2" text="⚔" class="marker-camp-icon" style="color: #5EC2FF;" picking-mode="Ignore" />
+                        <ui:Label name="marker-wb-lbl-2" text="T3 BOSS" class="marker-camp-label" style="color: #B6E3FF;" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="marker-wb-3" class="marker-camp" picking-mode="Ignore">
+                        <ui:Label name="marker-wb-icon-3" text="⚔" class="marker-camp-icon" style="color: #52E673;" picking-mode="Ignore" />
+                        <ui:Label name="marker-wb-lbl-3" text="T4 BOSS" class="marker-camp-label" style="color: #B6FFC8;" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="marker-wb-4" class="marker-camp" picking-mode="Ignore">
+                        <ui:Label name="marker-wb-icon-4" text="⚔" class="marker-camp-icon" style="color: #C86BFF;" picking-mode="Ignore" />
+                        <ui:Label name="marker-wb-lbl-4" text="T5 BOSS" class="marker-camp-label" style="color: #E8C4FF;" picking-mode="Ignore" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
 
                 <ui:VisualElement class="map-sidebar">
@@ -73,6 +99,14 @@
                         <ui:VisualElement class="legend-row">
                             <ui:VisualElement class="legend-dot dot-forest" />
                             <ui:Label text="Uncleared Alderwood Forest" class="legend-text" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="legend-row">
+                            <ui:VisualElement class="legend-dot dot-death" />
+                            <ui:Label text="☠ Dropped Death Pack" class="legend-text" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="legend-row">
+                            <ui:VisualElement class="legend-dot dot-boss" />
+                            <ui:Label text="⚔ T1–T5 World Bosses (Permanent Buffs)" class="legend-text" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
