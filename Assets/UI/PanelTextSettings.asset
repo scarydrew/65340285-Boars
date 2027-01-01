@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.PanelTextSettings
   m_Version: 
   m_ShowObsoleteProperties: 0
-  m_DefaultFontAsset: {fileID: 0}
+  m_DefaultFontAsset: {fileID: 11400000, guid: d0a5bb38f2e25e64fa3771c321bed03a, type: 2}
   m_DefaultFontAssetPath: Fonts & Materials/
-  m_FallbackFontAssets: []
+  m_FallbackFontAssets:
+  - {fileID: 11400000, guid: 1fe5c21e278f61d42b4f27a1b5b01b00, type: 2}
   m_MatchMaterialPreset: 0
   m_MissingCharacterUnicode: 0
-  m_ClearDynamicDataOnBuild: 1
+  m_ClearDynamicDataOnBuild: 0
   m_EnableEmojiSupport: 0
   m_EmojiFallbackTextAssets: []
   m_DefaultSpriteAsset: {fileID: 0}

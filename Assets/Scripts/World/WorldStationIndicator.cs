@@ -98,18 +98,23 @@ namespace Incremental.World
             barRt.pivot = new Vector2(0.5f, 1f);
             barRt.sizeDelta = new Vector2(0f, 5f);
 
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = Resources.Load<Font>("Fonts/Inter-SemiBold");
+            if (font == null)
+                font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             // Bold Station Title
             var titleGo = new GameObject("Title");
             titleGo.transform.SetParent(bgGo.transform, false);
             _titleText = titleGo.AddComponent<Text>();
             _titleText.font = font;
-            _titleText.fontSize = 24;
+            _titleText.fontSize = 26;
             _titleText.fontStyle = FontStyle.Bold;
             _titleText.alignment = TextAnchor.MiddleCenter;
-            _titleText.color = new Color(0.98f, 0.92f, 0.72f, 1f);
+            _titleText.color = new Color(0.99f, 0.94f, 0.76f, 1f);
             _titleText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var titleOutline = titleGo.AddComponent<Outline>();
+            titleOutline.effectColor = new Color(0f, 0f, 0f, 0.92f);
+            titleOutline.effectDistance = new Vector2(1.4f, -1.4f);
             var tRt = titleGo.GetComponent<RectTransform>();
             tRt.anchorMin = new Vector2(0f, 0.42f);
             tRt.anchorMax = new Vector2(1f, 0.92f);
@@ -121,10 +126,13 @@ namespace Incremental.World
             subGo.transform.SetParent(bgGo.transform, false);
             _subText = subGo.AddComponent<Text>();
             _subText.font = font;
-            _subText.fontSize = 15;
+            _subText.fontSize = 17;
             _subText.alignment = TextAnchor.MiddleCenter;
-            _subText.color = new Color(0.78f, 0.80f, 0.76f, 0.95f);
+            _subText.color = new Color(0.88f, 0.88f, 0.84f, 0.98f);
             _subText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var subOutline = subGo.AddComponent<Outline>();
+            subOutline.effectColor = new Color(0f, 0f, 0f, 0.90f);
+            subOutline.effectDistance = new Vector2(1.1f, -1.1f);
             var sRt = subGo.GetComponent<RectTransform>();
             sRt.anchorMin = new Vector2(0f, 0.06f);
             sRt.anchorMax = new Vector2(1f, 0.44f);

@@ -7,8 +7,8 @@
 
         <!-- Top Row: Floating Resource Icons + Minimal Compass & Processor + Floating Boar Counter -->
         <ui:VisualElement class="top-row" picking-mode="Ignore">
-            <!-- Top-Left Pure Floating Icons & Shadowed Numbers -->
-            <ui:VisualElement class="resource-strip" picking-mode="Ignore">
+            <!-- Top-Left Resource Icons & Shadowed Numbers -->
+            <ui:VisualElement name="hud-res-cluster" class="resource-strip hud-cluster" picking-mode="Ignore">
                 <ui:VisualElement name="pill-meat" class="res-item" picking-mode="Ignore">
                     <ui:VisualElement class="res-icon icon-meat" picking-mode="Ignore" />
                     <ui:Label name="val-meat" text="0" class="res-value" picking-mode="Ignore" />
@@ -53,8 +53,8 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- Top-Right Pure Floating Boar Progress (Slain / Total + Milestone Progress) -->
-            <ui:VisualElement class="boar-counter" picking-mode="Ignore">
+            <!-- Top-Right Boar Progress (Slain / Total + Milestone Progress) -->
+            <ui:VisualElement name="hud-boar-cluster" class="boar-counter hud-cluster" picking-mode="Ignore">
                 <ui:VisualElement class="boar-line" picking-mode="Ignore">
                     <ui:Label name="val-boars" text="0 / 65,340,285" class="boar-value" picking-mode="Ignore" />
                     <ui:Label text="BOARS" class="boar-unit" picking-mode="Ignore" />
@@ -101,7 +101,7 @@
 
         <!-- Bottom Minimal Strip: Left Stamina/Tools/Recall, Right Contextual Hands Carry & Whisper Hint -->
         <ui:VisualElement class="bottom-row" picking-mode="Ignore">
-            <ui:VisualElement class="bottom-left-strip" picking-mode="Ignore">
+            <ui:VisualElement name="hud-bottom-left" class="bottom-left-strip hud-cluster" picking-mode="Ignore">
                 <ui:Label name="level-label" text="LV 1" class="level-badge" picking-mode="Ignore" />
                 <ui:Label name="ap-badge" text="+1 AP [U]" class="ap-badge hidden" picking-mode="Ignore" />
                 <ui:VisualElement class="stamina-wrap" picking-mode="Ignore">
@@ -140,7 +140,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement class="bottom-right-strip" picking-mode="Ignore">
+            <ui:VisualElement name="hud-bottom-right" class="bottom-right-strip hud-cluster" picking-mode="Ignore">
                 <ui:VisualElement name="carry-pill" class="carry-strip hidden" picking-mode="Ignore">
                     <ui:Label name="carry-title" text="HANDS 0 / 1" class="carry-text" picking-mode="Ignore" />
                     <ui:Label name="carry-hint" text="[Q] Toss" class="carry-hint" picking-mode="Ignore" />

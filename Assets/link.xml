@@ -1,0 +1,5 @@
+<linker>
+  <assembly fullname="UnityEngine.UIElementsModule" preserve="all" />
+  <assembly fullname="UnityEngine.TextCoreTextEngineModule" preserve="all" />
+  <assembly fullname="UnityEngine.TextCoreFontEngineModule" preserve="all" />
+</linker>

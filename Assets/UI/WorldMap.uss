@@ -10,7 +10,9 @@
 }
 
 .map-window {
-    width: 900px;
+    width: 920px;
+    max-width: 94%;
+    max-height: 92%;
     background-color: rgba(20, 22, 27, 0.96);
     border-width: 2px;
     border-color: rgba(212, 175, 92, 0.72);
@@ -29,15 +31,15 @@
 }
 
 .map-title {
-    font-size: 22px;
+    font-size: 24px;
     color: #FFE066;
     -unity-font-style: bold;
     letter-spacing: 1.5px;
 }
 
 .map-subtitle {
-    font-size: 12px;
-    color: rgba(235, 232, 220, 0.72);
+    font-size: 14px;
+    color: rgba(240, 236, 224, 0.86);
     margin-top: 2px;
 }
 
@@ -52,9 +54,9 @@
     border-color: rgba(160, 176, 200, 0.35);
     border-radius: 6px;
     color: #E2E6EE;
-    font-size: 12px;
+    font-size: 14px;
     -unity-font-style: bold;
-    padding: 6px 12px;
+    padding: 7px 14px;
     margin-right: 6px;
 }
 
@@ -74,9 +76,9 @@
     border-color: rgba(255, 130, 120, 0.5);
     border-radius: 6px;
     color: #FFFFFF;
-    font-size: 12px;
+    font-size: 14px;
     -unity-font-style: bold;
-    padding: 6px 14px;
+    padding: 7px 14px;
     margin-left: 8px;
 }
 
@@ -140,13 +142,13 @@
 }
 
 .marker-camp-label {
-    font-size: 9px;
+    font-size: 12px;
     letter-spacing: 0.8px;
     color: #FFF2C2;
     -unity-font-style: bold;
-    background-color: rgba(16, 12, 8, 0.72);
+    background-color: rgba(16, 12, 8, 0.80);
     border-radius: 4px;
-    padding: 1px 5px;
+    padding: 2px 6px;
 }
 
 .marker-player {
@@ -185,7 +187,7 @@
 }
 
 .card-kicker {
-    font-size: 11px;
+    font-size: 13px;
     letter-spacing: 1.4px;
     color: #E0B95A;
     -unity-font-style: bold;
@@ -193,8 +195,8 @@
 }
 
 .stat-line {
-    font-size: 13px;
-    color: #EAECEF;
+    font-size: 14px;
+    color: #F2F4F7;
     margin-bottom: 4px;
 }
 
@@ -222,8 +224,8 @@
 .dot-forest { background-color: #2E6836; }
 
 .legend-text {
-    font-size: 12px;
-    color: rgba(235, 238, 244, 0.88);
+    font-size: 14px;
+    color: rgba(242, 244, 248, 0.94);
 }
 
 .recall-btn {
@@ -232,7 +234,7 @@
     border-color: #7BB8FF;
     border-radius: 8px;
     color: #FFFFFF;
-    font-size: 14px;
+    font-size: 15px;
     -unity-font-style: bold;
     padding: 10px 14px;
     margin-top: 4px;
@@ -249,8 +251,8 @@
 }
 
 .recall-hint {
-    font-size: 11px;
-    color: rgba(215, 220, 230, 0.7);
+    font-size: 13px;
+    color: rgba(226, 230, 238, 0.85);
     -unity-text-align: middle-center;
     margin-top: 5px;
     white-space: normal;

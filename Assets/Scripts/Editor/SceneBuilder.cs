@@ -428,6 +428,17 @@ namespace Incremental.Editor
                 textSettings = ScriptableObject.CreateInstance<PanelTextSettings>();
                 AssetDatabase.CreateAsset(textSettings, "Assets/UI/PanelTextSettings.asset");
             }
+            var defaultFont = AssetDatabase.LoadAssetAtPath<UnityEngine.TextCore.Text.FontAsset>("Assets/Resources/Fonts/Inter-Regular SDF.asset");
+            if (defaultFont != null)
+            {
+                var soTs = new SerializedObject(textSettings);
+                var propDef = soTs.FindProperty("m_DefaultFontAsset");
+                if (propDef != null) propDef.objectReferenceValue = defaultFont;
+                var propClr = soTs.FindProperty("m_ClearDynamicDataOnBuild");
+                if (propClr != null) propClr.boolValue = false;
+                soTs.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(textSettings);
+            }
             ps.textSettings = textSettings;
             ps.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             ps.referenceResolution = new Vector2Int(1920, 1080);

@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.6.1] - 2026-12-31
+
+> **Bulletproof Standalone Text Rendering, Display/Resolution Picker & UI Readability Overhaul** — Fixes invisible/missing UI text on external Windows machines by bundling open-license **Inter** TextCore SDF font assets (`Persistent` atlases) directly into `Assets/Resources/Fonts/`, switches Windows Standalone Graphics API priority to **Direct3D 11 first (D3D12 fallback)** for universal GPU compatibility, adds a **Resolution Picker**, **UI Scale slider (75%–150%)**, **HUD Text Backdrop slider**, **Floating Text Scale slider**, and **Auto-Boost Small Screens** toggle to Settings, raises the typography readability floor across every screen, and upgrades Windowed mode in both the game and Launcher!
+
+### Fixed
+- **Missing UI Text on Standalone PCs (`Assets/Resources/Fonts/`, `PanelTextSettings.asset`, `Tokens.uss`, `link.xml`):**
+  - Bundled open-license **Inter** (`Regular`, `SemiBold`, `Italic`, `SemiBoldItalic`, SIL OFL 1.1) with `includeFontData = true` and generated persistent TextCore SDF `FontAsset` atlases (`dynamicDataPersistence = Persistent`) plus a `LegacyRuntime-Fallback SDF` fallback asset.
+  - Explicitly wired `Inter-Regular SDF.asset` to `PanelTextSettings.asset`, `:root` (`-unity-font-definition`) in `Tokens.uss`, and `SceneBuilder.cs`, with `Assets/link.xml` preserving `UIElementsModule` and `TextCore` assemblies against build stripping.
+  - Set Windows Standalone Graphics API priority to **Direct3D 11 first, Direct3D 12 second** for reliable SDF text rendering across integrated/older GPUs and laptops.
+  - Updated `WorldStationIndicator.cs` 3D signposts to use bundled `Inter-SemiBold` with crisp dark outlines.
+- **Windowed Mode & Launcher Sizing (`ProjectSettings.asset`, `GameSettings.cs`, `Launcher/GameLauncher.cs`):**
+  - Enabled `resizableWindow: 1` and raised default windowed fallback from `1024×768` to `1280×720`.
+  - Replaced hardcoded `1920×1080` Windowed launch args in `GameLauncher.cs` with desktop-aware `SystemParameters.WorkArea` sizing so windowed mode fits comfortably on 720p/768p laptops and high-DPI displays.
+- **Modal Flex Overlap & Scrollbars (`TitleMenu.uss`, `InventoryMenu.uss`):**
+  - Added `flex-shrink: 0` on title card buttons/footer and modal headers/footers so nothing overlaps at any UI Scale, and styled Settings & Inventory scrollbars to match the beveled dark-gold theme.
+
+### Added & Improved
+- **Modern Display & Interface Settings (`GameSettings.cs`, `TitleMenu.uxml`, `TitleMenuController.cs`, `HUDController.cs`):**
+  - Surfaced **DISPLAY & INTERFACE** right at the top of Settings with **Window Mode**, **Resolution** (auto-detecting monitor **Native** resolution + cycling all supported `Screen.resolutions` and smart windowed auto-fit), **UI Scale (`75%–150%`)**, **Auto-Boost Small Screens**, **HUD Text Backdrop (`0%–100%`)**, and **Floating Text Scale (`75%–160%`)** — all applying live and persisting via `PlayerPrefs`.
+- **Typography Floor, WCAG Contrast & Responsive Modals (`Tokens.uss`, `HUD.uss`, `TitleMenu.uss`, `InventoryMenu.uss`, `CharacterMenu.uss`, `TentMenu.uss`, `WorldMap.uss`, `DevTools.uss`, `WorkTableMenuController.cs`):**
+  - Eliminated `9px–11px` micro-text across all menus and HUD elements, brightened secondary/muted text tokens for WCAG 4.5:1+ contrast, added configurable frosted dark pill backings to HUD edge clusters, and made all modal windows responsive (`max-width: 94%; max-height: 92%`).
+
+---
+
 ## [0.6.0] - 2026-12-29
 
 > **The 5,000-Run Monte Carlo Economy Overhaul & 75-Item / 13-Slot RPG Expansion** — Rebalances the entire game across 8,200+ simulated Monte Carlo playthroughs (10 player archetypes, 4 classes, 3 weapon styles) into a tight, dopamine-packed **4–6 hour** incremental arc (`100%` completion across all builds, `≤ 8%` class parity, `2.8%` weapon-style parity), expands gear from 27 → **75 unique tiered items across 13 decoupled Paperdoll slots**, adds 6 brand-new incremental Player & Settlement upgrades, scales Boar/Tree/Rock HP sharply at every Herd Evolution tier-up, and mathematically audits & aligns all 14 3D hand-held weapons and tools!

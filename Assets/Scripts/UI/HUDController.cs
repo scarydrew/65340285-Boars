@@ -260,16 +260,48 @@ namespace Incremental.UI
             SyncSettingsVisibility();
         }
 
+        private int _lastScreenW;
+        private int _lastScreenH;
+
         private void SyncSettingsVisibility()
         {
             var cmp = Root?.Q<VisualElement>("compass-wrap");
             if (cmp != null)
                 cmp.EnableInClassList("hidden", !GameSettings.ShowCompass);
+
+            ApplyHudBackdropContrast();
+        }
+
+        private void ApplyHudBackdropContrast()
+        {
+            if (Root == null) return;
+            float a = Mathf.Clamp01(GameSettings.HudBackdropOpacity);
+            var bg = new Color(0.06f, 0.05f, 0.04f, a * 0.78f);
+            var border = new Color(0.84f, 0.70f, 0.34f, a * 0.34f);
+
+            string[] clusters = { "hud-res-cluster", "hud-boar-cluster", "hud-bottom-left", "hud-bottom-right" };
+            for (int i = 0; i < clusters.Length; i++)
+            {
+                var el = Root.Q<VisualElement>(clusters[i]);
+                if (el == null) continue;
+                el.style.backgroundColor = bg;
+                el.style.borderTopColor = border;
+                el.style.borderBottomColor = border;
+                el.style.borderLeftColor = border;
+                el.style.borderRightColor = border;
+            }
         }
 
         private void Update()
         {
             if (Root == null) return;
+
+            if (Screen.width != _lastScreenW || Screen.height != _lastScreenH)
+            {
+                _lastScreenW = Screen.width;
+                _lastScreenH = Screen.height;
+                GameSettings.ApplyUiScale();
+            }
 
             float dt = Time.unscaledDeltaTime;
             _displayedXpRatio = Mathf.Lerp(_displayedXpRatio, _targetXpRatio, Mathf.Clamp01(dt * 9f));
@@ -756,6 +788,8 @@ namespace Incremental.UI
             lbl.AddToClassList("floating-popup");
             if (req.IsLarge)
                 lbl.AddToClassList("floating-popup-large");
+            float baseFont = req.IsLarge ? 32f : 23f;
+            lbl.style.fontSize = Mathf.RoundToInt(baseFont * GameSettings.FloatingTextScale);
             lbl.style.color = req.Color;
             _floatingLayer.Add(lbl);
 

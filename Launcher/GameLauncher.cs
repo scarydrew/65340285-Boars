@@ -1207,7 +1207,24 @@ namespace ScarydrewLauncher
             {
                 string args = (_txtExtraArgs.Text ?? "").Trim();
                 if (_chkWindowed.IsChecked == true)
-                    args = ("-screen-fullscreen 0 -screen-width 1920 -screen-height 1080 " + args).Trim();
+                {
+                    // Pick the largest clean 16:9 windowed size that fits inside ~85% of the user's usable desktop
+                    var wa = SystemParameters.WorkArea;
+                    int maxW = (int)Math.Floor(wa.Width * 0.88);
+                    int maxH = (int)Math.Floor(wa.Height * 0.88);
+                    int winW = 1280, winH = 720;
+                    int[,] presets = { { 1920, 1080 }, { 1600, 900 }, { 1366, 768 }, { 1280, 720 } };
+                    for (int i = 0; i < presets.GetLength(0); i++)
+                    {
+                        if (presets[i, 0] <= maxW && presets[i, 1] <= maxH)
+                        {
+                            winW = presets[i, 0];
+                            winH = presets[i, 1];
+                            break;
+                        }
+                    }
+                    args = (string.Format("-screen-fullscreen 0 -screen-width {0} -screen-height {1} ", winW, winH) + args).Trim();
+                }
 
                 var psi = new ProcessStartInfo
                 {

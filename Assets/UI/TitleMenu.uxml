@@ -17,7 +17,7 @@
                     <ui:Button name="btn-title-exit" text="EXIT GAME" class="menu-btn menu-btn-danger" />
                 </ui:VisualElement>
 
-                <ui:Label name="lbl-version" text="v0.5.0  ·  [U] Skills · [I] Inventory · [M] Map · [F1] Dev Tools" class="title-footer" />
+                <ui:Label name="lbl-version" text="v0.6.1  ·  [U] Skills · [I] Inventory · [M] Map · [F1] Dev Tools" class="title-footer" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -43,44 +43,49 @@
             </ui:VisualElement>
 
             <ui:ScrollView class="settings-scroll">
-                <ui:Label text="AUDIO" class="settings-section" />
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="Master Volume" class="setting-label" />
-                    <ui:Slider name="sld-master" low-value="0" high-value="1" value="1" class="setting-slider" />
-                    <ui:Label name="val-master" text="100%" class="setting-val" />
-                </ui:VisualElement>
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="Music Volume" class="setting-label" />
-                    <ui:Slider name="sld-music" low-value="0" high-value="1" value="0.45" class="setting-slider" />
-                    <ui:Label name="val-music" text="45%" class="setting-val" />
-                </ui:VisualElement>
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="Ambient Volume" class="setting-label" />
-                    <ui:Slider name="sld-ambient" low-value="0" high-value="1" value="0.45" class="setting-slider" />
-                    <ui:Label name="val-ambient" text="45%" class="setting-val" />
-                </ui:VisualElement>
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="Sound Effects" class="setting-label" />
-                    <ui:Slider name="sld-sfx" low-value="0" high-value="1" value="0.85" class="setting-slider" />
-                    <ui:Label name="val-sfx" text="85%" class="setting-val" />
-                </ui:VisualElement>
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="UI / Menu Sounds" class="setting-label" />
-                    <ui:Slider name="sld-ui" low-value="0" high-value="1" value="0.80" class="setting-slider" />
-                    <ui:Label name="val-ui" text="80%" class="setting-val" />
-                </ui:VisualElement>
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="Mute When Unfocused" class="setting-label" />
-                    <ui:Toggle name="tgl-mute-unfocus" value="true" class="setting-toggle" />
-                    <ui:Label text="" class="setting-val" />
-                </ui:VisualElement>
-
-                <ui:Label text="DISPLAY &amp; GRAPHICS" class="settings-section" />
+                <ui:Label text="DISPLAY &amp; INTERFACE" class="settings-section" />
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="Window Mode" class="setting-label" />
                     <ui:Button name="btn-window-mode" text="Borderless" class="menu-btn menu-btn-small" />
                     <ui:Label text="" class="setting-val" />
                 </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Resolution" class="setting-label" />
+                    <ui:Button name="btn-resolution" text="Native (1920×1080)" class="menu-btn menu-btn-small setting-btn-wide" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="UI Scale" class="setting-label" />
+                    <ui:Slider name="sld-uiscale" low-value="0.75" high-value="1.5" value="1" class="setting-slider" />
+                    <ui:Label name="val-uiscale" text="100%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Auto-Boost Small Screens" class="setting-label" />
+                    <ui:Toggle name="tgl-smallboost" value="true" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="HUD Text Backdrop" class="setting-label" />
+                    <ui:Slider name="sld-hudbg" low-value="0" high-value="1" value="0.48" class="setting-slider" />
+                    <ui:Label name="val-hudbg" text="48%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Floating Text Scale" class="setting-label" />
+                    <ui:Slider name="sld-floatscale" low-value="0.75" high-value="1.6" value="1" class="setting-slider" />
+                    <ui:Label name="val-floatscale" text="100%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Floating Damage Numbers" class="setting-label" />
+                    <ui:Toggle name="tgl-floatnums" value="true" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Show Top Compass" class="setting-label" />
+                    <ui:Toggle name="tgl-compass" value="true" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+
+                <ui:Label text="GRAPHICS" class="settings-section" />
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="VSync" class="setting-label" />
                     <ui:Toggle name="tgl-vsync" value="true" class="setting-toggle" />
@@ -122,6 +127,38 @@
                     <ui:Label text="" class="setting-val" />
                 </ui:VisualElement>
 
+                <ui:Label text="AUDIO" class="settings-section" />
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Master Volume" class="setting-label" />
+                    <ui:Slider name="sld-master" low-value="0" high-value="1" value="1" class="setting-slider" />
+                    <ui:Label name="val-master" text="100%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Music Volume" class="setting-label" />
+                    <ui:Slider name="sld-music" low-value="0" high-value="1" value="0.45" class="setting-slider" />
+                    <ui:Label name="val-music" text="45%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Ambient Volume" class="setting-label" />
+                    <ui:Slider name="sld-ambient" low-value="0" high-value="1" value="0.45" class="setting-slider" />
+                    <ui:Label name="val-ambient" text="45%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Sound Effects" class="setting-label" />
+                    <ui:Slider name="sld-sfx" low-value="0" high-value="1" value="0.85" class="setting-slider" />
+                    <ui:Label name="val-sfx" text="85%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="UI / Menu Sounds" class="setting-label" />
+                    <ui:Slider name="sld-ui" low-value="0" high-value="1" value="0.80" class="setting-slider" />
+                    <ui:Label name="val-ui" text="80%" class="setting-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Mute When Unfocused" class="setting-label" />
+                    <ui:Toggle name="tgl-mute-unfocus" value="true" class="setting-toggle" />
+                    <ui:Label text="" class="setting-val" />
+                </ui:VisualElement>
+
                 <ui:Label text="CONTROLS &amp; CAMERA" class="settings-section" />
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="Mouse Sensitivity" class="setting-label" />
@@ -151,18 +188,6 @@
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="Hit-Stop Impact Freeze" class="setting-label" />
                     <ui:Toggle name="tgl-hitstop" value="true" class="setting-toggle" />
-                    <ui:Label text="" class="setting-val" />
-                </ui:VisualElement>
-
-                <ui:Label text="GAMEPLAY &amp; HUD" class="settings-section" />
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="Floating Damage Numbers" class="setting-label" />
-                    <ui:Toggle name="tgl-floatnums" value="true" class="setting-toggle" />
-                    <ui:Label text="" class="setting-val" />
-                </ui:VisualElement>
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="Show Top Compass" class="setting-label" />
-                    <ui:Toggle name="tgl-compass" value="true" class="setting-toggle" />
                     <ui:Label text="" class="setting-val" />
                 </ui:VisualElement>
             </ui:ScrollView>

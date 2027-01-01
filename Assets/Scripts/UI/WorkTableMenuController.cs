@@ -196,20 +196,20 @@ namespace Incremental.UI
                 {
                     text = label
                 };
-                btn.style.height = 26;
+                btn.style.height = 30;
                 btn.style.marginRight = 6;
-                btn.style.marginBottom = 4;
-                btn.style.paddingLeft = 10;
-                btn.style.paddingRight = 10;
-                btn.style.borderTopLeftRadius = 5;
-                btn.style.borderTopRightRadius = 5;
-                btn.style.borderBottomLeftRadius = 5;
-                btn.style.borderBottomRightRadius = 5;
+                btn.style.marginBottom = 5;
+                btn.style.paddingLeft = 12;
+                btn.style.paddingRight = 12;
+                btn.style.borderTopLeftRadius = 6;
+                btn.style.borderTopRightRadius = 6;
+                btn.style.borderBottomLeftRadius = 6;
+                btn.style.borderBottomRightRadius = 6;
                 btn.style.borderTopWidth = 1.5f;
                 btn.style.borderBottomWidth = 1.5f;
                 btn.style.borderLeftWidth = 1.5f;
                 btn.style.borderRightWidth = 1.5f;
-                btn.style.fontSize = 11;
+                btn.style.fontSize = 13;
                 btn.style.unityFontStyleAndWeight = FontStyle.Bold;
                 btn.style.backgroundColor = selected ? new Color(0.76f, 0.56f, 0.18f, 1f) : new Color(0.14f, 0.11f, 0.08f, 0.92f);
                 btn.style.borderTopColor = btn.style.borderBottomColor = btn.style.borderLeftColor = btn.style.borderRightColor =
