@@ -894,17 +894,19 @@ namespace Incremental.Feel
 
             if (data.Kind == TargetKind.Tree)
             {
+                float breakThrottle = PlayerUltimateController.IsUltimateTicking ? 0.24f : 0.11f;
+                float hitThrottle   = PlayerUltimateController.IsUltimateTicking ? 0.20f : 0.095f;
                 // When the tree is destroyed (including one-shots!), play ONLY DEMOLISH_Wood_02_mono — NEVER the hit clip!
                 if (data.IsKill && MasteredTreeDestroy != null)
                 {
-                    if (now - _lastTreeBreakSfxTime < 0.11f) return;
+                    if (now - _lastTreeBreakSfxTime < breakThrottle) return;
                     _lastTreeBreakSfxTime = now;
                     _lastTreeHitSfxTime = now;
                     _lastHitSfxTime = now;
                     PlayHitClip(MasteredTreeDestroy, woodHitTrim * 1.06f, Random.Range(0.94f, 1.06f));
                     return;
                 }
-                if (now - _lastTreeHitSfxTime < 0.095f) return;
+                if (now - _lastTreeHitSfxTime < hitThrottle) return;
                 _lastTreeHitSfxTime = now;
                 _lastHitSfxTime = now;
                 (AudioClip treeClip, float treeTrim) = ResolveHitAudio(TargetKind.Tree, data.UsedGearId);
@@ -914,17 +916,19 @@ namespace Incremental.Feel
 
             if (data.Kind == TargetKind.Stone)
             {
+                float breakThrottle = PlayerUltimateController.IsUltimateTicking ? 0.24f : 0.11f;
+                float hitThrottle   = PlayerUltimateController.IsUltimateTicking ? 0.20f : 0.095f;
                 // When the rock is destroyed (including one-shots!), play ONLY DEMOLISH_Stone_04_mono — NEVER the rock hit clip!
                 if (data.IsKill && MasteredRockDestroy != null)
                 {
-                    if (now - _lastRockBreakSfxTime < 0.11f) return;
+                    if (now - _lastRockBreakSfxTime < breakThrottle) return;
                     _lastRockBreakSfxTime = now;
                     _lastRockHitSfxTime = now;
                     _lastHitSfxTime = now;
                     PlayHitClip(MasteredRockDestroy, rockHitTrim * 1.08f, Random.Range(0.94f, 1.06f));
                     return;
                 }
-                if (now - _lastRockHitSfxTime < 0.095f) return;
+                if (now - _lastRockHitSfxTime < hitThrottle) return;
                 _lastRockHitSfxTime = now;
                 _lastHitSfxTime = now;
                 (AudioClip rockClip, float rockTrim) = ResolveHitAudio(TargetKind.Stone, data.UsedGearId);

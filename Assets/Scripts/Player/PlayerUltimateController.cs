@@ -103,9 +103,28 @@ namespace Incremental.Player
 
         public static bool GetBestUnlockedUltimate(GameState state, out AbilityClassId bestClass, out int bestRank, out string displayName)
         {
-            bestClass = AbilityClassId.Vanguard;
-            bestRank = 0;
+            return GetUltimateSummary(state, out bestClass, out bestRank, out _, out displayName, out _);
+        }
+
+        /// <summary>
+        /// Unified [R] multi-ultimate resolution:
+        /// - The highest-ranked Ultimate sets base Duration & Cooldown (zero cooldown mismatch!).
+        /// - Every rank invested in secondary Ultimates adds +0.5s bonus active duration AND scales that class's
+        ///   unique effect linearly from Rank 1 to Rank 5!
+        /// </summary>
+        public static bool GetUltimateSummary(
+            GameState state,
+            out AbilityClassId primaryClass,
+            out int highestRank,
+            out int secondaryRanks,
+            out string displayName,
+            out int unlockedCount)
+        {
+            primaryClass = AbilityClassId.Vanguard;
+            highestRank = 0;
+            secondaryRanks = 0;
             displayName = "Ultimate";
+            unlockedCount = 0;
             if (state == null) return false;
 
             int rWar = state.GetAbilityRank(AbilityCatalog.UltWarriorWhirlwind);
@@ -113,12 +132,23 @@ namespace Incremental.Player
             int rMag = state.GetAbilityRank(AbilityCatalog.UltMageInfernoNova);
             int rPri = state.GetAbilityRank(AbilityCatalog.UltPriestConsecration);
 
-            if (rWar > bestRank) { bestRank = rWar; bestClass = AbilityClassId.Vanguard; displayName = "Whirlwind"; }
-            if (rThi > bestRank) { bestRank = rThi; bestClass = AbilityClassId.Shadowhand; displayName = "Fan of Knives"; }
-            if (rMag > bestRank) { bestRank = rMag; bestClass = AbilityClassId.Arcanist; displayName = "Inferno Nova"; }
-            if (rPri > bestRank) { bestRank = rPri; bestClass = AbilityClassId.Lightkeeper; displayName = "Consecration"; }
+            if (rWar > 0) unlockedCount++;
+            if (rThi > 0) unlockedCount++;
+            if (rMag > 0) unlockedCount++;
+            if (rPri > 0) unlockedCount++;
 
-            return bestRank > 0;
+            if (rWar > highestRank) { highestRank = rWar; primaryClass = AbilityClassId.Vanguard; displayName = "Whirlwind"; }
+            if (rThi > highestRank) { highestRank = rThi; primaryClass = AbilityClassId.Shadowhand; displayName = "Fan of Knives"; }
+            if (rMag > highestRank) { highestRank = rMag; primaryClass = AbilityClassId.Arcanist; displayName = "Inferno Nova"; }
+            if (rPri > highestRank) { highestRank = rPri; primaryClass = AbilityClassId.Lightkeeper; displayName = "Consecration"; }
+
+            int totalRanks = rWar + rThi + rMag + rPri;
+            secondaryRanks = Mathf.Max(0, totalRanks - highestRank);
+
+            if (unlockedCount > 1)
+                displayName = $"{displayName} +{unlockedCount - 1}";
+
+            return highestRank > 0;
         }
 
         private void Update()
@@ -140,11 +170,14 @@ namespace Incremental.Player
                     _activeRemaining -= dt;
                     AnimateSubtleVfx(dt);
 
-                    // Priest Consecration gently restores HP & Stamina while active!
-                    if (state != null && state.GetAbilityRank(AbilityCatalog.UltPriestConsecration) > 0 && PlayerVitals.Instance != null)
-                        PlayerVitals.Instance.RestoreFromUltimate(dt);
+                    // Priest Consecration restores HP & Stamina scaled by rank (1-5 -> 2%..10%/s)!
+                    int rPri = state != null ? state.GetAbilityRank(AbilityCatalog.UltPriestConsecration) : 0;
+                    if (rPri > 0 && PlayerVitals.Instance != null)
+                        PlayerVitals.Instance.RestoreFromUltimate(dt, rPri);
 
-                    float tickInterval = (state != null && state.GetAbilityRank(AbilityCatalog.UltThiefFanOfKnives) > 0) ? 0.26f : 0.34f;
+                    // Thief Fan of Knives accelerates pulse cadence per rank (0.34s down to 0.20s at R5)!
+                    int rThi = state != null ? state.GetAbilityRank(AbilityCatalog.UltThiefFanOfKnives) : 0;
+                    float tickInterval = rThi > 0 ? Mathf.Max(0.20f, 0.34f - 0.028f * rThi) : 0.34f;
                     _tickTimer -= dt;
                     if (_tickTimer <= 0f)
                     {
@@ -174,7 +207,7 @@ namespace Incremental.Player
         public bool TryCastUltimate()
         {
             var state = GameState.Instance;
-            if (!GetBestUnlockedUltimate(state, out AbilityClassId cls, out int rank, out string ultName))
+            if (!GetUltimateSummary(state, out AbilityClassId cls, out int rank, out int secondaryRanks, out string ultName, out _))
                 return false;
 
             if (_isActive) return false;
@@ -186,7 +219,9 @@ namespace Incremental.Player
                 return false;
             }
 
-            (float dur, float cd) = AbilityCatalog.GetUltimateDurationAndCooldown(rank);
+            // Highest rank sets Duration & Cooldown; secondary ultimate ranks add +0.5s bonus duration each!
+            (float baseDur, float cd) = AbilityCatalog.GetUltimateDurationAndCooldown(rank);
+            float dur = baseDur + secondaryRanks * 0.5f;
             if (StatCalculator.DevZeroRecallCooldown) cd = 1.0f;
 
             _activeClass = cls;
@@ -196,8 +231,9 @@ namespace Incremental.Player
             _tickTimer = 0.05f; // Immediate first pulse!
 
             SetVfxActive(true, cls);
+            string durLabel = Mathf.Abs(dur - Mathf.Round(dur)) > 0.05f ? $"{dur:0.0}s" : $"{dur:0}s";
             GameEvents.RaiseFloatingText(transform.position + Vector3.up * 2.4f,
-                $"{ultName.ToUpperInvariant()}! ({dur:0}s)", GetClassColor(cls), true);
+                $"{ultName.ToUpperInvariant()}! ({durLabel})", GetClassColor(cls), true);
             BroadcastUltimateHud(force: true);
             return true;
         }
@@ -215,18 +251,20 @@ namespace Incremental.Player
         {
             if (state == null) return;
 
-            bool hasWar = state.GetAbilityRank(AbilityCatalog.UltWarriorWhirlwind) > 0;
-            bool hasThi = state.GetAbilityRank(AbilityCatalog.UltThiefFanOfKnives) > 0;
-            bool hasMag = state.GetAbilityRank(AbilityCatalog.UltMageInfernoNova) > 0;
+            int rWar = state.GetAbilityRank(AbilityCatalog.UltWarriorWhirlwind);
+            int rThi = state.GetAbilityRank(AbilityCatalog.UltThiefFanOfKnives);
+            int rMag = state.GetAbilityRank(AbilityCatalog.UltMageInfernoNova);
 
-            // Actual AoE radius matches the player's full max Cleave area (Mage adds +25% wider reach!)
+            // Actual AoE radius matches the player's full max Cleave area (Mage Inferno Nova scales +8%..+40% radius!)
             float radius = Mathf.Max(10.0f, StatCalculator.GetCleaveReachRadius(state));
-            if (hasMag) radius *= 1.25f;
+            if (rMag > 0) radius *= (1.0f + 0.08f * rMag);
 
-            double baseBoarDmg = StatCalculator.GetDamageAgainst(state, TargetKind.Boar, out string usedGear);
-            if (hasWar) baseBoarDmg *= 1.35;
+            // Warrior Whirlwind scales +10%..+50% Ultimate Damage!
+            double warMult = rWar > 0 ? (1.0 + 0.10 * rWar) : 1.0;
+            double baseBoarDmg = StatCalculator.GetDamageAgainst(state, TargetKind.Boar, out string usedGear) * warMult;
 
-            float critChance = StatCalculator.GetCritChance(state) + (hasThi ? 0.20f : 0f);
+            // Thief Fan of Knives scales +6%..+30% Crit Chance!
+            float critChance = Mathf.Clamp(StatCalculator.GetCritChance(state) + (rThi > 0 ? 0.06f * rThi : 0f), 0f, 0.98f);
             double critMult = StatCalculator.GetCritMultiplier(state);
 
             int count = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.8f, radius, _hitBuffer);
@@ -243,7 +281,7 @@ namespace Incremental.Player
                     if (target == null || !target.IsAlive || target.Kind != TargetKind.Boar || !_seen.Add(target))
                         continue;
 
-                    bool isCrit = Random.value < Mathf.Clamp(critChance, 0f, 0.98f);
+                    bool isCrit = Random.value < critChance;
                     double finalDmg = isCrit
                         ? System.Math.Max(baseBoarDmg + 1.0, System.Math.Round(baseBoarDmg * critMult))
                         : System.Math.Max(1.0, System.Math.Round(baseBoarDmg));

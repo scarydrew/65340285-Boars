@@ -1265,7 +1265,7 @@ namespace Incremental.World
             worldPos = Vector3.zero;
             distanceMeters = 0f;
 
-            // Phase 1: Check streamed live boars around the player
+            // Phase 1: Check all live streamed boars AND Split Horde boars around the player
             float bestSq = float.MaxValue;
             Vector3 bestPos = Vector3.zero;
             bool found = false;
@@ -1290,6 +1290,22 @@ namespace Incremental.World
                 }
             }
 
+            for (int i = 0; i < _activeSplitBoars.Count; i++)
+            {
+                var split = _activeSplitBoars[i];
+                if (split == null || !split.IsAlive || !split.gameObject.activeInHierarchy) continue;
+                Vector3 pos = split.transform.position;
+                float dx = pos.x - fromPos.x;
+                float dz = pos.z - fromPos.z;
+                float sq = dx * dx + dz * dz;
+                if (sq < bestSq)
+                {
+                    bestSq = sq;
+                    bestPos = pos;
+                    found = true;
+                }
+            }
+
             if (found)
             {
                 worldPos = bestPos;
@@ -1297,14 +1313,22 @@ namespace Incremental.World
                 return true;
             }
 
-            // Phase 2: Spiral outward across the 71x71 Grand Frontier chunk grid
+            // Phase 2: Exact map-wide spiral across ALL 5,041 chunks of the 2.84 km Grand Frontier!
+            // Uses Euclidean lower-bound pruning so it is mathematically guaranteed to locate even a single lone boar
+            // on the opposite corner of the map.
             var state = GameState.Instance;
             int startCx = Mathf.Clamp(Mathf.RoundToInt(fromPos.x / ChunkSize), -HalfGridChunks, HalfGridChunks);
             int startCz = Mathf.Clamp(Mathf.RoundToInt(fromPos.z / ChunkSize), -HalfGridChunks, HalfGridChunks);
 
-            int foundRing = int.MaxValue;
-            for (int ring = 0; ring <= GridSide && ring <= foundRing + 1; ring++)
+            for (int ring = 0; ring <= GridSide; ring++)
             {
+                if (found)
+                {
+                    float minPossibleDist = Mathf.Max(0f, (ring - 1.5f) * ChunkSize);
+                    if (minPossibleDist * minPossibleDist > bestSq)
+                        break;
+                }
+
                 for (int dx = -ring; dx <= ring; dx++)
                 {
                     for (int dz = -ring; dz <= ring; dz++)
@@ -1324,11 +1348,41 @@ namespace Incremental.World
                                 bestSq = candSq;
                                 bestPos = candidate;
                                 found = true;
-                                if (ring < foundRing) foundRing = ring;
                             }
                         }
                     }
                 }
+            }
+
+            // Phase 3: Safety brute-force check across every chunk if physical boars are still reported alive
+            if (!found && PhysicalBoarsRemaining > 0)
+            {
+                for (int cx = -HalfGridChunks; cx <= HalfGridChunks; cx++)
+                {
+                    for (int cz = -HalfGridChunks; cz <= HalfGridChunks; cz++)
+                    {
+                        if (TryFindClosestLiveBoarInChunk(cx, cz, fromPos, out Vector3 candidate, out float candSq))
+                        {
+                            if (candSq < bestSq)
+                            {
+                                bestSq = candSq;
+                                bestPos = candidate;
+                                found = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Phase 4: If all 1,000,000 regular boars are slain and the Final Boss Boar is alive at Camp, point to it!
+            if (!found && ActiveFinalBoss != null && ActiveFinalBoss.IsAlive)
+            {
+                Vector3 pos = ActiveFinalBoss.transform.position;
+                float dx = pos.x - fromPos.x;
+                float dz = pos.z - fromPos.z;
+                worldPos = pos;
+                distanceMeters = Mathf.Sqrt(dx * dx + dz * dz);
+                return true;
             }
 
             if (found)
@@ -1360,7 +1414,7 @@ namespace Incremental.World
             {
                 int slot = 0;
                 int attempts = 0;
-                while (slot < boarCount && attempts < 2000)
+                while (slot < boarCount && attempts < 5000)
                 {
                     attempts++;
                     float x = minX + (float)rng.NextDouble() * ChunkSize;

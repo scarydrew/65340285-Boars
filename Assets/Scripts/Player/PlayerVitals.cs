@@ -109,19 +109,21 @@ namespace Incremental.Player
             }
         }
 
-        public void RestoreFromUltimate(float dt)
+        public void RestoreFromUltimate(float dt, int priestUltRank = 1)
         {
-            if (IsDead) return;
+            if (IsDead || priestUltRank <= 0) return;
+            float rank = Mathf.Clamp(priestUltRank, 1, 5);
             double maxHp = MaxHealth;
             if (CurrentHealth < maxHp)
             {
-                CurrentHealth = Math.Min(maxHp, CurrentHealth + maxHp * 0.04 * dt);
+                CurrentHealth = Math.Min(maxHp, CurrentHealth + maxHp * (0.02 * rank) * dt);
                 GameEvents.RaiseHealthChanged(CurrentHealth, maxHp);
             }
             float maxStam = MaxStamina;
             if (CurrentStamina < maxStam)
             {
-                CurrentStamina = Mathf.Min(maxStam, CurrentStamina + 12f * dt);
+                float stamRate = maxStam * (0.02f * rank) + 6f * rank;
+                CurrentStamina = Mathf.Min(maxStam, CurrentStamina + stamRate * dt);
                 GameEvents.RaiseStaminaChanged(CurrentStamina, maxStam);
             }
         }

@@ -118,8 +118,8 @@ namespace Incremental.Progression
             {
                 Id = UltWarriorWhirlwind, Tree = AbilityClassId.Vanguard, Tier = 5, RequiredTreePts = 18, MaxRank = 5, IsUltimate = true,
                 DisplayName = "Whirlwind [R]",
-                Description = "CASTABLE ULTIMATE: Spin a steel cyclone covering your entire max Cleave area — run through boars and auto-slay everything without clicking (+35% Whirlwind damage)!",
-                EffectPerRank = "R1: 5s (30s CD) · R2: 10s (25s) · R3: 15s (20s) · R4: 20s (10s) · R5: 30s (5s CD)"
+                Description = "CASTABLE ULTIMATE: Spin a steel cyclone covering your entire max Cleave area — run through boars and auto-slay without clicking! Multi-ultimate synergy: your highest-ranked Ultimate sets [R] Duration/CD, while every rank here adds +10% Ult Damage (+0.5s bonus duration if secondary).",
+                EffectPerRank = "R1–R5: 5s/30s -> 30s/5s CD · +10% Ult Damage / rank (up to +50%)"
             },
 
             // ===== THIEF =====
@@ -169,8 +169,8 @@ namespace Incremental.Progression
             {
                 Id = UltThiefFanOfKnives, Tree = AbilityClassId.Shadowhand, Tier = 5, RequiredTreePts = 18, MaxRank = 5, IsUltimate = true,
                 DisplayName = "Fan of Knives [R]",
-                Description = "CASTABLE ULTIMATE: Unleash a storm of throwing daggers across your entire max Cleave area — faster pulses & +20% Crit Chance while sprinting through herds!",
-                EffectPerRank = "R1: 5s (30s CD) · R2: 10s (25s) · R3: 15s (20s) · R4: 20s (10s) · R5: 30s (5s CD)"
+                Description = "CASTABLE ULTIMATE: Unleash a storm of throwing daggers across your max Cleave area while sprinting! Multi-ultimate synergy: your highest-ranked Ultimate sets [R] Duration/CD, while every rank here adds +6% Crit Chance & faster dagger pulses (+0.5s bonus duration if secondary).",
+                EffectPerRank = "R1–R5: 5s/30s -> 30s/5s CD · +6% Crit & faster pulses / rank (up to +30% Crit)"
             },
 
             // ===== MAGE =====
@@ -220,8 +220,8 @@ namespace Incremental.Progression
             {
                 Id = UltMageInfernoNova, Tree = AbilityClassId.Arcanist, Tier = 5, RequiredTreePts = 18, MaxRank = 5, IsUltimate = true,
                 DisplayName = "Inferno Nova [R]",
-                Description = "CASTABLE ULTIMATE: Engulf the battlefield in a rolling firestorm 25% wider than your max Cleave area — incinerate entire herds as you run without clicking!",
-                EffectPerRank = "R1: 5s (30s CD) · R2: 10s (25s) · R3: 15s (20s) · R4: 20s (10s) · R5: 30s (5s CD)"
+                Description = "CASTABLE ULTIMATE: Engulf the battlefield in a rolling firestorm wider than your max Cleave area without clicking! Multi-ultimate synergy: your highest-ranked Ultimate sets [R] Duration/CD, while every rank here adds +8% AoE Radius (+0.5s bonus duration if secondary).",
+                EffectPerRank = "R1–R5: 5s/30s -> 30s/5s CD · +8% Ult AoE Radius / rank (up to +40%)"
             },
 
             // ===== PRIEST =====
@@ -271,8 +271,8 @@ namespace Incremental.Progression
             {
                 Id = UltPriestConsecration, Tree = AbilityClassId.Lightkeeper, Tier = 5, RequiredTreePts = 18, MaxRank = 5, IsUltimate = true,
                 DisplayName = "Consecration [R]",
-                Description = "CASTABLE ULTIMATE: Radiate holy light across your entire max Cleave area — smite all nearby boars automatically while restoring Health & Stamina as you sprint!",
-                EffectPerRank = "R1: 5s (30s CD) · R2: 10s (25s) · R3: 15s (20s) · R4: 20s (10s) · R5: 30s (5s CD)"
+                Description = "CASTABLE ULTIMATE: Radiate holy light across your max Cleave area, smiting boars automatically while restoring HP & Stamina! Multi-ultimate synergy: your highest-ranked Ultimate sets [R] Duration/CD, while every rank here scales HP & Stamina regen (+0.5s bonus duration if secondary).",
+                EffectPerRank = "R1–R5: 5s/30s -> 30s/5s CD · +2% Max HP & Stamina/sec / rank (up to 10%/s)"
             }
         };
 

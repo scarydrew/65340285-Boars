@@ -34,6 +34,11 @@ namespace Incremental.Player
             _flickerSeed = Random.Range(0f, 100f);
             if (equipmentVisuals == null) equipmentVisuals = GetComponent<HeroEquipmentVisuals>();
             _tpc = GetComponent<ThirdPersonController>();
+
+            // Force per-pixel URP lighting so player torch & lantern lights are NEVER culled by camp lights!
+            if (torchLight != null) torchLight.renderMode = LightRenderMode.ForcePixel;
+            if (lanternHipLight != null) lanternHipLight.renderMode = LightRenderMode.ForcePixel;
+            if (lanternAreaLight != null) lanternAreaLight.renderMode = LightRenderMode.ForcePixel;
         }
 
         private void Start()
@@ -94,26 +99,44 @@ namespace Incremental.Player
                 if (torchHeld)
                 {
                     float wave = Mathf.PerlinNoise(Time.time * 6.4f, _flickerSeed);
-                    float flicker = Mathf.Lerp(0.86f, 1.16f, wave);
+                    float flicker = Mathf.Lerp(0.88f, 1.14f, wave);
                     torchLight.color = new Color(1.00f, 0.64f, 0.24f);
-                    torchLight.intensity = Mathf.Lerp(2.0f, 7.6f, nightRamp) * flicker;
-                    torchLight.range = Mathf.Lerp(10.0f, 18.5f, nightRamp);
+                    torchLight.intensity = Mathf.Lerp(3.5f, 22.0f, nightRamp) * flicker;
+                    torchLight.range = Mathf.Lerp(12.0f, 26.0f, nightRamp);
                 }
             }
 
-            // 2. Always-On Hip Lantern lights (4 escalating tiers: Small -> Medium -> Large -> Very Large!)
+            // 2. Always-On Hip Lantern lights (4 escalating tiers calibrated for URP physical inverse-square falloff!)
+            //    Rank 1 (Iron):       clear ~16m pool around hero
+            //    Rank 2 (Brass):      bright ~24-26m clearing around hero (vividly lights >= 20m!)
+            //    Rank 3 (Emberstone): expansive ~44m frontier beacon
+            //    Rank 4 (Sunforged):  massive ~72m+ solar illumination
             int lanternTier = ResolveEquippedLanternTier();
             bool hasLantern = lanternTier > 0 && (equipmentVisuals == null || !equipmentVisuals.isPaperdollPreview);
 
             if (!hasLantern)
             {
                 if (lanternHipLight != null && lanternHipLight.enabled) lanternHipLight.enabled = false;
-                if (lanternAreaLight != null && lanternAreaLight.enabled) lanternAreaLight.enabled = false;
+
+                // When wielding the Frontier Torch without a Hip Lantern, give it a warm overhead bounce pool too!
+                if (lanternAreaLight != null)
+                {
+                    bool enableTorchFill = torchHeld && nightRamp > 0.02f;
+                    if (lanternAreaLight.enabled != enableTorchFill) lanternAreaLight.enabled = enableTorchFill;
+                    if (enableTorchFill)
+                    {
+                        float tWave = Mathf.PerlinNoise(Time.time * 5.2f, _flickerSeed + 9.1f);
+                        lanternAreaLight.transform.localPosition = new Vector3(0f, 4.5f, 0f);
+                        lanternAreaLight.color = new Color(1.00f, 0.68f, 0.30f);
+                        lanternAreaLight.intensity = 42.0f * nightRamp * Mathf.Lerp(0.92f, 1.08f, tWave);
+                        lanternAreaLight.range = 30.0f;
+                    }
+                }
                 return;
             }
 
             float lWave = Mathf.PerlinNoise(Time.time * 3.8f, _flickerSeed + 17.3f);
-            float lFlicker = Mathf.Lerp(0.94f, 1.06f, lWave);
+            float lFlicker = Mathf.Lerp(0.95f, 1.05f, lWave);
 
             Color col;
             float hipDayInt, hipNightInt, hipDayRange, hipNightRange;
@@ -121,25 +144,25 @@ namespace Incremental.Player
 
             switch (lanternTier)
             {
-                case 1: // Iron Hip Lantern — small cozy pool (~14m)
-                    col = new Color(1.00f, 0.72f, 0.36f);
-                    hipDayInt = 0.7f; hipNightInt = 4.2f; hipDayRange = 5.5f; hipNightRange = 14.0f;
-                    areaNightInt = 1.8f; areaNightRange = 15.0f; areaHeight = 2.4f;
+                case 1: // Iron Hip Lantern (Rank 1) — warm ~16m clear circle around hero
+                    col = new Color(1.00f, 0.76f, 0.40f);
+                    hipDayInt = 1.4f; hipNightInt = 14.0f; hipDayRange = 7.0f; hipNightRange = 20.0f;
+                    areaNightInt = 58.0f; areaNightRange = 32.0f; areaHeight = 5.0f;
                     break;
-                case 2: // Brass Oil Lantern — medium clear clearing (~26m)
-                    col = new Color(1.00f, 0.80f, 0.46f);
-                    hipDayInt = 0.9f; hipNightInt = 5.6f; hipDayRange = 6.5f; hipNightRange = 22.0f;
-                    areaNightInt = 4.8f; areaNightRange = 28.0f; areaHeight = 3.8f;
+                case 2: // Brass Oil Lantern (Rank 2) — vividly illuminates 20–26m+ around the player!
+                    col = new Color(1.00f, 0.84f, 0.52f);
+                    hipDayInt = 1.8f; hipNightInt = 20.0f; hipDayRange = 8.5f; hipNightRange = 28.0f;
+                    areaNightInt = 195.0f; areaNightRange = 52.0f; areaHeight = 7.8f;
                     break;
-                case 3: // Emberstone Beacon Lantern — large bright frontier circle (~44m)
-                    col = new Color(1.00f, 0.88f, 0.64f);
-                    hipDayInt = 1.1f; hipNightInt = 6.5f; hipDayRange = 7.5f; hipNightRange = 28.0f;
-                    areaNightInt = 11.5f; areaNightRange = 46.0f; areaHeight = 5.8f;
+                case 3: // Emberstone Beacon Lantern (Rank 3) — bright ~44m wide frontier clearing
+                    col = new Color(1.00f, 0.90f, 0.68f);
+                    hipDayInt = 2.2f; hipNightInt = 26.0f; hipDayRange = 10.0f; hipNightRange = 38.0f;
+                    areaNightInt = 480.0f; areaNightRange = 82.0f; areaHeight = 11.5f;
                     break;
-                default: // Sunforged Solar Lantern — massive radiant visibility (~72m)
-                    col = new Color(1.00f, 0.94f, 0.78f);
-                    hipDayInt = 1.3f; hipNightInt = 7.2f; hipDayRange = 8.5f; hipNightRange = 34.0f;
-                    areaNightInt = 26.0f; areaNightRange = 76.0f; areaHeight = 8.5f;
+                default: // Sunforged Solar Lantern (Rank 4) — massive ~72m+ sunlit night visibility!
+                    col = new Color(1.00f, 0.95f, 0.82f);
+                    hipDayInt = 2.6f; hipNightInt = 32.0f; hipDayRange = 12.0f; hipNightRange = 48.0f;
+                    areaNightInt = 1200.0f; areaNightRange = 130.0f; areaHeight = 16.5f;
                     break;
             }
 

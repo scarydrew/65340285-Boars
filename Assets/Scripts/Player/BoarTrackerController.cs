@@ -28,7 +28,10 @@ namespace Incremental.Player
 
         private bool _isTracking;
         private Vector3 _trackedWorldPos;
+        private float _trackingBeaconRemaining;
+        private float _beaconRefreshTimer;
         private float _cooldownRemaining;
+        private const float TrackingBeaconDuration = 45.0f;
 
         private GameObject _activeWisp;
         private Light _activeWispLight;
@@ -70,6 +73,26 @@ namespace Incremental.Player
 
             if (_activeMenu == ActiveMenu.None && !_devToolsOpen && Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
                 TriggerBoarPing();
+
+            // Keep compass beacon locked onto the distant boar while running toward it!
+            if (_isTracking && !_wispFlying)
+            {
+                _trackingBeaconRemaining -= Time.deltaTime;
+                _beaconRefreshTimer += Time.deltaTime;
+                Vector2 toTarget = new Vector2(_trackedWorldPos.x - transform.position.x, _trackedWorldPos.z - transform.position.z);
+                float curDist = toTarget.magnitude;
+
+                if (_trackingBeaconRemaining <= 0f || curDist <= 10.0f)
+                {
+                    _isTracking = false;
+                    GameEvents.RaiseBoarTrackerChanged(false, Vector3.zero, 0f);
+                }
+                else if (_beaconRefreshTimer >= 0.25f)
+                {
+                    _beaconRefreshTimer = 0f;
+                    GameEvents.RaiseBoarTrackerChanged(true, _trackedWorldPos, curDist);
+                }
+            }
 
             if (!_wispFlying) return;
 
@@ -138,6 +161,8 @@ namespace Incremental.Player
             // Start multi-rank cooldown (180s at Lv 1 down to 20s at Lv 9)
             _cooldownRemaining = StatCalculator.GetBoarTrackerCooldown(GameState.Instance);
             _trackedWorldPos = foundPos;
+            _trackingBeaconRemaining = TrackingBeaconDuration;
+            _beaconRefreshTimer = 0f;
             _isTracking = true;
 
             LaunchGuidingWisp(foundPos, dist);
@@ -214,8 +239,17 @@ namespace Incremental.Player
         private void FinishWispFlight()
         {
             _wispFlying = false;
-            _isTracking = false;
-            GameEvents.RaiseBoarTrackerChanged(false, Vector3.zero, 0f);
+            // Keep _isTracking compass beacon active for distant boars so you can follow it across the whole map!
+            Vector2 rem = new Vector2(_trackedWorldPos.x - transform.position.x, _trackedWorldPos.z - transform.position.z);
+            if (rem.magnitude <= 12.0f)
+            {
+                _isTracking = false;
+                GameEvents.RaiseBoarTrackerChanged(false, Vector3.zero, 0f);
+            }
+            else
+            {
+                GameEvents.RaiseBoarTrackerChanged(true, _trackedWorldPos, rem.magnitude);
+            }
 
             if (_activeWisp != null)
             {
