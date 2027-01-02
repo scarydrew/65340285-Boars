@@ -215,7 +215,7 @@ namespace Incremental.World
 
         private void BuildPhaseAuraSystems()
         {
-            Shader psShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            Shader psShader = RuntimeShaderUtil.FindParticle();
 
             // Phase 2 Blazing Fiery Crimson/Purple Spell Aura
             var fireGo = new GameObject("Phase2FieryAura");
@@ -1022,23 +1022,15 @@ namespace Incremental.World
 
         private static void EnsureSharedMaterials()
         {
-            Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            Shader sh = RuntimeShaderUtil.FindUnlit();
             if (_telegraphBorderMat == null && sh != null)
-            {
-                _telegraphBorderMat = new Material(sh) { color = new Color(0.95f, 0.14f, 0.12f, 0.38f), renderQueue = 3050 };
-            }
+                _telegraphBorderMat = RuntimeShaderUtil.CreateSafeMaterial(sh, new Color(0.95f, 0.14f, 0.12f, 0.38f), 3050);
             if (_telegraphFillMat == null && sh != null)
-            {
-                _telegraphFillMat = new Material(sh) { color = new Color(1.0f, 0.28f, 0.14f, 0.72f), renderQueue = 3060 };
-            }
+                _telegraphFillMat = RuntimeShaderUtil.CreateSafeMaterial(sh, new Color(1.0f, 0.28f, 0.14f, 0.72f), 3060);
             if (_lightningMat == null && sh != null)
-            {
-                _lightningMat = new Material(sh) { color = new Color(0.75f, 0.96f, 1.0f, 1.0f), renderQueue = 3100 };
-            }
+                _lightningMat = RuntimeShaderUtil.CreateSafeMaterial(sh, new Color(0.75f, 0.96f, 1.0f, 1.0f), 3100);
             if (_shockwaveMat == null && sh != null)
-            {
-                _shockwaveMat = new Material(sh) { color = new Color(1.0f, 0.56f, 0.18f, 0.78f), renderQueue = 3070 };
-            }
+                _shockwaveMat = RuntimeShaderUtil.CreateSafeMaterial(sh, new Color(1.0f, 0.56f, 0.18f, 0.78f), 3070);
         }
     }
 }

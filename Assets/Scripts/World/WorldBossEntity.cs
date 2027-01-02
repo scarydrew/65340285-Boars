@@ -229,7 +229,7 @@ namespace Incremental.World
 
         private void AttachBossLairAura(Color auraColor)
         {
-            Shader unlit = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            Shader unlit = RuntimeShaderUtil.FindUnlit();
 
             // Subtle glowing rune ring beneath the boss so players spot them clearly in the forest!
             var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -575,19 +575,9 @@ namespace Incremental.World
         private static void EnsureTelegraphMaterials()
         {
             if (_ringBorderMat == null)
-            {
-                Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
-                _ringBorderMat = new Material(sh);
-                _ringBorderMat.color = new Color(0.95f, 0.16f, 0.12f, 0.40f);
-                _ringBorderMat.renderQueue = 3050;
-            }
+                _ringBorderMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), new Color(0.95f, 0.16f, 0.12f, 0.40f), 3050);
             if (_ringFillMat == null)
-            {
-                Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
-                _ringFillMat = new Material(sh);
-                _ringFillMat.color = new Color(1.0f, 0.30f, 0.14f, 0.72f);
-                _ringFillMat.renderQueue = 3060;
-            }
+                _ringFillMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), new Color(1.0f, 0.30f, 0.14f, 0.72f), 3060);
         }
 
         protected override void OnDamaged(double damage, bool isCrit, Vector3 hitDirection)

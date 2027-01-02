@@ -783,13 +783,9 @@ namespace Incremental.World
             shape.radius = 0.55f;
             shape.angle = 14f;
             var psr = _championAuraRoot.GetComponent<ParticleSystemRenderer>();
-            Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            Shader sh = RuntimeShaderUtil.FindParticle();
             if (sh != null)
-            {
-                var mat = new Material(sh);
-                mat.color = new Color(1.0f, 0.80f, 0.25f, 0.9f);
-                psr.sharedMaterial = mat;
-            }
+                psr.sharedMaterial = RuntimeShaderUtil.CreateSafeMaterial(sh, new Color(1.0f, 0.80f, 0.25f, 0.9f));
         }
 
         private static void SpawnMetallicClangSparks(Vector3 pos)
@@ -811,8 +807,8 @@ namespace Incremental.World
             shape.shapeType = ParticleSystemShapeType.Sphere;
             shape.radius = 0.2f;
             var psr = go.GetComponent<ParticleSystemRenderer>();
-            Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
-            if (sh != null) psr.sharedMaterial = new Material(sh) { color = new Color(1f, 0.92f, 0.55f, 1f) };
+            Shader sh = RuntimeShaderUtil.FindParticle();
+            if (sh != null) psr.sharedMaterial = RuntimeShaderUtil.CreateSafeMaterial(sh, new Color(1f, 0.92f, 0.55f, 1f));
             ps.Emit(42);
             Destroy(go, 1.2f);
         }

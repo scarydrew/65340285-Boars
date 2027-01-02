@@ -315,11 +315,8 @@ namespace Incremental.Player
             _auraRingRenderer = ringGo.GetComponent<MeshRenderer>();
             if (_auraRingRenderer != null)
             {
-                Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
-                _auraRingMat = new Material(sh);
-                _auraRingMat.color = new Color(0.8f, 0.9f, 1.0f, 0.22f);
-                _auraRingMat.renderQueue = 3040;
-                _auraRingRenderer.sharedMaterial = _auraRingMat;
+                _auraRingMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), new Color(0.8f, 0.9f, 1.0f, 0.22f), 3040);
+                if (_auraRingMat != null) _auraRingRenderer.sharedMaterial = _auraRingMat;
                 _auraRingRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 

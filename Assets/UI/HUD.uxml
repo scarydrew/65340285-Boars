@@ -73,9 +73,6 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="boss-hp-track" picking-mode="Ignore">
                         <ui:VisualElement name="boss-hp-fill" class="boss-hp-fill" picking-mode="Ignore" />
-                        <ui:VisualElement class="boss-phase-tick boss-tick-25" picking-mode="Ignore" />
-                        <ui:VisualElement class="boss-phase-tick boss-tick-50" picking-mode="Ignore" />
-                        <ui:VisualElement class="boss-phase-tick boss-tick-75" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:Label name="boss-hp-nums" text="48.0B / 48.0B HP" class="boss-hp-nums" picking-mode="Ignore" />
                 </ui:VisualElement>

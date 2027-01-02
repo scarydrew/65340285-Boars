@@ -157,13 +157,40 @@ namespace Incremental.World
         {
             if (!IsAlive) return;
             damage = StatCalculator.ClampBossSingleHitDamage(damage, maxHp);
+
+            // True 3-Full-Health-Bar Boss: depleting Phase 1 or Phase 2 bar to 0 triggers the next Phase & refills HP to 100%!
+            if (_currentPhase < 3 && CurrentHp - damage <= 0.0)
+            {
+                double dealt = System.Math.Max(1.0, CurrentHp);
+                CurrentHp = 0.0;
+
+                Vector3 popupPos = transform.position + Vector3.up * popupHeight;
+                GameEvents.RaiseFloatingText(popupPos, isCrit ? $"{BigNum.Format(dealt)}!" : BigNum.Format(dealt),
+                    isCrit ? Palette.DamageCrit : Palette.DamageWhite, true);
+                GameEvents.RaiseTargetHit(new HitEventData
+                {
+                    Position = transform.position + Vector3.up * (popupHeight * 0.6f),
+                    Kind = kind,
+                    Damage = dealt,
+                    IsCrit = isCrit,
+                    IsKill = false,
+                    IsGolden = false,
+                    UsedGearId = usedGearId ?? string.Empty
+                });
+
+                if (_currentPhase == 1) EnterPhase2();
+                else EnterPhase3();
+                GameEvents.RaiseBossStatusChanged(true, BossDisplayName, CurrentHp, MaxHp, transform.position);
+                return;
+            }
+
             base.ApplyHit(damage, isCrit, hitDirection, usedGearId);
         }
 
         public void InitializeBoss(Vector3 spawnPos)
         {
             kind = TargetKind.Boar;
-            maxHp = StatCalculator.ComputeScaledBossMaxHp(GameState.Instance, 1000.0, 82f);
+            maxHp = StatCalculator.ComputeScaledBossMaxHp(GameState.Instance, 1000.0, 24f);
             CurrentHp = maxHp;
             IsAlive = true;
             IsGolden = false;
@@ -194,7 +221,7 @@ namespace Incremental.World
             SetEyeFireActive(false); // Phase 1: NO fire in eyes!
             AttachInfernalBodyAura();
 
-            GameEvents.RaiseBossPhaseChanged(1, "PHASE I · CAMP SIEGE");
+            GameEvents.RaiseBossPhaseChanged(1, "PHASE I / III · CAMP SIEGE");
             GameEvents.RaiseBossStatusChanged(true, BossDisplayName, CurrentHp, MaxHp, transform.position);
         }
 
@@ -636,46 +663,35 @@ namespace Incremental.World
 
             if (_fireParticleMat == null)
             {
-                Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Particles/Unlit");
-                _fireParticleMat = new Material(sh);
-                _fireParticleMat.mainTexture = _softGlowTex;
-                if (_fireParticleMat.HasProperty("_BaseMap")) _fireParticleMat.SetTexture("_BaseMap", _softGlowTex);
-                _fireParticleMat.renderQueue = 3100;
+                _fireParticleMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindParticle(), Color.white, 3100);
+                if (_fireParticleMat != null)
+                {
+                    _fireParticleMat.mainTexture = _softGlowTex;
+                    if (_fireParticleMat.HasProperty("_BaseMap")) _fireParticleMat.SetTexture("_BaseMap", _softGlowTex);
+                }
             }
 
             if (_smokeParticleMat == null)
             {
-                Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Particles/Unlit");
-                _smokeParticleMat = new Material(sh);
-                _smokeParticleMat.mainTexture = _softGlowTex;
-                if (_smokeParticleMat.HasProperty("_BaseMap")) _smokeParticleMat.SetTexture("_BaseMap", _softGlowTex);
-                _smokeParticleMat.renderQueue = 3000;
+                _smokeParticleMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindParticle(), Color.white, 3000);
+                if (_smokeParticleMat != null)
+                {
+                    _smokeParticleMat.mainTexture = _softGlowTex;
+                    if (_smokeParticleMat.HasProperty("_BaseMap")) _smokeParticleMat.SetTexture("_BaseMap", _softGlowTex);
+                }
             }
 
             if (_eyeCoreMat == null)
             {
-                Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-                _eyeCoreMat = new Material(sh);
                 Color hdrFire = new Color(3.6f, 1.55f, 0.22f, 1f);
-                if (_eyeCoreMat.HasProperty(BaseColorId)) _eyeCoreMat.SetColor(BaseColorId, hdrFire);
-                if (_eyeCoreMat.HasProperty(ColorId))     _eyeCoreMat.SetColor(ColorId, hdrFire);
+                _eyeCoreMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), hdrFire);
             }
 
             if (_telegraphBorderMat == null)
-            {
-                Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
-                _telegraphBorderMat = new Material(sh);
-                _telegraphBorderMat.color = new Color(0.95f, 0.10f, 0.08f, 0.58f);
-                _telegraphBorderMat.renderQueue = 3050;
-            }
+                _telegraphBorderMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), new Color(0.95f, 0.10f, 0.08f, 0.58f), 3050);
 
             if (_telegraphFillMat == null)
-            {
-                Shader sh = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
-                _telegraphFillMat = new Material(sh);
-                _telegraphFillMat.color = new Color(1.0f, 0.24f, 0.10f, 0.86f);
-                _telegraphFillMat.renderQueue = 3060;
-            }
+                _telegraphFillMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), new Color(1.0f, 0.24f, 0.10f, 0.86f), 3060);
         }
 
         private void OnDestroy()
@@ -806,41 +822,33 @@ namespace Incremental.World
 
         private void CheckPhaseTransitions()
         {
-            double pct = MaxHp > 0.0 ? CurrentHp / MaxHp : 0.0;
-            if (_currentPhase == 1 && pct <= 0.75)
-                EnterPhase2();
-            else if (_currentPhase == 2 && pct <= 0.50)
-                EnterPhase3();
+            // Phase transitions occur strictly when the current phase's full health bar reaches 0 in ApplyHit!
         }
 
         public void DevAdvancePhase()
         {
             if (!IsAlive) return;
             if (_currentPhase == 1)
-            {
-                CurrentHp = MaxHp * 0.74;
                 EnterPhase2();
-            }
             else if (_currentPhase == 2)
-            {
-                CurrentHp = MaxHp * 0.49;
                 EnterPhase3();
-            }
             else
-            {
                 ApplyHit(CurrentHp * 2.0, true, transform.forward);
-            }
-            GameEvents.RaiseBossStatusChanged(true, BossDisplayName, CurrentHp, MaxHp, transform.position);
+
+            if (IsAlive)
+                GameEvents.RaiseBossStatusChanged(true, BossDisplayName, CurrentHp, MaxHp, transform.position);
         }
 
         private void EnterPhase2()
         {
             _currentPhase = 2;
+            maxHp = StatCalculator.ComputeScaledBossMaxHp(GameState.Instance, 1000.0, 28f);
+            CurrentHp = maxHp;
             ClearChargeTelegraph();
             _state = BossActionState.PhaseTransition;
             _stateTimer = 1.25f;
 
-            // Phase 2: IGNITE BLAZING FIRE IN BOTH EYES!
+            // Phase 2: IGNITE BLAZING FIRE IN BOTH EYES & REFILL HEALTH BAR TO 100%!
             SetEyeFireActive(true);
             if (_emberAuraPs != null)
             {
@@ -849,11 +857,11 @@ namespace Incremental.World
             }
 
             if (_animator != null) _animator.CrossFade("Attack_Charge_Gore", 0.08f);
-            GameEvents.RaiseBossPhaseChanged(2, "PHASE II · FLAME-EYED FURY");
+            GameEvents.RaiseBossPhaseChanged(2, "PHASE II / III · FLAME-EYED FURY");
             GameEvents.RaiseBossAbilityTriggered("phase_roar", transform.position);
             GameEvents.RaiseFloatingText(
                 transform.position + Vector3.up * (popupHeight + 0.8f),
-                "PHASE II — THE SOVEREIGN'S EYES IGNITE!",
+                "PHASE II — HEALTH REFILLED · EYES IGNITE!",
                 new Color(1.0f, 0.52f, 0.14f),
                 true);
         }
@@ -861,11 +869,13 @@ namespace Incremental.World
         private void EnterPhase3()
         {
             _currentPhase = 3;
+            maxHp = StatCalculator.ComputeScaledBossMaxHp(GameState.Instance, 1000.0, 32f);
+            CurrentHp = maxHp;
             ClearChargeTelegraph();
             _state = BossActionState.PhaseTransition;
             _stateTimer = 1.45f;
 
-            // Phase 3: GROW COLOSSALLY LARGER + INTENSE AURA + AoE ERUPTIONS!
+            // Phase 3: GROW COLOSSALLY LARGER + INTENSE AURA + AoE ERUPTIONS + REFILL BAR TO 100%!
             SetEyeFireActive(true);
             _targetVisualScale = Phase3Scale;
             if (_emberAuraPs != null)
@@ -875,11 +885,11 @@ namespace Incremental.World
             }
 
             if (_animator != null) _animator.CrossFade("Attack_Charge_Gore", 0.08f);
-            GameEvents.RaiseBossPhaseChanged(3, "PHASE III · COLOSSAL INFERNAL WRATH");
+            GameEvents.RaiseBossPhaseChanged(3, "PHASE III / III · COLOSSAL INFERNAL WRATH");
             GameEvents.RaiseBossAbilityTriggered("phase_roar", transform.position);
             GameEvents.RaiseFloatingText(
                 transform.position + Vector3.up * (popupHeight + 1.0f),
-                "PHASE III — COLOSSAL INFERNAL WRATH!",
+                "PHASE III — FINAL HEALTH BAR · INFERNAL WRATH!",
                 new Color(1.0f, 0.24f, 0.18f),
                 true);
         }
@@ -1440,7 +1450,15 @@ namespace Incremental.World
             if (_animator != null)
                 _animator.CrossFade("Dying", 0.06f);
 
-            SpawnFireExplosionVfx(transform.position + Vector3.up * 2.0f, 2.6f);
+            try
+            {
+                SpawnFireExplosionVfx(transform.position + Vector3.up * 2.0f, 2.6f);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[FinalBossBoar] Explosion VFX warning: {ex.Message}");
+            }
+
             GameEvents.RaiseFloatingText(
                 transform.position + Vector3.up * 6.8f,
                 "THE SOVEREIGN SHATTERS INTO A HORDE!",

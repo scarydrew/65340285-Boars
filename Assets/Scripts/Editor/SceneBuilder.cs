@@ -206,6 +206,7 @@ namespace Incremental.Editor
         {
             PlayerSettings.productName = "65,340,285 Boars";
             EnsureFolders();
+            EnsureAlwaysIncludedShaders();
 
             AssetDatabase.ImportAsset("Assets/UI/Icons/icon_meat.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/UI/Icons/icon_wood.png", ImportAssetOptions.ForceUpdate);
@@ -281,6 +282,52 @@ namespace Incremental.Editor
             AssetDatabase.Refresh();
 
             return $"Built 65,340,285 Boars scene at {ScenePath} with 2.84 km Grand Frontier (1M physical boars + Herd Evolution), WorldDropManager no-clip pooling, Title Screen, 3 Save Slots, Settings, Day/Night Cycle, and Expanded Dev Tools.";
+        }
+
+        private static void EnsureAlwaysIncludedShaders()
+        {
+            var graphicsAssets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+            if (graphicsAssets == null || graphicsAssets.Length == 0) return;
+            var so = new SerializedObject(graphicsAssets[0]);
+            var arr = so.FindProperty("m_AlwaysIncludedShaders");
+            if (arr == null || !arr.isArray) return;
+
+            string[] required =
+            {
+                "Sprites/Default",
+                "Universal Render Pipeline/Unlit",
+                "Universal Render Pipeline/Particles/Unlit",
+                "Universal Render Pipeline/Lit"
+            };
+
+            bool changed = false;
+            for (int r = 0; r < required.Length; r++)
+            {
+                Shader sh = Shader.Find(required[r]);
+                if (sh == null) continue;
+                bool exists = false;
+                for (int i = 0; i < arr.arraySize; i++)
+                {
+                    if (arr.GetArrayElementAtIndex(i).objectReferenceValue == sh)
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists)
+                {
+                    int idx = arr.arraySize;
+                    arr.InsertArrayElementAtIndex(idx);
+                    arr.GetArrayElementAtIndex(idx).objectReferenceValue = sh;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                so.ApplyModifiedPropertiesWithoutUndo();
+                AssetDatabase.SaveAssets();
+            }
         }
 
         private static void EnsureFolders()

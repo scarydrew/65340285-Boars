@@ -212,6 +212,7 @@ namespace Incremental.UI
         private bool _lastTrackerGuiding;
         private int _lastSiegeBannerDist = int.MinValue;
         private double _lastBossBarHp = -1.0;
+        private double _lastBossBarMaxHp = -1.0;
         private string _lastBossBarName;
         private string _lastBossBarSub;
         private int _lastBossBarPhase = -1;
@@ -457,6 +458,7 @@ namespace Incremental.UI
             _lastTrackerCdSec = int.MinValue;
             _lastSiegeBannerDist = int.MinValue;
             _lastBossBarHp = -1.0;
+            _lastBossBarMaxHp = -1.0;
             _lastBossBarName = null;
             _lastBossBarSub = null;
             _lastBossBarPhase = -1;
@@ -1207,12 +1209,14 @@ namespace Incremental.UI
             if (showBar)
             {
                 if (_lastBossBarName != _bossName || _lastBossBarSub != _bossPhaseLabel ||
-                    _lastBossBarPhase != _bossPhase || System.Math.Abs(_lastBossBarHp - _bossCurHp) > 0.5)
+                    _lastBossBarPhase != _bossPhase || System.Math.Abs(_lastBossBarHp - _bossCurHp) > 0.5 ||
+                    System.Math.Abs(_lastBossBarMaxHp - _bossMaxHp) > 0.5)
                 {
                     _lastBossBarName = _bossName;
                     _lastBossBarSub = _bossPhaseLabel;
                     _lastBossBarPhase = _bossPhase;
                     _lastBossBarHp = _bossCurHp;
+                    _lastBossBarMaxHp = _bossMaxHp;
 
                     if (_bossHpName != null) _bossHpName.text = _bossName;
                     if (_bossHpSub != null) _bossHpSub.text = _bossPhaseLabel;

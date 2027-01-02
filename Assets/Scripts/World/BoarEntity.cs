@@ -81,9 +81,10 @@ namespace Incremental.World
         private Vector3 _chargeDir;
         private bool _dealtHitThisLunge;
 
-        // Matryoshka Split Horde Finale properties
+        // Matryoshka Split Horde Finale & Derrick Hartman Straggler Failsafe properties
         public bool IsSplitHordeBoar { get; private set; }
         public int SplitTierIndex { get; private set; }
+        public bool IsFailsafeStraggler { get; private set; }
         private bool _hasSplitAnimatorSlot;
         private Vector3 _spawnHopVelocity;
         private float _spawnHopTimer;
@@ -481,6 +482,7 @@ namespace Incremental.World
             ReleaseSplitAnimatorSlot();
             IsSplitHordeBoar = false;
             SplitTierIndex = 0;
+            IsFailsafeStraggler = false;
             _spawnHopTimer = 0f;
             _isAggroed = false;
             _retaliationPhase = RetaliationPhase.None;
@@ -800,9 +802,23 @@ namespace Incremental.World
             }
         }
 
+        public void ConfigureAsFailsafeStraggler(BoarEvolutionTier tier)
+        {
+            IsFailsafeStraggler = true;
+            IsSplitHordeBoar = false;
+            SplitTierIndex = 0;
+            ApplyEvolutionTier(tier);
+            MoveToBucket(1);
+        }
+
         protected override void OnPermanentlyDefeated()
         {
             ReleaseSplitAnimatorSlot();
+            if (IsFailsafeStraggler)
+            {
+                WorldSpawner.Instance?.NotifyFailsafeBoarDefeated(this);
+                return;
+            }
             if (IsSplitHordeBoar)
             {
                 WorldSpawner.Instance?.NotifySplitBoarDefeated(this);

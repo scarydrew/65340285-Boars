@@ -543,8 +543,11 @@ namespace Incremental.Core
             }
             WorldSpawner.Instance?.DespawnFinalBoss();
             WorldSpawner.Instance?.ReloadAllChunks();
-            if (_data.finalBossSpawned && !_data.finalBossDefeated)
+            if ((_data.finalBossSpawned || _data.physicalBoarsSlain >= BoarEvolution.TotalPhysicalFrontierBoars) && !_data.finalBossDefeated)
+            {
+                _data.finalBossSpawned = true;
                 WorldSpawner.Instance?.SpawnFinalBossInCamp(showSiegeAlert: false);
+            }
         }
 
         public void SaveActiveDeathLoot(Vector3 pos, List<CarriedEntry> entries)
@@ -603,6 +606,9 @@ namespace Incremental.Core
                     GameEvents.RaiseHerdEvolved(newTier.TierIndex, newTier.DisplayName, newTier.CreditPerKill);
                 }
 
+                // Always refresh the HUD counter BEFORE spawning the Final Boss so it cleanly reads 65,000,000!
+                WorldSpawner.Instance?.BroadcastBoarPopulation();
+
                 // The moment the 1,000,000th regular boar falls, summon the building-sized Final Boss Boar attacking Camp!
                 if (_data.physicalBoarsSlain >= BoarEvolution.TotalPhysicalFrontierBoars &&
                     !_data.finalBossSpawned && !_data.finalBossDefeated)
@@ -615,6 +621,40 @@ namespace Incremental.Core
                 return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Credits a failsafe straggler boar spawned by Derrick Hartman so any playthrough stuck short of 65,000,000
+        /// cleanly reaches exact 1,000,000 physical boars (65,000,000) and triggers the Final Boss Siege!
+        /// </summary>
+        public void MarkFailsafeBoarDefeated()
+        {
+            long prevPhys = Math.Max(_data.physicalBoarsSlain, _boarRegistry.TotalDefeatedCount);
+            if (prevPhys >= BoarEvolution.TotalPhysicalFrontierBoars) return;
+
+            var prevTier = BoarEvolution.GetCurrentTier(prevPhys);
+            _data.physicalBoarsSlain = Math.Min(BoarEvolution.TotalPhysicalFrontierBoars, prevPhys + 1L);
+            _data.boarsSlain = BoarEvolution.CalculateTotalCredit(_data.physicalBoarsSlain) +
+                               (_data.finalBossDefeated ? BoarEvolution.FinalBossBoarCredit : 0L);
+            _boarsDirty = true;
+            MarkDirty();
+
+            var newTier = BoarEvolution.GetCurrentTier(_data.physicalBoarsSlain);
+            if (newTier.TierIndex > prevTier.TierIndex)
+            {
+                InvalidateStats();
+                GameEvents.RaiseHerdEvolved(newTier.TierIndex, newTier.DisplayName, newTier.CreditPerKill);
+            }
+
+            WorldSpawner.Instance?.BroadcastBoarPopulation();
+
+            if (_data.physicalBoarsSlain >= BoarEvolution.TotalPhysicalFrontierBoars &&
+                !_data.finalBossSpawned && !_data.finalBossDefeated)
+            {
+                _data.finalBossSpawned = true;
+                MarkDirty();
+                WorldSpawner.Instance?.SpawnFinalBossInCamp(showSiegeAlert: true);
+            }
         }
 
         public bool IsWorldBossDefeated(string bossId) =>

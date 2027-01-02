@@ -158,11 +158,25 @@ namespace Incremental.World
 
         private readonly List<BoarEntity> _activeSplitBoars = new List<BoarEntity>(320);
         private readonly Queue<PendingSplitSpawn> _pendingSplitQueue = new Queue<PendingSplitSpawn>(1024);
+        private readonly List<BoarEntity> _activeFailsafeBoars = new List<BoarEntity>(64);
         private readonly List<WorldBossEntity> _activeWorldBosses = new List<WorldBossEntity>(5);
         private Transform _worldBossRoot;
         private bool _splitHordeActive;
         private int _splitTotalSlain;
         private int _splitExpectedTotal;
+
+        public bool HasActiveFailsafeStragglers
+        {
+            get
+            {
+                for (int i = _activeFailsafeBoars.Count - 1; i >= 0; i--)
+                {
+                    if (_activeFailsafeBoars[i] == null || !_activeFailsafeBoars[i].IsAlive)
+                        _activeFailsafeBoars.RemoveAt(i);
+                }
+                return _activeFailsafeBoars.Count > 0;
+            }
+        }
 
         public long BoarsRemaining
         {
@@ -367,11 +381,81 @@ namespace Incremental.World
             if (oldBoar != null) DestroyImmediate(oldBoar);
 
             var boss = bossGo.AddComponent<FinalBossBoar>();
-            boss.InitializeBoss(FinalBossBoar.CampSiegeAnchor);
             ActiveFinalBoss = boss;
+            try
+            {
+                boss.InitializeBoss(FinalBossBoar.CampSiegeAnchor);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[WorldSpawner] FinalBossBoar InitializeBoss error: {ex}");
+            }
 
             if (showSiegeAlert)
                 GameEvents.RaiseBossSiegeTriggered(FinalBossBoar.BossDisplayName);
+        }
+
+        /// <summary>
+        /// Derrick Hartman failsafe: spawns the exact number of remaining physical boars needed to reach 65,000,000
+        /// in a single tight group out on the Frontier so the player can press [G] to locate and finish them!
+        /// </summary>
+        public Vector3 SpawnFailsafeStragglerGroup(int countNeeded)
+        {
+            ClearFailsafeStragglers();
+            if (boarPrefab == null || countNeeded <= 0) return Vector3.zero;
+
+            int spawnCount = Mathf.Clamp(countNeeded, 1, 100);
+            float angle = Random.Range(0f, Mathf.PI * 2f);
+            float dist = Random.Range(155f, 235f);
+            Vector3 groupCenter = new Vector3(Mathf.Cos(angle) * dist, 0f, Mathf.Sin(angle) * dist);
+            groupCenter.y = SampleGroundHeight(groupCenter.x, groupCenter.z);
+
+            long physSlain = GameState.Instance != null ? GameState.Instance.DefeatedBoarCount : 0L;
+            var curTier = BoarEvolution.GetCurrentTier(physSlain);
+
+            const float goldenAngle = 2.39996323f;
+            for (int i = 0; i < spawnCount; i++)
+            {
+                float r = i == 0 ? 0f : Mathf.Sqrt(i) * 2.15f;
+                float a = i * goldenAngle;
+                float x = groupCenter.x + Mathf.Cos(a) * r;
+                float z = groupCenter.z + Mathf.Sin(a) * r;
+                PushOutOfObstacles(x, z, 0.78f, out x, out z);
+                Vector3 pos = new Vector3(x, SampleGroundHeight(x, z), z);
+                Quaternion rot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+
+                GameObject go = Instantiate(boarPrefab, pos, rot, _liveRoot);
+                go.name = $"FailsafeStragglerBoar_{i}";
+                go.SetActive(true);
+                var boar = go.GetComponent<BoarEntity>();
+                if (boar != null)
+                {
+                    boar.SetCarcassPrefab(boarCarcassPrefab);
+                    boar.ResetForPoolSpawn(pos, rot, false, true, -1L);
+                    boar.ConfigureAsFailsafeStraggler(curTier);
+                    _activeFailsafeBoars.Add(boar);
+                }
+            }
+
+            return groupCenter;
+        }
+
+        public void NotifyFailsafeBoarDefeated(BoarEntity deadBoar)
+        {
+            _activeFailsafeBoars.Remove(deadBoar);
+            if (deadBoar != null)
+                Destroy(deadBoar.gameObject, 0.36f);
+            GameState.Instance?.MarkFailsafeBoarDefeated();
+        }
+
+        public void ClearFailsafeStragglers()
+        {
+            for (int i = 0; i < _activeFailsafeBoars.Count; i++)
+            {
+                if (_activeFailsafeBoars[i] != null)
+                    Destroy(_activeFailsafeBoars[i].gameObject);
+            }
+            _activeFailsafeBoars.Clear();
         }
 
         public void DespawnFinalBoss()
@@ -382,6 +466,7 @@ namespace Incremental.World
                 ActiveFinalBoss = null;
             }
             ClearSplitHorde();
+            ClearFailsafeStragglers();
             GameEvents.RaiseBossStatusChanged(false, FinalBossBoar.BossDisplayName, 0.0, BoarEvolution.FinalBossBoarHp, Vector3.zero);
         }
 
@@ -1265,10 +1350,39 @@ namespace Incremental.World
             worldPos = Vector3.zero;
             distanceMeters = 0f;
 
-            // Phase 1: Check all live streamed boars AND Split Horde boars around the player
+            // Phase 0: Prioritize Derrick Hartman's failsafe straggler pack if active!
             float bestSq = float.MaxValue;
             Vector3 bestPos = Vector3.zero;
             bool found = false;
+
+            for (int i = _activeFailsafeBoars.Count - 1; i >= 0; i--)
+            {
+                var fb = _activeFailsafeBoars[i];
+                if (fb == null || !fb.IsAlive || !fb.gameObject.activeInHierarchy)
+                {
+                    if (fb == null || !fb.IsAlive) _activeFailsafeBoars.RemoveAt(i);
+                    continue;
+                }
+                Vector3 pos = fb.transform.position;
+                float dx = pos.x - fromPos.x;
+                float dz = pos.z - fromPos.z;
+                float sq = dx * dx + dz * dz;
+                if (sq < bestSq)
+                {
+                    bestSq = sq;
+                    bestPos = pos;
+                    found = true;
+                }
+            }
+
+            if (found)
+            {
+                worldPos = bestPos;
+                distanceMeters = Mathf.Sqrt(bestSq);
+                return true;
+            }
+
+            // Phase 1: Check all live streamed boars AND Split Horde boars around the player
 
             foreach (var kv in _activeChunks)
             {
@@ -1412,18 +1526,17 @@ namespace Incremental.World
 
             if (cx == 0 && cz == 0)
             {
-                int slot = 0;
-                int attempts = 0;
-                while (slot < boarCount && attempts < 5000)
+                // Matches LoadChunkBoarsDeterministic(0, 0) golden-angle ring outside the 31.5m settlement!
+                const float goldenAngle = 2.39996323f;
+                for (int slot = 0; slot < boarCount; slot++)
                 {
-                    attempts++;
-                    float x = minX + (float)rng.NextDouble() * ChunkSize;
-                    float z = minZ + (float)rng.NextDouble() * ChunkSize;
+                    float ang = slot * goldenAngle + (float)(rng.NextDouble() * 0.25);
+                    float rad = campClearRadius + 1.8f + (float)rng.NextDouble() * 11.5f;
+                    float x = Mathf.Cos(ang) * rad;
+                    float z = Mathf.Sin(ang) * rad;
                     rng.NextDouble(); rng.NextDouble(); rng.NextDouble();
-                    if (x * x + z * z < boarClearSq) continue;
 
-                    int thisSlot = slot++;
-                    if (state != null && state.IsBoarDefeated(chunkIdx, thisSlot)) continue;
+                    if (state != null && state.IsBoarDefeated(chunkIdx, slot)) continue;
 
                     float dx = x - fromPos.x;
                     float dz = z - fromPos.z;

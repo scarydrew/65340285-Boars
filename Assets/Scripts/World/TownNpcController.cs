@@ -41,11 +41,38 @@ namespace Incremental.World
         {
             get
             {
+                if (HasFinalBossRecoveryPending())
+                    return $"[E] Talk to {NpcDisplayName} (! Summon Final Boss!)";
+                if (HasFailsafeStragglerQuestPending())
+                    return $"[E] Talk to {NpcDisplayName} (! Straggler Boars Spotted!)";
                 int pending = GameState.Instance != null ? GameState.Instance.GetPendingHartmanBossTier() : 0;
                 return pending > 0
                     ? $"[E] Talk to {NpcDisplayName} (! New Boss Intel)"
                     : $"[E] Talk to {NpcDisplayName}";
             }
+        }
+
+        private static bool HasFailsafeStragglerQuestPending()
+        {
+            var st = GameState.Instance;
+            var sp = WorldSpawner.Instance;
+            if (st == null || sp == null) return false;
+            if (st.FinalBossDefeated || st.BoarsSlain >= BoarEvolution.RegularFrontierCreditTotal) return false;
+            if (sp.HasActiveFailsafeStragglers) return false;
+            long physLeft = sp.PhysicalBoarsRemaining;
+            return physLeft > 0 && physLeft <= 100;
+        }
+
+        private static bool HasFinalBossRecoveryPending()
+        {
+            var st = GameState.Instance;
+            var sp = WorldSpawner.Instance;
+            if (st == null || sp == null) return false;
+            if (st.FinalBossDefeated) return false;
+            if (st.DefeatedBoarCount < BoarEvolution.TotalPhysicalFrontierBoars &&
+                st.BoarsSlain < BoarEvolution.RegularFrontierCreditTotal)
+                return false;
+            return sp.ActiveFinalBoss == null && !sp.IsSplitHordeActive;
         }
 
         public Vector3 InteractPosition => transform.position;
@@ -88,7 +115,8 @@ namespace Incremental.World
             if (questMarkerRoot != null)
             {
                 int pendingTier = GameState.Instance != null ? GameState.Instance.GetPendingHartmanBossTier() : 0;
-                bool showExclamation = !_underCinematicControl && pendingTier > 0;
+                bool showExclamation = !_underCinematicControl &&
+                    (pendingTier > 0 || HasFailsafeStragglerQuestPending() || HasFinalBossRecoveryPending());
                 if (questMarkerRoot.gameObject.activeSelf != showExclamation)
                     questMarkerRoot.gameObject.SetActive(showExclamation);
 
@@ -139,6 +167,46 @@ namespace Incremental.World
             PlayTalkEmote(3.2f);
 
             var state = GameState.Instance;
+            var spawner = WorldSpawner.Instance;
+
+            // Failsafe A: Recover Final Boss Boar if 65,000,000 was reached without an active boss or split cascade
+            if (HasFinalBossRecoveryPending() && spawner != null)
+            {
+                spawner.SpawnFinalBossInCamp(showSiegeAlert: true);
+                if (CinematicDirector.Instance != null)
+                {
+                    CinematicDirector.Instance.PlayAmbientVoSubtitle(
+                        NpcDisplayName,
+                        "Hold on — THE DREAD SOVEREIGN is charging right into Starter Camp! Defeat all three of its health bars to shatter it!",
+                        null,
+                        6.0f);
+                }
+                return;
+            }
+
+            // Failsafe B: Straggler herd recovery if near 65,000,000 so no player can ever get stuck short of the Final Boss!
+            if (HasFailsafeStragglerQuestPending() && state != null && spawner != null)
+            {
+                int needed = (int)System.Math.Clamp(spawner.PhysicalBoarsRemaining, 1L, 100L);
+                spawner.SpawnFailsafeStragglerGroup(needed);
+
+                GameEvents.RaiseFloatingText(
+                    transform.position + Vector3.up * 2.9f,
+                    $"SPAWNED {needed} STRAGGLER BOAR{(needed == 1 ? "" : "S")} — PRESS [G] TO TRACK!",
+                    Palette.XpGold,
+                    true);
+
+                if (CinematicDirector.Instance != null)
+                {
+                    CinematicDirector.Instance.PlayAmbientVoSubtitle(
+                        NpcDisplayName,
+                        $"You're almost there! I think there's {(needed == 1 ? "1 more boar" : $"{needed} more boars")} huddled together out on the Frontier. Use [G] to track them down and finish the herd!",
+                        null,
+                        6.5f);
+                }
+                return;
+            }
+
             int pendingTier = state != null ? state.GetPendingHartmanBossTier() : 0;
 
             if (pendingTier > 0 && state != null)
