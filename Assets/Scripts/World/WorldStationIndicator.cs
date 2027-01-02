@@ -78,7 +78,7 @@ namespace Incremental.World
             _canvas.sortingOrder = 10;
 
             var rt = canvasGo.GetComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(280f, 66f);
+            rt.sizeDelta = new Vector2(340f, 70f);
 
             _canvasGroup = canvasGo.AddComponent<CanvasGroup>();
             _canvasGroup.interactable = false;

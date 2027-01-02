@@ -44,6 +44,8 @@ namespace Incremental.World
         private float _baseFireIntensity = 4.6f;
 
         public float TimeOfDay => timeOfDay;
+        public float DayFactor { get; private set; } = 1f;
+        public float NightFactor => 1f - DayFactor;
         public bool AutoCycle { get => autoCycle; set => autoCycle = value; }
         public float CycleSpeedMultiplier { get => cycleSpeedMultiplier; set => cycleSpeedMultiplier = Mathf.Clamp(value, 0.1f, 60f); }
         public float SunIntensityMultiplier { get => sunIntensityMultiplier; set { sunIntensityMultiplier = Mathf.Clamp(value, 0f, 3f); ApplyLighting(); } }
@@ -140,6 +142,7 @@ namespace Incremental.World
 
             // Daylight factor 0 (night) -> 1 (full day), plus warm golden hour bell around dawn & dusk
             float dayFactor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sunHeight + 0.14f) / 0.45f));
+            DayFactor = dayFactor;
             float goldenHour = Mathf.Clamp01(1f - Mathf.Abs(sunHeight - 0.08f) / 0.28f);
 
             // Keep stylized directional light angled cleanly (moonlight angle at night so terrain still has depth!)

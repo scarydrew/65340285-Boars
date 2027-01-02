@@ -10,60 +10,87 @@
 }
 
 .menu-window {
-    width: 82%;
-    max-width: 1160px;
+    width: 86%;
+    max-width: 1180px;
     height: 86%;
     max-height: 92%;
-    background-color: rgba(15, 12, 9, 0.95);
+    background-color: rgba(15, 12, 9, 0.96);
     border-width: 3px;
     border-color: #C89B3C;
     border-radius: var(--radius-lg);
-    padding: 24px 28px;
+    padding: 22px 26px;
     flex-direction: column;
 }
 
 .menu-header {
     flex-direction: row;
+    flex-shrink: 0;
     justify-content: space-between;
     align-items: center;
-    padding-bottom: 14px;
+    padding-bottom: 12px;
     border-bottom-width: 2px;
     border-bottom-color: var(--border-subtle);
 }
 
+.menu-header-left {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 18px;
+}
+
 .menu-kicker {
-    font-size: 14px;
+    font-size: 13px;
     letter-spacing: 2px;
     color: var(--accent-ember);
     -unity-font-style: bold;
+    margin-bottom: 2px;
 }
 
 .menu-title {
-    font-size: 30px;
+    font-size: 26px;
     color: var(--text-primary);
     -unity-font-style: bold;
+    white-space: normal;
 }
 
 .header-right {
     flex-direction: row;
+    flex-shrink: 0;
     align-items: center;
 }
 
 .header-resources {
-    font-size: 16px;
+    font-size: 15px;
     color: var(--accent-gold);
     -unity-font-style: bold;
-    margin-right: 18px;
+    margin-right: 14px;
+    padding: 6px 12px;
+    background-color: rgba(32, 25, 18, 0.86);
+    border-width: 1px;
+    border-color: var(--border-subtle);
+    border-radius: 6px;
+}
+
+.menu-subtitle-bar {
+    flex-shrink: 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+    white-space: normal;
+    margin-top: 10px;
+    margin-bottom: 10px;
 }
 
 .close-btn {
+    flex-shrink: 0;
     background-color: var(--bg-card);
     color: var(--text-primary);
     border-width: 2px;
     border-color: var(--border-wood);
     border-radius: var(--radius-sm);
     padding: 8px 16px;
-    font-size: 15px;
+    font-size: 14px;
     -unity-font-style: bold;
     transition-property: background-color, border-color;
     transition-duration: 0.14s;
@@ -76,8 +103,9 @@
 
 .tab-bar {
     flex-direction: row;
-    margin-top: 16px;
-    margin-bottom: 14px;
+    flex-shrink: 0;
+    margin-top: 14px;
+    margin-bottom: 12px;
 }
 
 .tab-btn {
@@ -105,8 +133,60 @@
     color: var(--accent-gold);
 }
 
+.wt-filter-bar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(212, 175, 55, 0.22);
+}
+
+.wt-tab-btn {
+    height: 36px;
+    margin-right: 8px;
+    margin-bottom: 6px;
+    padding-left: 16px;
+    padding-right: 16px;
+    background-color: rgba(34, 26, 18, 0.94);
+    color: #E6DDD0;
+    border-width: 2px;
+    border-color: rgba(128, 98, 56, 0.85);
+    border-radius: 7px;
+    font-size: 14px;
+    -unity-font-style: bold;
+    transition-property: background-color, border-color, color;
+    transition-duration: 0.12s;
+}
+
+.wt-tab-btn:hover {
+    background-color: rgba(62, 46, 28, 0.96);
+    border-color: #F5C542;
+    color: #FFFFFF;
+}
+
+.wt-tab-light {
+    border-color: rgba(245, 168, 58, 0.85);
+    color: #FFE09A;
+}
+
+.wt-tab-selected {
+    background-color: #C48B22;
+    border-color: #FFE484;
+    color: #161006;
+}
+
+.wt-tab-selected:hover {
+    background-color: #D89E2E;
+    border-color: #FFF0A8;
+    color: #161006;
+}
+
 .upgrade-scroll {
     flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
 }
 
 .upgrade-scroll .unity-scroller--vertical {
@@ -156,7 +236,7 @@
     border-width: 2px;
     border-color: var(--border-subtle);
     border-radius: var(--radius-md);
-    padding: 14px 18px;
+    padding: 13px 16px;
     margin-bottom: 10px;
 }
 
@@ -168,33 +248,39 @@
 .card-info {
     flex-direction: column;
     flex-grow: 1;
-    margin-right: 18px;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 16px;
 }
 
 .card-title-row {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     margin-bottom: 4px;
 }
 
 .card-title {
-    font-size: 20px;
+    font-size: 19px;
     color: var(--text-primary);
     -unity-font-style: bold;
-    margin-right: 12px;
+    margin-right: 10px;
+    white-space: normal;
 }
 
 .card-rank {
-    font-size: 14px;
+    font-size: 13px;
     color: var(--accent-gold);
     -unity-font-style: bold;
     background-color: rgba(245, 197, 66, 0.14);
     border-radius: 4px;
-    padding: 3px 9px;
+    padding: 2px 8px;
+    margin-top: 2px;
+    margin-bottom: 2px;
 }
 
 .card-desc {
-    font-size: 15px;
+    font-size: 14px;
     color: var(--text-secondary);
     white-space: normal;
     margin-bottom: 4px;
@@ -204,19 +290,24 @@
     font-size: 14px;
     color: var(--accent-ember);
     -unity-font-style: bold;
+    white-space: normal;
 }
 
 .card-action {
     flex-direction: column;
+    flex-shrink: 0;
     align-items: flex-end;
-    min-width: 220px;
+    justify-content: center;
+    width: 256px;
 }
 
 .card-cost {
-    font-size: 15px;
+    font-size: 14px;
     color: var(--text-primary);
     -unity-font-style: bold;
     margin-bottom: 8px;
+    white-space: normal;
+    -unity-text-align: middle-right;
 }
 
 .buy-btn {
@@ -226,7 +317,7 @@
     border-width: 2px;
     border-color: #6CD07D;
     border-radius: var(--radius-sm);
-    padding: 9px 18px;
+    padding: 8px 18px;
     font-size: 15px;
     -unity-font-style: bold;
     transition-property: background-color, scale;
@@ -256,6 +347,7 @@
 
 .menu-footer {
     flex-direction: row;
+    flex-shrink: 0;
     justify-content: space-between;
     align-items: center;
     padding-top: 12px;
@@ -265,12 +357,18 @@
 }
 
 .footer-stats {
-    font-size: 15px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 14px;
     color: var(--text-secondary);
     -unity-font-style: bold;
+    white-space: normal;
+    margin-right: 12px;
 }
 
 .reset-btn {
+    flex-shrink: 0;
     background-color: rgba(140, 48, 38, 0.65);
     color: var(--text-primary);
     border-width: 1px;

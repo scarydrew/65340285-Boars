@@ -32,7 +32,13 @@ namespace Incremental.Feel
         public AudioClip forestGloryMusicClip;
         public AudioClip forestHumanMusicClip;
         public AudioClip forestDayMusicClip;
-        public AudioClip bossBattleMusicClip;
+        public AudioClip[] outOfCampPlaylist;     // Medieval Market LOOP -> Forest Day Theme -> Village (back-to-back loop!)
+        public AudioClip bossTier12MusicClip;     // Boss 1 & 2 engaged: Epic Combat LOOP
+        public AudioClip bossTier3MusicClip;      // Boss 3 engaged: Boss Battle 1 Loop
+        public AudioClip bossTier4MusicClip;      // Boss 4 engaged: Boss LOOP
+        public AudioClip bossTier5MusicClip;      // Boss 5 engaged: Barren Boss LOOP
+        public AudioClip bossBattleMusicClip;     // Final Boar Boss (overrides in-town music!): Boss LOOP
+        public AudioClip bossGrieferMusicClip;    // Jerry Jankins Final Boss (overrides in-town music!): Boss Battle 2 Loop
 
         [Header("Context-Accurate Combat, Gathering, Boss & UI SFX")]
         public AudioClip forestAmbienceClip;
@@ -41,9 +47,11 @@ namespace Incremental.Feel
         public AudioClip maceHitClip;          // Blunt6
         public AudioClip boarHitClip;          // Sword_hitting the body (3)
         public AudioClip fistWoodHitClip;      // SFX_impactwoodraw07
-        public AudioClip woodHitClip;          // 17_cut on wood
-        public AudioClip fistRockHitClip;      // SFX_impactraw02
-        public AudioClip rockHitClip;          // s_ef_ce_mine_e
+        public AudioClip woodHitClip;          // AXE_Chop_Wood_01_RR3_mono
+        public AudioClip treeDestroyClip;      // DEMOLISH_Wood_02_mono (ONLY this when tree destroyed!)
+        public AudioClip fistRockHitClip;      // PICKAXE_Impact_Ore_01_RR2_mono
+        public AudioClip rockHitClip;          // PICKAXE_Impact_Ore_01_RR2_mono
+        public AudioClip rockDestroyClip;      // DEMOLISH_Stone_04_mono (ONLY this when rock destroyed!)
         public AudioClip playerHurtClip;       // SFX_impactpunchbag05
         public AudioClip spellCastClip;        // AMP_Cast_General_04
         public AudioClip depositChestClip;     // Drs_Chest_Open_01
@@ -77,6 +85,10 @@ namespace Incremental.Feel
         public AudioClip[] footstepClips;        // FOOTSTEP_Gravel_Walk_01_RR01/02 + Run_02_RR04
         public AudioClip treasureCoinsClip;      // TREASURE_Gold_Coins_Rattle_04_mono
         public AudioClip chestOpenStudioClip;    // ACTION_Open_Chest_01_mono
+        public AudioClip chestDepositStudioClip; // ACTION_Open_Chest_03_mono (with anti-spam delay before bulk deposit!)
+        public AudioClip deathChoirClip;         // Death CHOIR (on player death!)
+        public AudioClip levelUpHarpClip;        // MUSIC_EFFECT_Solo_Harp_Positive_01_stereo
+        public AudioClip hearthstoneClimbClip;   // MAGIC_SPELL_Bending_Synth_Climb_mono
         public AudioClip orchestraLevelUpClip;   // Level Up ORCHESTRA
         public AudioClip worldWinFanfareClip;    // Fanfare WORLD WIN
         public AudioClip bossSiegeBrassClip;     // New Location BRASS
@@ -113,8 +125,10 @@ namespace Incremental.Feel
         public AudioClip MasteredBoarHit { get; private set; }
         public AudioClip MasteredFistWoodHit { get; private set; }
         public AudioClip MasteredWoodHit { get; private set; }
+        public AudioClip MasteredTreeDestroy { get; private set; }
         public AudioClip MasteredFistRockHit { get; private set; }
         public AudioClip MasteredRockHit { get; private set; }
+        public AudioClip MasteredRockDestroy { get; private set; }
         public AudioClip MasteredPlayerHurt { get; private set; }
         public AudioClip MasteredSpellCast { get; private set; }
         public AudioClip MasteredChestOpen { get; private set; }
@@ -149,6 +163,10 @@ namespace Incremental.Feel
         private AudioClip[] _mFootsteps;
         private AudioClip _mTreasureCoins;
         private AudioClip _mChestOpenStudio;
+        private AudioClip _mChestDepositStudio;
+        private AudioClip _mDeathChoir;
+        private AudioClip _mLevelUpHarp;
+        private AudioClip _mHearthstoneClimb;
         private AudioClip _mOrchestraLevelUp;
         private AudioClip _mWorldWinFanfare;
         private AudioClip _mBossSiegeBrass;
@@ -158,11 +176,27 @@ namespace Incremental.Feel
         private AudioSource _forestMusicSource;
         private AudioSource _bossMusicSource;
         private AudioSource _ambientSource;
-        private AudioSource _sfxSource;
-        private AudioSource _sfxAccentSource;
-        private AudioSource _sfxBossSource;
-        private AudioSource _uiSource;
+        private AudioSource _fanfareSource;
         private AudioSource _footstepSource;
+        private AudioSource _recallSource;
+        private bool _recallSoundPlaying;
+        private AudioClip _activeBossClip;
+
+        // Dedicated voice pools: each voice owns its AudioSource so setting .pitch NEVER warps
+        // already-playing sounds, and voice-stealing prevents cleave hit queuing!
+        private AudioSource[] _hitVoices;
+        private int _hitVoiceCursor;
+        private AudioSource[] _sfxVoices;
+        private int _sfxVoiceCursor;
+        private AudioSource[] _bossVoices;
+        private int _bossVoiceCursor;
+        private AudioSource[] _uiVoices;
+        private int _uiVoiceCursor;
+
+        private const int HitVoiceCount  = 4;
+        private const int SfxVoiceCount  = 6;
+        private const int BossVoiceCount = 4;
+        private const int UiVoiceCount   = 3;
 
         private AudioClip _critHit;
         private AudioClip _abilityChime;
@@ -180,11 +214,17 @@ namespace Incremental.Feel
         private float _campMix = 1f;
         private float _bossMix = 0f;
         private int _forestTrackIndex;
-        private float _forestTrackTimer;
         private bool _inCampMenu;
         private ActiveMenu _prevMenu = ActiveMenu.Title;
         private float _lastHitSfxTime = -10f;
+        private float _lastBoarHitSfxTime = -10f;
+        private float _lastTreeHitSfxTime = -10f;
+        private float _lastRockHitSfxTime = -10f;
+        private float _lastTreeBreakSfxTime = -10f;
+        private float _lastRockBreakSfxTime = -10f;
+        private float _lastBoarKillVoiceTime = -10f;
         private float _lastDepositSfxTime = -10f;
+        private float _lastBoarLoadedSfxTime = -10f;
         private float _lastLevelUpSfxTime = -10f;
         private float _lastBoarAggroSfxTime = -10f;
         private float _lastSplitPopSfxTime = -10f;
@@ -212,17 +252,28 @@ namespace Incremental.Feel
         private void Awake()
         {
             _campMusicSource   = Create2DSource(loop: true);
-            _forestMusicSource = Create2DSource(loop: true);
+            _forestMusicSource = Create2DSource(loop: false); // Back-to-back out-of-camp playlist!
             _bossMusicSource   = Create2DSource(loop: true);
             _ambientSource     = Create2DSource(loop: true);
-            _sfxSource         = Create2DSource(loop: false);
-            _sfxAccentSource   = Create2DSource(loop: false);
-            _sfxBossSource     = Create2DSource(loop: false);
-            _uiSource          = Create2DSource(loop: false);
+            _fanfareSource     = Create2DSource(loop: false);
             _footstepSource    = Create2DSource(loop: false);
+            _recallSource      = Create2DSource(loop: false);
+
+            _hitVoices  = CreateVoicePool(HitVoiceCount);
+            _sfxVoices  = CreateVoicePool(SfxVoiceCount);
+            _bossVoices = CreateVoicePool(BossVoiceCount);
+            _uiVoices   = CreateVoicePool(UiVoiceCount);
 
             GenerateSupplementaryClips();
             BuildMasteredClips();
+        }
+
+        private AudioSource[] CreateVoicePool(int count)
+        {
+            var pool = new AudioSource[count];
+            for (int i = 0; i < count; i++)
+                pool[i] = Create2DSource(loop: false);
+            return pool;
         }
 
         private AudioSource Create2DSource(bool loop)
@@ -236,67 +287,79 @@ namespace Incremental.Feel
 
         public void BuildMasteredClips()
         {
-            MasteredAmbience    = MasterTracked(forestAmbienceClip, targetRawRmsDb: -21.0f, ceilingDb: -3.0f);
-            MasteredFistBoarHit = MasterTracked(fistBoarHitClip,    targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredClubHit     = MasterTracked(clubHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredMaceHit     = MasterTracked(maceHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredBoarHit     = MasterTracked(boarHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredFistWoodHit = MasterTracked(fistWoodHitClip,    targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
-            MasteredWoodHit     = MasterTracked(woodHitClip,        targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
-            MasteredFistRockHit = MasterTracked(fistRockHitClip,    targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
-            MasteredRockHit     = MasterTracked(rockHitClip,        targetRawRmsDb: -16.0f, ceilingDb: -1.6f);
-            MasteredPlayerHurt  = MasterTracked(playerHurtClip != null ? playerHurtClip : fistBoarHitClip, targetRawRmsDb: -14.8f, ceilingDb: -1.6f);
-            MasteredSpellCast   = MasterTracked(spellCastClip != null ? spellCastClip : backpackWarpClip, targetRawRmsDb: -15.2f, ceilingDb: -1.8f);
-            MasteredChestOpen   = MasterTracked(depositChestClip,   targetRawRmsDb: -17.0f, ceilingDb: -2.2f);
-            MasteredBagRustle   = MasterTracked(bagRustleClip,      targetRawRmsDb: -18.5f, ceilingDb: -2.8f);
-            MasteredDeposit     = MasterTracked(depositSackClip != null ? depositSackClip : depositChestClip, targetRawRmsDb: -16.5f, ceilingDb: -2.0f);
-            MasteredUpgrade     = MasterTracked(upgradeCoinBagClip != null ? upgradeCoinBagClip : depositSackClip, targetRawRmsDb: -16.0f, ceilingDb: -2.0f);
-            MasteredPickup      = MasterTracked(pickupItemClip,     targetRawRmsDb: -17.0f, ceilingDb: -2.2f);
+            MasteredAmbience    = MasterTracked(forestAmbienceClip, targetRawRmsDb: -21.0f, ceilingDb: -3.0f, trimSilence: false);
+            MasteredFistBoarHit = MasterTracked(fistBoarHitClip,    targetRawRmsDb: -15.5f, ceilingDb: -1.6f, maxDurationSec: 0.48f);
+            MasteredClubHit     = MasterTracked(clubHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f, maxDurationSec: 0.45f);
+            MasteredMaceHit     = MasterTracked(maceHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f, maxDurationSec: 0.42f);
+            MasteredBoarHit     = MasterTracked(boarHitClip,        targetRawRmsDb: -15.5f, ceilingDb: -1.6f, maxDurationSec: 0.48f);
+            MasteredFistWoodHit = MasterTracked(fistWoodHitClip,    targetRawRmsDb: -16.0f, ceilingDb: -1.6f, maxDurationSec: 0.36f);
+            // Crisp single-hit wood chop & rock mine (plus dedicated tree/rock destroy clips!)
+            MasteredWoodHit     = MasterTracked(woodHitClip,        targetRawRmsDb: -16.0f, ceilingDb: -1.6f, maxDurationSec: 0.55f, fadeOutSec: 0.06f);
+            MasteredTreeDestroy = MasterTracked(treeDestroyClip,    targetRawRmsDb: -15.0f, ceilingDb: -1.6f, maxDurationSec: 1.05f, fadeOutSec: 0.12f);
+            MasteredFistRockHit = MasterTracked(fistRockHitClip,    targetRawRmsDb: -16.0f, ceilingDb: -1.6f, maxDurationSec: 0.50f, fadeOutSec: 0.06f);
+            MasteredRockHit     = MasterTracked(rockHitClip,        targetRawRmsDb: -16.0f, ceilingDb: -1.6f, maxDurationSec: 0.52f, fadeOutSec: 0.06f);
+            MasteredRockDestroy = MasterTracked(rockDestroyClip,    targetRawRmsDb: -15.0f, ceilingDb: -1.6f, maxDurationSec: 1.05f, fadeOutSec: 0.12f);
+            MasteredPlayerHurt  = MasterTracked(playerHurtClip != null ? playerHurtClip : fistBoarHitClip, targetRawRmsDb: -14.8f, ceilingDb: -1.6f, maxDurationSec: 0.55f);
+            MasteredSpellCast   = MasterTracked(spellCastClip != null ? spellCastClip : backpackWarpClip, targetRawRmsDb: -15.2f, ceilingDb: -1.8f, maxDurationSec: 0.85f);
+            MasteredChestOpen   = MasterTracked(depositChestClip,   targetRawRmsDb: -17.0f, ceilingDb: -2.2f, maxDurationSec: 0.65f, fadeOutSec: 0.08f);
+            MasteredBagRustle   = MasterTracked(bagRustleClip,      targetRawRmsDb: -18.5f, ceilingDb: -2.8f, maxDurationSec: 0.65f, fadeOutSec: 0.08f);
+            MasteredDeposit     = MasterTracked(depositSackClip != null ? depositSackClip : depositChestClip, targetRawRmsDb: -16.5f, ceilingDb: -2.0f, maxDurationSec: 0.65f);
+            MasteredUpgrade     = MasterTracked(upgradeCoinBagClip != null ? upgradeCoinBagClip : depositSackClip, targetRawRmsDb: -16.0f, ceilingDb: -2.0f, maxDurationSec: 0.65f);
+            MasteredPickup      = MasterTracked(pickupItemClip,     targetRawRmsDb: -17.0f, ceilingDb: -2.2f, maxDurationSec: 0.35f);
             MasteredWarp        = _satchelWarpPop != null ? _satchelWarpPop : MasteredBagRustle;
-            MasteredToss        = MasterTracked(tossWhooshClip,     targetRawRmsDb: -17.5f, ceilingDb: -2.2f);
-            MasteredEquip       = MasterTracked(equipGearClip != null ? equipGearClip : bagRustleClip, targetRawRmsDb: -16.5f, ceilingDb: -2.0f);
-            MasteredForgeAnvil  = MasterTracked(forgeAnvilClip,     targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredRecall      = MasterTracked(recallTeleportClip, targetRawRmsDb: -15.5f, ceilingDb: -1.6f);
-            MasteredLevelUp     = MasterTracked(levelUpClip,        targetRawRmsDb: -13.5f, ceilingDb: -1.5f);
-            MasteredVictory     = MasterTracked(victoryFanfareClip, targetRawRmsDb: -16.5f, ceilingDb: -2.2f);
-            MasteredCoinSparkle = MasterTracked(coinSparkleClip,    targetRawRmsDb: -20.5f, ceilingDb: -4.0f);
-            MasteredUiClick     = MasterTracked(uiClickClip,        targetRawRmsDb: -19.5f, ceilingDb: -4.0f);
+            MasteredToss        = MasterTracked(tossWhooshClip,     targetRawRmsDb: -17.5f, ceilingDb: -2.2f, maxDurationSec: 0.40f);
+            MasteredEquip       = MasterTracked(equipGearClip != null ? equipGearClip : bagRustleClip, targetRawRmsDb: -16.5f, ceilingDb: -2.0f, maxDurationSec: 0.45f);
+            // Hit_Anvil.wav is 6.00s — keep the crisp metallic strike + clean 1.25s ring!
+            MasteredForgeAnvil  = MasterTracked(forgeAnvilClip,     targetRawRmsDb: -15.5f, ceilingDb: -1.6f, maxDurationSec: 1.25f, fadeOutSec: 0.24f);
+            // 88_Teleport_02.wav is 4.00s with long dead tail — trim cleanly to 1.50s!
+            MasteredRecall      = MasterTracked(recallTeleportClip, targetRawRmsDb: -15.5f, ceilingDb: -1.6f, maxDurationSec: 1.50f, fadeOutSec: 0.20f);
+            // FX5 - LevelUp 1.wav is a crisp 2.00s RPG level-up chime!
+            MasteredLevelUp     = MasterTracked(levelUpClip,        targetRawRmsDb: -14.5f, ceilingDb: -1.8f, maxDurationSec: 2.00f, fadeOutSec: 0.15f);
+            MasteredVictory     = MasterTracked(victoryFanfareClip, targetRawRmsDb: -16.5f, ceilingDb: -2.2f, maxDurationSec: 4.50f, fadeOutSec: 0.25f);
+            MasteredCoinSparkle = MasterTracked(coinSparkleClip,    targetRawRmsDb: -20.5f, ceilingDb: -4.0f, maxDurationSec: 0.35f);
+            MasteredUiClick     = MasterTracked(uiClickClip,        targetRawRmsDb: -19.5f, ceilingDb: -4.0f, maxDurationSec: 0.20f);
 
             // Studio Sound Pack Auto-Mastering (gracefully null if Assets/PaidAssets absent)
-            _mBoarGrunts        = AutoMasterArray(boarGruntClips, -17.0f, -2.0f);
-            _mBoarSqueal        = MasterTracked(boarDeepSquealClip, -17.0f, -2.0f);
-            _mMonsterRoars      = AutoMasterArray(monsterRoarClips, -14.0f, -1.6f);
-            _mMonsterHurt       = MasterTracked(monsterHurtClip, -16.0f, -2.0f);
-            _mPlayerHurtVoices  = AutoMasterArray(playerHurtVoiceClips, -15.5f, -1.8f);
-            _mPlayerCollapse    = MasterTracked(playerCollapseClip, -14.5f, -1.6f);
-            _mFireSpells        = AutoMasterArray(fireSpellCastClips, -15.0f, -1.8f);
-            _mAoeExplosion      = MasterTracked(aoeExplosionClip, -13.8f, -1.5f);
-            _mAoeImpact         = MasterTracked(aoeImpactClip, -14.5f, -1.6f);
-            _mBossChargeWhoosh  = MasterTracked(bossChargeWhooshClip, -15.0f, -1.8f);
-            _mSwordGore         = MasterTracked(swordGoreHitClip, -15.5f, -1.6f);
-            _mArmorDeflect      = MasterTracked(armorDeflectClip, -17.5f, -2.2f);
-            _mFootsteps         = AutoMasterArray(footstepClips, -24.5f, -6.0f);
-            _mTreasureCoins     = MasterTracked(treasureCoinsClip, -16.5f, -2.2f);
-            _mChestOpenStudio   = MasterTracked(chestOpenStudioClip, -16.5f, -2.2f);
-            _mOrchestraLevelUp  = MasterTracked(orchestraLevelUpClip, -14.0f, -1.6f);
-            _mWorldWinFanfare   = MasterTracked(worldWinFanfareClip, -13.5f, -1.5f);
-            _mBossSiegeBrass    = MasterTracked(bossSiegeBrassClip, -14.0f, -1.6f);
-            _mWorldBossBlessing = MasterTracked(worldBossBlessingClip, -14.0f, -1.6f);
+            _mBoarGrunts        = AutoMasterArray(boarGruntClips, -17.0f, -2.0f, maxDurationSec: 0.95f);
+            _mBoarSqueal        = MasterTracked(boarDeepSquealClip, -17.0f, -2.0f, maxDurationSec: 1.10f);
+            _mMonsterRoars      = AutoMasterArray(monsterRoarClips, -14.0f, -1.6f, maxDurationSec: 2.40f);
+            _mMonsterHurt       = MasterTracked(monsterHurtClip, -16.0f, -2.0f, maxDurationSec: 0.70f);
+            _mPlayerHurtVoices  = AutoMasterArray(playerHurtVoiceClips, -15.5f, -1.8f, maxDurationSec: 0.65f);
+            _mPlayerCollapse    = MasterTracked(playerCollapseClip, -14.5f, -1.6f, maxDurationSec: 1.10f);
+            _mFireSpells        = AutoMasterArray(fireSpellCastClips, -15.0f, -1.8f, maxDurationSec: 0.95f);
+            _mAoeExplosion      = MasterTracked(aoeExplosionClip, -13.8f, -1.5f, maxDurationSec: 2.60f, fadeOutSec: 0.35f);
+            _mAoeImpact         = MasterTracked(aoeImpactClip, -14.5f, -1.6f, maxDurationSec: 1.25f, fadeOutSec: 0.20f);
+            _mBossChargeWhoosh  = MasterTracked(bossChargeWhooshClip, -15.0f, -1.8f, maxDurationSec: 0.85f);
+            _mSwordGore         = MasterTracked(swordGoreHitClip, -15.5f, -1.6f, maxDurationSec: 0.55f, fadeOutSec: 0.08f);
+            _mArmorDeflect      = MasterTracked(armorDeflectClip, -17.5f, -2.2f, maxDurationSec: 0.50f, fadeOutSec: 0.08f);
+            _mFootsteps         = AutoMasterArray(footstepClips, -24.5f, -6.0f, maxDurationSec: 0.30f);
+            _mTreasureCoins      = MasterTracked(treasureCoinsClip, -16.5f, -2.2f, maxDurationSec: 0.95f, fadeOutSec: 0.15f);
+            _mChestOpenStudio    = MasterTracked(chestOpenStudioClip, -16.5f, -2.2f, maxDurationSec: 0.75f);
+            _mChestDepositStudio = MasterTracked(chestDepositStudioClip, -16.0f, -2.0f, maxDurationSec: 0.95f, fadeOutSec: 0.10f);
+            _mDeathChoir         = MasterTracked(deathChoirClip, -14.0f, -1.6f, maxDurationSec: 7.50f, fadeOutSec: 0.85f);
+            _mLevelUpHarp        = MasterTracked(levelUpHarpClip, -14.5f, -1.6f, maxDurationSec: 2.20f, fadeOutSec: 0.18f);
+            _mHearthstoneClimb   = MasterTracked(hearthstoneClimbClip, -15.5f, -1.8f, maxDurationSec: 2.50f, fadeOutSec: 0.18f);
+            // Note: Level Up ORCHESTRA.wav (21s) & New Location BRASS.wav (18s) are full musical cues, NOT short SFX!
+            // Trim cleanly with smooth fade-out when used as dramatic cues, and use crisp 2.0s FX5 / 1.23s Brass for regular level-ups!
+            _mOrchestraLevelUp  = MasterTracked(orchestraLevelUpClip, -15.0f, -2.0f, maxDurationSec: 3.60f, fadeOutSec: 0.85f);
+            _mWorldWinFanfare   = MasterTracked(worldWinFanfareClip, -13.5f, -1.5f, maxDurationSec: 6.50f, fadeOutSec: 0.45f);
+            _mBossSiegeBrass    = MasterTracked(bossSiegeBrassClip, -14.5f, -1.8f, maxDurationSec: 4.20f, fadeOutSec: 0.95f);
+            _mWorldBossBlessing = MasterTracked(worldBossBlessingClip, -14.0f, -1.6f, maxDurationSec: 1.60f, fadeOutSec: 0.15f);
         }
 
-        private AudioClip MasterTracked(AudioClip src, float targetRawRmsDb, float ceilingDb)
+        private AudioClip MasterTracked(AudioClip src, float targetRawRmsDb, float ceilingDb, float maxDurationSec = 0f, float fadeOutSec = 0.04f, bool trimSilence = true)
         {
-            return TrackIfNew(src, AutoMasterToTarget(src, targetRawRmsDb, ceilingDb));
+            return TrackIfNew(src, AutoMasterToTarget(src, targetRawRmsDb, ceilingDb, maxDurationSec, fadeOutSec, trimSilence));
         }
 
-        private AudioClip[] AutoMasterArray(AudioClip[] src, float rmsDb, float ceilDb)
+        private AudioClip[] AutoMasterArray(AudioClip[] src, float rmsDb, float ceilDb, float maxDurationSec = 0f)
         {
             if (src == null || src.Length == 0) return null;
             var list = new System.Collections.Generic.List<AudioClip>(src.Length);
             for (int i = 0; i < src.Length; i++)
             {
                 if (src[i] == null) continue;
-                var m = MasterTracked(src[i], rmsDb, ceilDb);
+                var m = MasterTracked(src[i], rmsDb, ceilDb, maxDurationSec);
                 if (m != null) list.Add(m);
             }
             return list.Count > 0 ? list.ToArray() : null;
@@ -309,36 +372,81 @@ namespace Incremental.Feel
             return fallback;
         }
 
-        public static AudioClip AutoMasterToTarget(AudioClip src, float targetRawRmsDb, float ceilingDb)
+        public static AudioClip AutoMasterToTarget(AudioClip src, float targetRawRmsDb, float ceilingDb, float maxDurationSec = 0f, float fadeOutSec = 0.04f, bool trimSilence = true)
         {
             if (src == null) return null;
             if (src.loadState != AudioDataLoadState.Loaded) src.LoadAudioData();
-            int totalSamples = src.samples * System.Math.Max(1, src.channels);
+            int ch = System.Math.Max(1, src.channels);
+            int freq = System.Math.Max(8000, src.frequency);
+            int totalSamples = src.samples * ch;
             if (totalSamples <= 0) return src;
 
             float[] data = new float[totalSamples];
             if (!src.GetData(data, 0)) return src;
 
+            int startFrame = 0;
+            int endFrame = src.samples;
+
+            // Trim leading & trailing silence so impacts fire with 0ms latency and zero dead tail!
+            if (trimSilence && src.samples > 128)
+            {
+                const float silThresh = 0.004f;
+                for (int f = 0; f < src.samples; f++)
+                {
+                    bool loud = false;
+                    int b = f * ch;
+                    for (int c = 0; c < ch; c++)
+                        if (Mathf.Abs(data[b + c]) >= silThresh) { loud = true; break; }
+                    if (loud) { startFrame = Mathf.Max(0, f - 48); break; }
+                }
+
+                for (int f = src.samples - 1; f > startFrame; f--)
+                {
+                    bool loud = false;
+                    int b = f * ch;
+                    for (int c = 0; c < ch; c++)
+                        if (Mathf.Abs(data[b + c]) >= silThresh) { loud = true; break; }
+                    if (loud) { endFrame = Mathf.Min(src.samples, f + Mathf.RoundToInt(freq * 0.04f)); break; }
+                }
+            }
+
+            bool wasHardCapped = false;
+            if (maxDurationSec > 0.01f)
+            {
+                int maxFrames = Mathf.Max(64, Mathf.RoundToInt(maxDurationSec * freq));
+                if (endFrame - startFrame > maxFrames)
+                {
+                    endFrame = startFrame + maxFrames;
+                    wasHardCapped = true;
+                }
+            }
+
+            int outFrames = Mathf.Max(64, endFrame - startFrame);
+            int outSamples = outFrames * ch;
+            float[] outData = (startFrame == 0 && outFrames == src.samples) ? data : new float[outSamples];
+            if (!ReferenceEquals(outData, data))
+                System.Array.Copy(data, startFrame * ch, outData, 0, outSamples);
+
             double sumSq = 0.0;
             long active = 0;
-            for (int i = 0; i < data.Length; i++)
+            for (int i = 0; i < outData.Length; i++)
             {
-                float a = Mathf.Abs(data[i]);
+                float a = Mathf.Abs(outData[i]);
                 if (a >= 0.005f) { sumSq += (double)a * a; active++; }
             }
 
             float rawRms = active > 0 ? (float)System.Math.Sqrt(sumSq / active) : 0.01f;
             float rawRmsDb = 20f * Mathf.Log10(Mathf.Max(rawRms, 1e-6f));
-            float gainDb = Mathf.Clamp(targetRawRmsDb - rawRmsDb, -18f, +22f);
+            float gainDb = Mathf.Clamp(targetRawRmsDb - rawRmsDb, -18f, +18f);
 
             float gain = Mathf.Pow(10f, gainDb / 20f);
             float ceiling = Mathf.Pow(10f, ceilingDb / 20f);
             float kneeStart = ceiling * 0.78f;
             float kneeRange = Mathf.Max(0.001f, ceiling - kneeStart);
 
-            for (int i = 0; i < data.Length; i++)
+            for (int i = 0; i < outData.Length; i++)
             {
-                float s = data[i] * gain;
+                float s = outData[i] * gain;
                 float a = Mathf.Abs(s);
                 if (a > kneeStart)
                 {
@@ -346,11 +454,28 @@ namespace Incremental.Feel
                     float limited = kneeStart + kneeRange * (float)System.Math.Tanh(excess);
                     s = Mathf.Sign(s) * Mathf.Min(limited, ceiling);
                 }
-                data[i] = s;
+                outData[i] = s;
             }
 
-            var mastered = AudioClip.Create(src.name + "_Mastered", src.samples, src.channels, src.frequency, false);
-            mastered.SetData(data, 0);
+            // Apply smooth anti-click fade-in (3ms) and fade-out (fadeOutSec when hard-capped, else 12ms)
+            int fadeInFrames = Mathf.Min(outFrames / 8, Mathf.Max(16, Mathf.RoundToInt(freq * 0.003f)));
+            int fadeOutFrames = Mathf.Min(outFrames / 2, Mathf.Max(24, Mathf.RoundToInt(freq * (wasHardCapped ? Mathf.Max(0.04f, fadeOutSec) : 0.012f))));
+            for (int f = 0; f < fadeInFrames; f++)
+            {
+                float env = f / (float)fadeInFrames;
+                int b = f * ch;
+                for (int c = 0; c < ch; c++) outData[b + c] *= env;
+            }
+            for (int f = 0; f < fadeOutFrames; f++)
+            {
+                float env = 1f - (f / (float)fadeOutFrames);
+                env *= env; // smooth cosine-like power fade-out
+                int b = (outFrames - fadeOutFrames + f) * ch;
+                for (int c = 0; c < ch; c++) outData[b + c] *= env;
+            }
+
+            var mastered = AudioClip.Create(src.name + "_Mastered", outFrames, ch, freq, false);
+            mastered.SetData(outData, 0);
             return mastered;
         }
 
@@ -392,6 +517,7 @@ namespace Incremental.Feel
             GameEvents.OnBackpackWarp += HandleBackpackWarp;
             GameEvents.OnManualToss += HandleManualToss;
             GameEvents.OnCampRecallTriggered += HandleCampRecall;
+            GameEvents.OnCampRecallCastChanged += HandleCampRecallCastChanged;
             GameEvents.OnMenuStateChanged += HandleMenuStateChanged;
         }
 
@@ -422,6 +548,7 @@ namespace Incremental.Feel
             GameEvents.OnBackpackWarp -= HandleBackpackWarp;
             GameEvents.OnManualToss -= HandleManualToss;
             GameEvents.OnCampRecallTriggered -= HandleCampRecall;
+            GameEvents.OnCampRecallCastChanged -= HandleCampRecallCastChanged;
             GameEvents.OnMenuStateChanged -= HandleMenuStateChanged;
         }
 
@@ -479,11 +606,27 @@ namespace Incremental.Feel
                     inCamp = (p.x * p.x + p.z * p.z) <= (CampZoneRadius * CampZoneRadius);
             }
 
-            bool bossEncounterActive = WorldSpawner.Instance != null &&
+            bool grieferBossActive = GrieferFinalBoss.IsFightActive && _prevMenu != ActiveMenu.Title;
+            bool finalBossActive = WorldSpawner.Instance != null &&
                 ((WorldSpawner.Instance.ActiveFinalBoss != null && WorldSpawner.Instance.ActiveFinalBoss.IsAlive) ||
                  WorldSpawner.Instance.IsSplitHordeActive) &&
-                (p.x * p.x + p.z * p.z) <= 55f * 55f &&
                 _prevMenu != ActiveMenu.Title;
+
+            int engagedWorldBossTier = _prevMenu != ActiveMenu.Title ? WorldBossEntity.ActiveEngagedBossTier : 0;
+            bool bossEncounterActive = grieferBossActive || finalBossActive || engagedWorldBossTier > 0;
+
+            if (bossEncounterActive)
+            {
+                AudioClip desiredBossClip = ResolveBossMusicClip(grieferBossActive, finalBossActive, engagedWorldBossTier);
+                if (desiredBossClip != null && _bossMusicSource != null && _activeBossClip != desiredBossClip)
+                {
+                    _activeBossClip = desiredBossClip;
+                    _bossMusicSource.Stop();
+                    _bossMusicSource.clip = desiredBossClip;
+                    _bossMusicSource.time = 0f;
+                    _bossMusicSource.Play();
+                }
+            }
 
             float targetCampMix = inCamp ? 1f : 0f;
             float targetBossMix = bossEncounterActive ? 1f : 0f;
@@ -497,23 +640,43 @@ namespace Incremental.Feel
             }
             if (!Mathf.Approximately(_bossMix, targetBossMix))
             {
-                _bossMix = Mathf.MoveTowards(_bossMix, targetBossMix, dt * 0.65f);
+                _bossMix = Mathf.MoveTowards(_bossMix, targetBossMix, dt * 0.85f);
                 mixDirty = true;
             }
             if (mixDirty)
                 ApplyCurrentMusicMix();
 
-            if (_bossMix < 0.05f && _campMix < 0.05f && _forestMusicSource != null && _forestMusicSource.isPlaying)
+            // Back-to-back out-of-camp background music playlist (advances automatically when each song finishes!)
+            if (_bossMix < 0.05f && _campMix < 0.95f && _forestMusicSource != null && _forestMusicSource.clip != null)
             {
-                _forestTrackTimer += dt;
-                if (_forestTrackTimer >= 180f)
+                if (!_forestMusicSource.isPlaying && _forestMusicSource.volume > 0.001f)
                 {
-                    _forestTrackTimer = 0f;
-                    StartForestTrack((_forestTrackIndex + 1) % 4);
+                    int len = GetOutOfCampTrackCount();
+                    if (len > 0)
+                    {
+                        StartForestTrack((_forestTrackIndex + 1) % len, forceRestart: true);
+                        ApplyCurrentMusicMix();
+                    }
                 }
             }
 
             UpdateFootsteps(Time.deltaTime);
+        }
+
+        private AudioClip ResolveBossMusicClip(bool grieferBossActive, bool finalBossActive, int worldBossTier)
+        {
+            if (grieferBossActive)
+                return bossGrieferMusicClip != null ? bossGrieferMusicClip : bossBattleMusicClip;
+            if (finalBossActive)
+                return bossBattleMusicClip != null ? bossBattleMusicClip : forestGloryMusicClip;
+            return worldBossTier switch
+            {
+                1 or 2 => bossTier12MusicClip != null ? bossTier12MusicClip : bossBattleMusicClip,
+                3      => bossTier3MusicClip  != null ? bossTier3MusicClip  : bossBattleMusicClip,
+                4      => bossTier4MusicClip  != null ? bossTier4MusicClip  : bossBattleMusicClip,
+                5      => bossTier5MusicClip  != null ? bossTier5MusicClip  : bossBattleMusicClip,
+                _      => bossBattleMusicClip != null ? bossBattleMusicClip : forestGloryMusicClip
+            };
         }
 
         private void UpdateFootsteps(float dt)
@@ -534,8 +697,11 @@ namespace Incremental.Feel
                 AudioClip stepClip = PickRandom(_mFootsteps, _footstepClip);
                 if (_footstepSource != null && stepClip != null)
                 {
+                    _footstepSource.Stop();
+                    _footstepSource.clip = stepClip;
                     _footstepSource.pitch = Random.Range(0.88f, 1.14f);
-                    _footstepSource.PlayOneShot(stepClip, Mathf.Clamp01((_mFootsteps != null ? 0.34f : 0.24f) * SfxGain));
+                    _footstepSource.volume = Mathf.Clamp01((_mFootsteps != null ? 0.34f : 0.24f) * SfxGain);
+                    _footstepSource.Play();
                 }
             }
         }
@@ -553,36 +719,75 @@ namespace Incremental.Feel
 
         public void CycleForestTrack()
         {
-            StartForestTrack((_forestTrackIndex + 1) % 4);
+            int len = GetOutOfCampTrackCount();
+            StartForestTrack((_forestTrackIndex + 1) % Mathf.Max(1, len), forceRestart: true);
             ApplyCurrentMusicMix();
         }
 
-        private void StartForestTrack(int index)
+        private int GetOutOfCampTrackCount()
+        {
+            if (outOfCampPlaylist != null && outOfCampPlaylist.Length > 0)
+            {
+                int valid = 0;
+                for (int i = 0; i < outOfCampPlaylist.Length; i++)
+                    if (outOfCampPlaylist[i] != null) valid++;
+                if (valid > 0) return outOfCampPlaylist.Length;
+            }
+            return 4;
+        }
+
+        private void StartForestTrack(int index, bool forceRestart = false)
         {
             _forestTrackIndex = index;
-            AudioClip chosen = index switch
-            {
-                1 => forestDayMusicClip != null ? forestDayMusicClip : forestHeroMusicClip,
-                2 => forestGloryMusicClip != null ? forestGloryMusicClip : forestHeroMusicClip,
-                3 => forestHumanMusicClip != null ? forestHumanMusicClip : forestHeroMusicClip,
-                _ => forestHeroMusicClip != null ? forestHeroMusicClip : forestGloryMusicClip
-            };
+            AudioClip chosen = null;
 
-            if (chosen != null && _forestMusicSource != null && _forestMusicSource.clip != chosen)
+            if (outOfCampPlaylist != null && outOfCampPlaylist.Length > 0)
             {
+                for (int tries = 0; tries < outOfCampPlaylist.Length; tries++)
+                {
+                    int idx = (index + tries) % outOfCampPlaylist.Length;
+                    if (outOfCampPlaylist[idx] != null)
+                    {
+                        _forestTrackIndex = idx;
+                        chosen = outOfCampPlaylist[idx];
+                        break;
+                    }
+                }
+            }
+
+            if (chosen == null)
+            {
+                chosen = index switch
+                {
+                    1 => forestDayMusicClip != null ? forestDayMusicClip : forestHeroMusicClip,
+                    2 => forestGloryMusicClip != null ? forestGloryMusicClip : forestHeroMusicClip,
+                    3 => forestHumanMusicClip != null ? forestHumanMusicClip : forestHeroMusicClip,
+                    _ => forestHeroMusicClip != null ? forestHeroMusicClip : forestGloryMusicClip
+                };
+            }
+
+            if (chosen != null && _forestMusicSource != null && (forceRestart || _forestMusicSource.clip != chosen))
+            {
+                _forestMusicSource.Stop();
                 _forestMusicSource.clip = chosen;
+                _forestMusicSource.time = 0f;
                 if (_campMix < 0.999f && _bossMix < 0.999f)
                     _forestMusicSource.Play();
             }
         }
 
-        private float GetCurrentForestTrim() => _forestTrackIndex switch
+        private float GetCurrentForestTrim()
         {
-            1 => dayMusicTrim,
-            2 => gloryMusicTrim,
-            3 => humanMusicTrim,
-            _ => forestMusicTrim
-        };
+            if (outOfCampPlaylist != null && outOfCampPlaylist.Length > 0)
+                return 0.84f;
+            return _forestTrackIndex switch
+            {
+                1 => dayMusicTrim,
+                2 => gloryMusicTrim,
+                3 => humanMusicTrim,
+                _ => forestMusicTrim
+            };
+        }
 
         private static void SetMusicSourceVolumeAndActive(AudioSource src, float volume)
         {
@@ -639,16 +844,31 @@ namespace Incremental.Feel
             var g = !string.IsNullOrEmpty(usedGearId) ? GearCatalog.GetGear(usedGearId) : null;
             bool isSword  = g != null && g.WeaponStyle == WeaponStyle.Sword;
             bool isDagger = g != null && g.WeaponStyle == WeaponStyle.Dagger;
-            bool isClub   = usedGearId == GearCatalog.BoarBoneClub || usedGearId == GearCatalog.IronboundCudgel;
+            bool isTorch  = g != null && g.WeaponStyle == WeaponStyle.Torch;
+            bool isClub   = g != null && g.WeaponStyle == WeaponStyle.ClubMace &&
+                            (usedGearId == GearCatalog.BoarBoneClub || usedGearId == GearCatalog.IronboundCudgel);
             bool isMace   = g != null && g.WeaponStyle == WeaponStyle.ClubMace && !isClub;
             bool isAxe    = g != null && g.Slot == GearSlot.WoodTool;
             bool isPick   = g != null && g.Slot == GearSlot.MiningTool;
 
             if (kind == TargetKind.Boar)
             {
-                if (isSword || isDagger) return (MasteredBoarHit != null ? MasteredBoarHit : boarHitClip, boarHitTrim);
-                if (isMace)  return (MasteredMaceHit != null ? MasteredMaceHit : maceHitClip, boarHitTrim);
-                if (isClub)  return (MasteredClubHit != null ? MasteredClubHit : clubHitClip, boarHitTrim);
+                // Consistent authentic weapon sounds across ALL 5 tiers (T1..T5):
+                // Swords & Daggers -> sword slash/impact; Clubs, Maces & Torch -> heavy blunt club impact;
+                // Axes -> wood chop; Pickaxes -> pick strike; Bare Fists -> flesh punch.
+                if (isSword || isDagger)
+                {
+                    AudioClip blade = MasteredBoarHit != null ? MasteredBoarHit
+                                    : (boarHitClip != null ? boarHitClip : _mSwordGore);
+                    return (blade, boarHitTrim);
+                }
+                if (isClub || isMace || isTorch)
+                {
+                    AudioClip blunt = MasteredClubHit != null ? MasteredClubHit
+                                    : (clubHitClip != null ? clubHitClip
+                                    : (MasteredMaceHit != null ? MasteredMaceHit : maceHitClip));
+                    return (blunt, boarHitTrim);
+                }
                 if (isAxe)   return (MasteredWoodHit != null ? MasteredWoodHit : woodHitClip, boarHitTrim);
                 if (isPick)  return (MasteredRockHit != null ? MasteredRockHit : rockHitClip, boarHitTrim);
                 return (MasteredFistBoarHit != null ? MasteredFistBoarHit : fistBoarHitClip, boarHitTrim);
@@ -656,29 +876,92 @@ namespace Incremental.Feel
 
             if (kind == TargetKind.Tree)
             {
-                if (isAxe || isSword || isDagger) return (MasteredWoodHit != null ? MasteredWoodHit : woodHitClip, woodHitTrim);
+                if (isAxe || isSword || isDagger)
+                    return (MasteredWoodHit != null ? MasteredWoodHit : (MasteredFistWoodHit != null ? MasteredFistWoodHit : fistWoodHitClip), woodHitTrim);
                 return (MasteredFistWoodHit != null ? MasteredFistWoodHit : fistWoodHitClip, woodHitTrim);
             }
 
-            if (isPick || isMace) return (MasteredRockHit != null ? MasteredRockHit : rockHitClip, rockHitTrim);
+            if (isPick || isMace)
+                return (MasteredRockHit != null ? MasteredRockHit : (MasteredFistRockHit != null ? MasteredFistRockHit : fistRockHitClip), rockHitTrim);
             return (MasteredFistRockHit != null ? MasteredFistRockHit : fistRockHitClip, rockHitTrim);
         }
 
         private void HandleTargetHit(HitEventData data)
         {
-            if (Time.unscaledTime - _lastHitSfxTime < 0.048f) return;
-            _lastHitSfxTime = Time.unscaledTime;
+            float now = Time.unscaledTime;
+            // Per-target-kind + global throttle prevents rapid multi-target cleave bursts from piling up!
+            if (now - _lastHitSfxTime < 0.065f) return;
+
+            if (data.Kind == TargetKind.Tree)
+            {
+                // When the tree is destroyed (including one-shots!), play ONLY DEMOLISH_Wood_02_mono — NEVER the hit clip!
+                if (data.IsKill && MasteredTreeDestroy != null)
+                {
+                    if (now - _lastTreeBreakSfxTime < 0.11f) return;
+                    _lastTreeBreakSfxTime = now;
+                    _lastTreeHitSfxTime = now;
+                    _lastHitSfxTime = now;
+                    PlayHitClip(MasteredTreeDestroy, woodHitTrim * 1.06f, Random.Range(0.94f, 1.06f));
+                    return;
+                }
+                if (now - _lastTreeHitSfxTime < 0.095f) return;
+                _lastTreeHitSfxTime = now;
+                _lastHitSfxTime = now;
+                (AudioClip treeClip, float treeTrim) = ResolveHitAudio(TargetKind.Tree, data.UsedGearId);
+                PlayHitClip(treeClip != null ? treeClip : _exhaustedThud, treeTrim, Random.Range(0.94f, 1.06f));
+                return;
+            }
+
+            if (data.Kind == TargetKind.Stone)
+            {
+                // When the rock is destroyed (including one-shots!), play ONLY DEMOLISH_Stone_04_mono — NEVER the rock hit clip!
+                if (data.IsKill && MasteredRockDestroy != null)
+                {
+                    if (now - _lastRockBreakSfxTime < 0.11f) return;
+                    _lastRockBreakSfxTime = now;
+                    _lastRockHitSfxTime = now;
+                    _lastHitSfxTime = now;
+                    PlayHitClip(MasteredRockDestroy, rockHitTrim * 1.08f, Random.Range(0.94f, 1.06f));
+                    return;
+                }
+                if (now - _lastRockHitSfxTime < 0.095f) return;
+                _lastRockHitSfxTime = now;
+                _lastHitSfxTime = now;
+                (AudioClip rockClip, float rockTrim) = ResolveHitAudio(TargetKind.Stone, data.UsedGearId);
+                PlayHitClip(rockClip != null ? rockClip : _exhaustedThud, rockTrim, Random.Range(0.94f, 1.06f));
+                return;
+            }
+
+            float boarThrottle = PlayerUltimateController.IsUltimateTicking ? 0.18f : 0.080f;
+            if (now - _lastBoarHitSfxTime < boarThrottle) return;
+            _lastBoarHitSfxTime = now;
+            _lastHitSfxTime = now;
 
             (AudioClip clip, float trim) = ResolveHitAudio(data.Kind, data.UsedGearId);
             var g = !string.IsNullOrEmpty(data.UsedGearId) ? GearCatalog.GetGear(data.UsedGearId) : null;
-            float basePitch = (g != null && g.WeaponStyle == WeaponStyle.Dagger) ? 1.24f : 1.0f;
+            float basePitch = 1.0f;
+            if (g != null)
+            {
+                if (g.WeaponStyle == WeaponStyle.Dagger)
+                    basePitch = 1.22f;
+                else if (g.WeaponStyle == WeaponStyle.Sword)
+                    basePitch = g.RequiredStationRank >= 3 ? 0.96f : 1.02f;
+                else if (g.WeaponStyle == WeaponStyle.ClubMace)
+                    basePitch = g.RequiredStationRank >= 3 ? 0.86f : 1.00f;
+                else if (g.WeaponStyle == WeaponStyle.Torch)
+                    basePitch = 1.06f;
+            }
 
             float killBoost = data.IsKill ? 1.08f : 0.94f;
-            PlayClip(clip != null ? clip : _exhaustedThud, trim * killBoost, basePitch * Random.Range(0.92f, 1.08f));
+            PlayHitClip(clip != null ? clip : _exhaustedThud, trim * killBoost, basePitch * Random.Range(0.92f, 1.08f));
             if (data.IsCrit)
                 PlayAccentClip(_critHit, 0.50f, Random.Range(0.97f, 1.05f));
-            if (data.Kind == TargetKind.Boar && data.IsKill && _mBoarGrunts != null && Random.value < 0.35f)
+            if (data.Kind == TargetKind.Boar && data.IsKill && _mBoarGrunts != null &&
+                now - _lastBoarKillVoiceTime >= 0.28f && Random.value < 0.45f)
+            {
+                _lastBoarKillVoiceTime = now;
                 PlayAccentClip(PickRandom(_mBoarGrunts, _mBoarSqueal), 0.38f, Random.Range(0.88f, 1.14f));
+            }
             if (data.IsKill && data.IsGolden)
                 PlayAccentClip(_mTreasureCoins != null ? _mTreasureCoins : MasteredCoinSparkle, 0.58f, Random.Range(0.98f, 1.10f));
         }
@@ -700,9 +983,14 @@ namespace Incremental.Feel
 
         private void HandlePlayerCollapsed(Vector3 deathPos, int droppedItems)
         {
-            PlayBossClip(_mPlayerCollapse != null ? _mPlayerCollapse : _collapseClip, 0.92f, 1.0f);
-            if (_mPlayerCollapse != null && _collapseClip != null)
-                PlayClip(_collapseClip, 0.50f, 0.95f);
+            PlayDeathChoirPublic();
+        }
+
+        public void PlayDeathChoirPublic()
+        {
+            AudioClip deathClip = _mDeathChoir != null ? _mDeathChoir
+                                : (_mPlayerCollapse != null ? _mPlayerCollapse : _collapseClip);
+            PlayFanfareClip(deathClip, 0.94f);
         }
 
         private void HandleDeathLootRecovered(int itemCount)
@@ -729,7 +1017,25 @@ namespace Incremental.Feel
 
         private void HandleBossSiegeTriggered(string bossName)
         {
-            PlayBossClip(_mBossSiegeBrass != null ? _mBossSiegeBrass : _bossHornClip, 0.95f, 1.0f);
+            PlayFanfareClip(_mBossSiegeBrass != null ? _mBossSiegeBrass : _bossHornClip, 0.92f);
+        }
+
+        public void PlayBossRoarPublic()
+        {
+            PlayBossClip(PickRandom(_mMonsterRoars, _bossRoarClip), 0.94f, 0.92f);
+        }
+
+        public void PlayPunchlineStingPublic()
+        {
+            AudioClip sting = _mWorldBossBlessing != null ? _mWorldBossBlessing
+                            : (MasteredLevelUp != null ? MasteredLevelUp : _bossHornClip);
+            PlayFanfareClip(sting, 0.85f);
+        }
+
+        public void PlayArmorClangPublic()
+        {
+            AudioClip clang = _mArmorDeflect != null ? _mArmorDeflect : MasteredForgeAnvil;
+            PlayBossClip(clang != null ? clang : _critHit, 1.0f, 0.96f);
         }
 
         private void HandleBossPhaseChanged(int phase, string phaseTitle)
@@ -774,34 +1080,33 @@ namespace Incremental.Feel
 
         private void HandleWorldBossDefeated(string bossId, string bossName, string rewardSummary)
         {
-            PlayBossClip(_mWorldBossBlessing != null ? _mWorldBossBlessing : (MasteredLevelUp != null ? MasteredLevelUp : _abilityChime), 0.95f, 1.0f);
+            PlayFanfareClip(_mWorldBossBlessing != null ? _mWorldBossBlessing : (MasteredLevelUp != null ? MasteredLevelUp : _abilityChime), 0.92f);
         }
 
         private void HandleVictoryAchieved()
         {
             if (_mWorldWinFanfare != null)
-                PlayBossClip(_mWorldWinFanfare, 0.98f, 1.0f);
+                PlayFanfareClip(_mWorldWinFanfare, 0.95f);
             else
-            {
-                PlayBossClip(MasteredLevelUp != null ? MasteredLevelUp : _abilityChime, 0.98f, 1.0f);
-                if (MasteredVictory != null)
-                    PlayAccentClip(MasteredVictory, 0.45f, 1.0f);
-            }
+                PlayFanfareClip(MasteredVictory != null ? MasteredVictory : (MasteredLevelUp != null ? MasteredLevelUp : _abilityChime), 0.95f);
         }
 
         private void HandleLevelUp(int _)
         {
             if (Time.unscaledTime - _lastLevelUpSfxTime < 0.45f) return;
             _lastLevelUpSfxTime = Time.unscaledTime;
-            AudioClip lvl = _mOrchestraLevelUp != null ? _mOrchestraLevelUp : (MasteredLevelUp != null ? MasteredLevelUp : _abilityChime);
-            PlayAccentClip(lvl, levelUpTrim, 1.0f);
+            // Dedicated pitch-locked fanfare channel playing MUSIC_EFFECT_Solo_Harp_Positive_01_stereo!
+            AudioClip lvl = _mLevelUpHarp != null ? _mLevelUpHarp
+                          : (MasteredLevelUp != null ? MasteredLevelUp : _abilityChime);
+            PlayFanfareClip(lvl, levelUpTrim);
         }
 
         private void HandleHerdEvolved(int tierIndex, string tierName, long creditPerKill)
         {
             if (Time.unscaledTime - _lastLevelUpSfxTime < 0.35f) return;
             _lastLevelUpSfxTime = Time.unscaledTime;
-            PlayAccentClip(MasteredLevelUp != null ? MasteredLevelUp : _abilityChime, levelUpTrim, 0.92f);
+            AudioClip evo = _mWorldBossBlessing != null ? _mWorldBossBlessing : (MasteredLevelUp != null ? MasteredLevelUp : _abilityChime);
+            PlayFanfareClip(evo, levelUpTrim);
         }
 
         private void HandleBuild(string id)
@@ -827,9 +1132,40 @@ namespace Incremental.Feel
             PlayUiClip(MasteredEquip != null ? MasteredEquip : equipGearClip, equipTrim, Random.Range(0.95f, 1.05f));
         }
 
+        private void HandleCampRecallCastChanged(bool active, float progress01, float remainingSec)
+        {
+            if (_recallSource == null) return;
+            if (active && !_recallSoundPlaying)
+            {
+                AudioClip climb = _mHearthstoneClimb != null ? _mHearthstoneClimb
+                                : (MasteredRecall != null ? MasteredRecall : _abilityChime);
+                if (climb != null)
+                {
+                    _recallSource.Stop();
+                    _recallSource.clip = climb;
+                    _recallSource.pitch = 1.0f;
+                    _recallSource.volume = Mathf.Clamp01(recallTrim * SfxGain);
+                    _recallSource.Play();
+                    _recallSoundPlaying = true;
+                }
+            }
+            else if (!active && _recallSoundPlaying)
+            {
+                if (progress01 < 0.95f && remainingSec <= 0.01f)
+                    _recallSource.Stop();
+                _recallSoundPlaying = false;
+            }
+        }
+
         private void HandleCampRecall()
         {
-            PlayAccentClip(MasteredRecall != null ? MasteredRecall : _abilityChime, recallTrim, 1.0f);
+            if (_recallSource != null && !_recallSource.isPlaying)
+            {
+                AudioClip climb = _mHearthstoneClimb != null ? _mHearthstoneClimb
+                                : (MasteredRecall != null ? MasteredRecall : _abilityChime);
+                PlayAccentClip(climb, recallTrim, 1.0f);
+            }
+            _recallSoundPlaying = false;
         }
 
         private void HandleUiClick()
@@ -844,21 +1180,23 @@ namespace Incremental.Feel
 
         private void HandleBoarLoaded(bool isGolden)
         {
+            // Prevent stacking when bulk-dumping or rapid-tossing multiple boars into the Meat Grinder!
+            if (Time.unscaledTime - _lastBoarLoadedSfxTime < 0.38f) return;
+            _lastBoarLoadedSfxTime = Time.unscaledTime;
             PlayClip(MasteredPickup != null ? MasteredPickup : _exhaustedThud, pickupTrim, isGolden ? 1.12f : 0.84f);
         }
 
         private void HandleResourceDeposited(ResourceType type, double _)
         {
-            if (Time.unscaledTime - _lastDepositSfxTime < 0.08f) return;
+            // Before bulk deposit-all is unlocked, enforce a 0.72s cooldown so spamming deposit doesn't spam chest audio!
+            bool bulkUnlocked = StatCalculator.HasBulkDepositUnlocked(GameState.Instance);
+            float minDelay = bulkUnlocked ? 0.25f : 0.72f;
+            if (Time.unscaledTime - _lastDepositSfxTime < minDelay) return;
             _lastDepositSfxTime = Time.unscaledTime;
 
-            float pitch = type switch
-            {
-                ResourceType.Meat => 1.04f,
-                ResourceType.Wood => 0.96f,
-                _ => 0.90f
-            };
-            PlayClip(MasteredDeposit != null ? MasteredDeposit : _exhaustedThud, depositTrim, pitch + Random.Range(-0.04f, 0.04f));
+            AudioClip chestClip = _mChestDepositStudio != null ? _mChestDepositStudio
+                                : (MasteredDeposit != null ? MasteredDeposit : _exhaustedThud);
+            PlayAccentClip(chestClip, depositTrim, Random.Range(0.96f, 1.04f));
         }
 
         private void HandleManualPickup()
@@ -876,32 +1214,74 @@ namespace Incremental.Feel
             PlayClip(MasteredToss != null ? MasteredToss : _exhaustedThud, tossTrim, Random.Range(0.94f, 1.06f));
         }
 
+        private static void PlayPooledVoice(AudioSource[] pool, ref int cursor, AudioClip clip, float volume, float pitch)
+        {
+            if (clip == null || pool == null || pool.Length == 0 || volume <= 0.001f) return;
+
+            // Prefer an idle voice; otherwise steal the oldest voice in round-robin order (zero queuing, zero pitch-warping!)
+            AudioSource chosen = null;
+            for (int i = 0; i < pool.Length; i++)
+            {
+                int idx = (cursor + i) % pool.Length;
+                if (pool[idx] != null && !pool[idx].isPlaying)
+                {
+                    chosen = pool[idx];
+                    cursor = (idx + 1) % pool.Length;
+                    break;
+                }
+            }
+            if (chosen == null)
+            {
+                chosen = pool[cursor];
+                cursor = (cursor + 1) % pool.Length;
+            }
+            if (chosen == null) return;
+
+            chosen.Stop();
+            chosen.clip = clip;
+            chosen.pitch = pitch;
+            chosen.volume = Mathf.Clamp01(volume);
+            chosen.Play();
+        }
+
+        private void PlayHitClip(AudioClip clip, float calibratedVol, float pitch)
+        {
+            if (SfxGain <= 0.001f) return;
+            PlayPooledVoice(_hitVoices, ref _hitVoiceCursor, clip, calibratedVol * SfxGain, pitch);
+        }
+
         private void PlayClip(AudioClip clip, float calibratedVol, float pitch)
         {
-            if (clip == null || _sfxSource == null || SfxGain <= 0.001f) return;
-            _sfxSource.pitch = pitch;
-            _sfxSource.PlayOneShot(clip, Mathf.Clamp01(calibratedVol * SfxGain));
+            if (SfxGain <= 0.001f) return;
+            PlayPooledVoice(_sfxVoices, ref _sfxVoiceCursor, clip, calibratedVol * SfxGain, pitch);
         }
 
         private void PlayAccentClip(AudioClip clip, float calibratedVol, float pitch)
         {
-            if (clip == null || _sfxAccentSource == null || SfxGain <= 0.001f) return;
-            _sfxAccentSource.pitch = pitch;
-            _sfxAccentSource.PlayOneShot(clip, Mathf.Clamp01(calibratedVol * SfxGain));
+            if (SfxGain <= 0.001f) return;
+            PlayPooledVoice(_sfxVoices, ref _sfxVoiceCursor, clip, calibratedVol * SfxGain, pitch);
         }
 
         private void PlayBossClip(AudioClip clip, float calibratedVol, float pitch)
         {
-            if (clip == null || _sfxBossSource == null || SfxGain <= 0.001f) return;
-            _sfxBossSource.pitch = pitch;
-            _sfxBossSource.PlayOneShot(clip, Mathf.Clamp01(calibratedVol * SfxGain));
+            if (SfxGain <= 0.001f) return;
+            PlayPooledVoice(_bossVoices, ref _bossVoiceCursor, clip, calibratedVol * SfxGain, pitch);
+        }
+
+        private void PlayFanfareClip(AudioClip clip, float calibratedVol)
+        {
+            if (clip == null || _fanfareSource == null || SfxGain <= 0.001f) return;
+            _fanfareSource.Stop();
+            _fanfareSource.clip = clip;
+            _fanfareSource.pitch = 1.0f;
+            _fanfareSource.volume = Mathf.Clamp01(calibratedVol * SfxGain);
+            _fanfareSource.Play();
         }
 
         private void PlayUiClip(AudioClip clip, float calibratedVol, float pitch)
         {
-            if (clip == null || _uiSource == null || UiGain <= 0.001f) return;
-            _uiSource.pitch = pitch;
-            _uiSource.PlayOneShot(clip, Mathf.Clamp01(calibratedVol * UiGain));
+            if (UiGain <= 0.001f) return;
+            PlayPooledVoice(_uiVoices, ref _uiVoiceCursor, clip, calibratedVol * UiGain, pitch);
         }
 
         private void GenerateSupplementaryClips()

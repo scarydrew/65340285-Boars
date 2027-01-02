@@ -19,6 +19,10 @@ namespace Incremental.Feel
         private ParticleSystem _burstPs;
         private float _hitstopRemaining;
         private bool _hitstopActive;
+        private float _lastHitShakeTime = -10f;
+        private float _lastHitstopTime = -10f;
+        private int _lastBurstFrame = -1;
+        private int _burstsThisFrame;
         private Incremental.World.CampWorkTable _cachedWorkTable;
 
         private void Awake()
@@ -55,29 +59,44 @@ namespace Incremental.Feel
 
         private void HandleTargetHit(HitEventData data)
         {
-            // Micro camera shake via Cinemachine Impulse (respects Settings intensity)
+            float now = Time.unscaledTime;
+
+            // Subtle, strictly throttled micro camera shake so wide cleaves, Pyroblast & Ultimates NEVER stack impulses!
             float shakeScale = GameSettings.ScreenShakeIntensity;
-            if (impulseSource != null && shakeScale > 0.01f)
+            bool suppressAbilityShake = Incremental.Player.PlayerUltimateController.IsUltimateTicking;
+            if (!suppressAbilityShake && impulseSource != null && shakeScale > 0.01f && (now - _lastHitShakeTime) >= 0.22f)
             {
-                float force = (data.IsKill ? 0.34f : (data.IsCrit ? 0.28f : 0.10f)) * shakeScale;
+                _lastHitShakeTime = now;
+                float force = (data.IsKill ? 0.11f : (data.IsCrit ? 0.09f : 0.045f)) * shakeScale;
                 impulseSource.GenerateImpulseWithVelocity(new Vector3(
-                    Random.Range(-0.4f, 0.4f), -0.6f, Random.Range(-0.4f, 0.4f)) * force);
+                    Random.Range(-0.35f, 0.35f), -0.55f, Random.Range(-0.35f, 0.35f)) * force);
             }
 
-            // Palette-colored burst particles
-            Color burstColor = data.IsCrit ? Palette.DamageCrit : data.Kind switch
+            // Cap hit particle bursts per frame so screen-wide AoEs stay crisp and clutter-free
+            if (Time.frameCount != _lastBurstFrame)
             {
-                TargetKind.Boar => data.IsGolden ? Palette.GoldenBoar : Palette.MeatRed,
-                TargetKind.Tree => Palette.WoodBrown,
-                _ => Palette.StoneGray
-            };
+                _lastBurstFrame = Time.frameCount;
+                _burstsThisFrame = 0;
+            }
+            if (_burstsThisFrame < 5)
+            {
+                _burstsThisFrame++;
+                Color burstColor = data.IsCrit ? Palette.DamageCrit : data.Kind switch
+                {
+                    TargetKind.Boar => data.IsGolden ? Palette.GoldenBoar : Palette.MeatRed,
+                    TargetKind.Tree => Palette.WoodBrown,
+                    _ => Palette.StoneGray
+                };
+                int count = data.IsKill ? 12 : (data.IsCrit ? 9 : 5);
+                EmitBurst(data.Position, burstColor, count, data.IsKill ? 4.4f : 3.0f);
+            }
 
-            int count = data.IsKill ? 18 : (data.IsCrit ? 14 : 7);
-            EmitBurst(data.Position, burstColor, count, data.IsKill ? 4.8f : 3.2f);
-
-            // Brief unscaled hitstop on crits and kills for tactile punchiness
-            if (GameSettings.HitStopEnabled && (data.IsKill || data.IsCrit))
-                TriggerHitstop(data.IsKill ? 0.055f : 0.042f);
+            // Brief throttled hitstop on manual crits/kills (skipped during passive Ultimate ticks so running feels buttery smooth!)
+            if (!suppressAbilityShake && GameSettings.HitStopEnabled && (data.IsKill || data.IsCrit) && (now - _lastHitstopTime) >= 0.38f)
+            {
+                _lastHitstopTime = now;
+                TriggerHitstop(data.IsKill ? 0.032f : 0.024f);
+            }
         }
 
         private void HandlePlayerDamaged(double finalDmg, double rawDmg, float mitigatedFrac, Vector3 hitDir, string sourceName)
@@ -113,7 +132,7 @@ namespace Incremental.Feel
             if (phase < 2) return;
             float shakeScale = GameSettings.ScreenShakeIntensity;
             if (impulseSource != null && shakeScale > 0.01f)
-                impulseSource.GenerateImpulseWithVelocity(Vector3.down * (0.65f * shakeScale));
+                impulseSource.GenerateImpulseWithVelocity(Vector3.down * (0.28f * shakeScale));
         }
 
         private void HandleBossAbilityTriggered(string abilityKind, Vector3 pos)
@@ -122,9 +141,9 @@ namespace Incremental.Feel
             if (impulseSource != null && shakeScale > 0.01f)
             {
                 if (abilityKind == "aoe_blast" || abilityKind == "split_burst")
-                    impulseSource.GenerateImpulseWithVelocity(Vector3.down * (0.48f * shakeScale));
+                    impulseSource.GenerateImpulseWithVelocity(Vector3.down * (0.22f * shakeScale));
                 else if (abilityKind == "charge_dash")
-                    impulseSource.GenerateImpulseWithVelocity(new Vector3(Random.Range(-0.3f, 0.3f), -0.35f, Random.Range(-0.3f, 0.3f)) * shakeScale);
+                    impulseSource.GenerateImpulseWithVelocity(new Vector3(Random.Range(-0.2f, 0.2f), -0.18f, Random.Range(-0.2f, 0.2f)) * shakeScale);
             }
             if (abilityKind == "split_pop")
                 EmitBurst(pos + Vector3.up * 0.7f, Palette.XpGold, 10, 4.2f);
@@ -132,8 +151,9 @@ namespace Incremental.Feel
 
         private void HandleLevelUp(int newLevel)
         {
-            if (impulseSource != null)
-                impulseSource.GenerateImpulseWithVelocity(Vector3.up * 0.25f);
+            float shakeScale = GameSettings.ScreenShakeIntensity;
+            if (impulseSource != null && shakeScale > 0.01f)
+                impulseSource.GenerateImpulseWithVelocity(Vector3.up * (0.10f * shakeScale));
 
             var player = Incremental.World.WorldSpawner.PlayerTransform;
             Vector3 pos = player != null ? player.position + Vector3.up * 1.4f : Vector3.up * 1.4f;

@@ -51,7 +51,14 @@ namespace Incremental.Player
         public GameObject packRuneforgedVisual;
         public GameObject packTitanVisual;
 
-        [Header("In-Hand Weapon & Tool Visuals (Axes / Pickaxes / Maces / Swords / Daggers!)")]
+        [Header("Hip / Always-On 3D Lantern Visuals (4 Tiers)")]
+        public Transform hipLanternRoot;
+        public GameObject lanternIronVisual;
+        public GameObject lanternBrassVisual;
+        public GameObject lanternEmberstoneVisual;
+        public GameObject lanternSunforgedVisual;
+
+        [Header("In-Hand Weapon & Tool Visuals (Axes / Pickaxes / Maces / Swords / Daggers / Torch!)")]
         public GameObject toolStoneAxe;
         public GameObject toolIronAxe;
         public GameObject toolIronwoodCleaver;
@@ -66,16 +73,43 @@ namespace Incremental.Player
         public GameObject weaponKnightSword;
         public GameObject weaponBladeOfBoars;
         public GameObject weaponDagger;
+        public GameObject weaponTorch;
 
         [Header("Preview Mode (always display best weapon in paperdoll)")]
         public bool isPaperdollPreview;
 
         private Coroutine _packBounceRoutine;
         private Vector3 _packBaseScale = Vector3.one;
+        private PlayerLightController _lightController;
+
+        // Non-destructive Tuning Studio gear preview overrides (never mutates save state!)
+        private bool _studioPreviewActive;
+        private string _studioWeaponGearId = "";
+        private string _studioHeadGearId = "";
+        private int _studioArmorTier = 0; // 0 = keep/unarmored, 1..5 = preview full armor tier
+        private string _studioBackpackGearId = "";
+
+        public void SetStudioPreviewOverride(bool active, string weaponGearId, string headGearId, int armorTier, string backpackGearId)
+        {
+            _studioPreviewActive = active;
+            _studioWeaponGearId = weaponGearId ?? string.Empty;
+            _studioHeadGearId = headGearId ?? string.Empty;
+            _studioArmorTier = Mathf.Clamp(armorTier, 0, 5);
+            _studioBackpackGearId = backpackGearId ?? string.Empty;
+            RefreshAll();
+        }
+
+        public void ClearStudioPreviewOverride()
+        {
+            if (!_studioPreviewActive) return;
+            _studioPreviewActive = false;
+            RefreshAll();
+        }
 
         private void Awake()
         {
             if (backpackRoot != null) _packBaseScale = backpackRoot.localScale;
+            _lightController = GetComponent<PlayerLightController>();
         }
 
         private void OnEnable()
@@ -121,6 +155,25 @@ namespace Incremental.Player
             string legs      = state != null ? state.GetEquippedGearIdInSlot(GameState.SlotLegs) : string.Empty;
             string feet      = state != null ? state.GetEquippedGearIdInSlot(GameState.SlotFeet) : string.Empty;
             string pack      = state != null ? state.GetEquippedGearIdInSlot(GameState.SlotBackpack) : string.Empty;
+            string lantern   = state != null ? state.GetEquippedGearIdInSlot(GameState.SlotLantern) : string.Empty;
+
+            if (_studioPreviewActive)
+            {
+                head = _studioHeadGearId;
+                pack = _studioBackpackGearId;
+                if (_studioArmorTier <= 0)
+                {
+                    shoulders = chest = hands = legs = feet = string.Empty;
+                }
+                else
+                {
+                    shoulders = _studioArmorTier switch { 1 => GearCatalog.BurlapMantle, 2 => GearCatalog.BoarhidePauldrons, 3 => GearCatalog.StormSpaulders, 4 => GearCatalog.MarshalPauldrons, _ => GearCatalog.TitanMantle };
+                    chest     = _studioArmorTier switch { 1 => GearCatalog.QuiltedTunic, 2 => GearCatalog.RangerJerkin, 3 => GearCatalog.ChainHauberk, 4 => GearCatalog.MarshalPlate, _ => GearCatalog.BoarslayerAegis };
+                    hands     = _studioArmorTier switch { 1 => GearCatalog.HempHandwraps, 2 => GearCatalog.BoarGrips, 3 => GearCatalog.IronGauntlets, 4 => GearCatalog.PlateCrushers, _ => GearCatalog.FistsOfBoars };
+                    legs      = _studioArmorTier switch { 1 => GearCatalog.LeatherBreeches, 2 => GearCatalog.HideLegguards, 3 => GearCatalog.SteelGreaves, 4 => GearCatalog.ChampionPlates, _ => GearCatalog.SovereignLegs };
+                    feet      = _studioArmorTier switch { 1 => GearCatalog.PeasantSandals, 2 => GearCatalog.TrailblazerBoots, 3 => GearCatalog.IronSabatons, 4 => GearCatalog.WarstriderBoots, _ => GearCatalog.WindrunnerBoots };
+                }
+            }
 
             // --- HEAD (5 Tiers mapped cleanly across 3 distinct sculpted helms!) ---
             GearDef headDef = !string.IsNullOrEmpty(head) ? GearCatalog.GetGear(head) : null;
@@ -207,8 +260,16 @@ namespace Incremental.Player
             SetActiveSafe(packRuneforgedVisual, pack == GearCatalog.PackRuneforged);
             SetActiveSafe(packTitanVisual, pack == GearCatalog.PackTitan);
 
+            // --- ALWAYS-ON HIP LANTERNS (4 Tiers!) ---
+            SetActiveSafe(lanternIronVisual, lantern == GearCatalog.LanternIron);
+            SetActiveSafe(lanternBrassVisual, lantern == GearCatalog.LanternBrass);
+            SetActiveSafe(lanternEmberstoneVisual, lantern == GearCatalog.LanternEmberstone);
+            SetActiveSafe(lanternSunforgedVisual, lantern == GearCatalog.LanternSunforged);
+
             // --- ACTIVE IN-HAND WEAPON / TOOL ---
-            string activeHand = state != null ? state.EquippedGearId : string.Empty;
+            string activeHand = _studioPreviewActive
+                ? _studioWeaponGearId
+                : (state != null ? state.EquippedGearId : string.Empty);
             if (isPaperdollPreview && string.IsNullOrEmpty(activeHand) && state != null)
             {
                 activeHand = state.GetEquippedGearIdInSlot(GameState.SlotWeapon);
@@ -234,27 +295,38 @@ namespace Incremental.Player
             SetActiveSafe(weaponKnightSword, false);
             SetActiveSafe(weaponBladeOfBoars, false);
             SetActiveSafe(weaponDagger, false);
+            SetActiveSafe(weaponTorch, false);
 
-            if (string.IsNullOrEmpty(gearId)) return;
+            if (string.IsNullOrEmpty(gearId))
+            {
+                if (_lightController != null) _lightController.ApplyLightsImmediate();
+                return;
+            }
             var def = GearCatalog.GetGear(gearId);
-            if (def == null) return;
+            if (def == null)
+            {
+                if (_lightController != null) _lightController.ApplyLightsImmediate();
+                return;
+            }
 
             // 5 Wood Axes
-            if (gearId == GearCatalog.StoneAxe) { SetActiveSafe(toolStoneAxe, true); return; }
-            if (gearId == GearCatalog.IronAxe) { SetActiveSafe(toolIronAxe != null ? toolIronAxe : toolStoneAxe, true); return; }
-            if (gearId == GearCatalog.IronwoodHatchet) { SetActiveSafe(toolIronwoodCleaver, true); return; }
-            if (gearId == GearCatalog.StormwoodWaraxe) { SetActiveSafe(toolStormwoodWaraxe, true); return; }
-            if (gearId == GearCatalog.WorldsplitterAxe) { SetActiveSafe(toolWorldsplitterAxe != null ? toolWorldsplitterAxe : toolStormwoodWaraxe, true); return; }
+            if (gearId == GearCatalog.StoneAxe) { SetActiveSafe(toolStoneAxe, true); NotifyLight(); return; }
+            if (gearId == GearCatalog.IronAxe) { SetActiveSafe(toolIronAxe != null ? toolIronAxe : toolStoneAxe, true); NotifyLight(); return; }
+            if (gearId == GearCatalog.IronwoodHatchet) { SetActiveSafe(toolIronwoodCleaver, true); NotifyLight(); return; }
+            if (gearId == GearCatalog.StormwoodWaraxe) { SetActiveSafe(toolStormwoodWaraxe, true); NotifyLight(); return; }
+            if (gearId == GearCatalog.WorldsplitterAxe) { SetActiveSafe(toolWorldsplitterAxe != null ? toolWorldsplitterAxe : toolStormwoodWaraxe, true); NotifyLight(); return; }
 
             // 5 Mining Pickaxes
             if (gearId == GearCatalog.StonePickaxe || gearId == GearCatalog.IronPickaxe)
             {
                 SetActiveSafe(toolStonePickaxe, true);
+                NotifyLight();
                 return;
             }
             if (def.Slot == GearSlot.MiningTool)
             {
                 SetActiveSafe(toolStormsteelPickaxe, true);
+                NotifyLight();
                 return;
             }
 
@@ -264,6 +336,7 @@ namespace Incremental.Player
                 if (def.RequiredStationRank <= 2) SetActiveSafe(weaponBoarClub, true);
                 else if (def.RequiredStationRank == 3) SetActiveSafe(weaponStormguardMace, true);
                 else SetActiveSafe(weaponWarhammer != null ? weaponWarhammer : weaponStormguardMace, true);
+                NotifyLight();
                 return;
             }
 
@@ -273,6 +346,7 @@ namespace Incremental.Player
                 if (def.RequiredStationRank <= 2) SetActiveSafe(weaponShortSword != null ? weaponShortSword : weaponBladeOfBoars, true);
                 else if (def.RequiredStationRank <= 4) SetActiveSafe(weaponKnightSword != null ? weaponKnightSword : weaponBladeOfBoars, true);
                 else SetActiveSafe(weaponBladeOfBoars, true);
+                NotifyLight();
                 return;
             }
 
@@ -280,7 +354,22 @@ namespace Incremental.Player
             if (def.WeaponStyle == WeaponStyle.Dagger)
             {
                 SetActiveSafe(weaponDagger != null ? weaponDagger : weaponShortSword, true);
+                NotifyLight();
+                return;
             }
+
+            // Frontier Torch Weapon
+            if (def.WeaponStyle == WeaponStyle.Torch)
+            {
+                SetActiveSafe(weaponTorch != null ? weaponTorch : weaponBoarClub, true);
+            }
+
+            NotifyLight();
+        }
+
+        private void NotifyLight()
+        {
+            if (_lightController != null) _lightController.ApplyLightsImmediate();
         }
 
         public Vector3 GetBackpackWorldPoint()

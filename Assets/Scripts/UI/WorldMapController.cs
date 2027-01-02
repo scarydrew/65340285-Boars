@@ -304,13 +304,19 @@ namespace Incremental.UI
                     PositionWorldMarker(_markerDeathLoot, deathPile.transform.position.x, deathPile.transform.position.z, center, half);
             }
 
-            // Position all 5 Fixed-Tier Frontier World Bosses (T1..T5)
+            // Position revealed or defeated Frontier World Bosses (T1..T5)
+            // Players can still stumble upon unrevealed bosses in the world, while Derrick Hartman reveals & marks them!
             var bosses = Incremental.Progression.WorldBossCatalog.AllBosses;
             var state = GameState.Instance;
             for (int i = 0; i < bosses.Length && i < _worldBossMarkers.Length; i++)
             {
                 if (_worldBossMarkers[i] == null) continue;
                 bool slain = state != null && state.IsWorldBossDefeated(bosses[i].Id);
+                bool revealed = state != null && state.IsWorldBossRevealed(bosses[i].Tier);
+                bool showMarker = slain || revealed;
+                _worldBossMarkers[i].EnableInClassList("hidden", !showMarker);
+                if (!showMarker) continue;
+
                 PositionWorldMarker(_worldBossMarkers[i], bosses[i].WorldPosition.x, bosses[i].WorldPosition.z, center, half);
                 if (_worldBossIcons[i] != null)
                     _worldBossIcons[i].text = slain ? "✓" : "⚔";

@@ -54,7 +54,7 @@ namespace Incremental.Progression
                 SlamDamage = 82.0,
                 BonusXp = 220.0,
                 RewardTitle = "Mark of the Alpha",
-                RewardSummary = "+20% Base Damage & +15% Move Speed (Permanent)",
+                RewardSummary = "+40% Base Damage, +20% Move Speed & +15% Swing Speed (Permanent)",
                 AuraColor = new Color(0.95f, 0.32f, 0.22f)
             },
             new WorldBossDef
@@ -71,7 +71,7 @@ namespace Incremental.Progression
                 SlamDamage = 410.0,
                 BonusXp = 1_800.0,
                 RewardTitle = "Warlord's Bastion",
-                RewardSummary = "+25% Max Health & +25% Armor Defense (Permanent)",
+                RewardSummary = "+50% Max Health, +50% Armor Defense & +30% Max Stamina (Permanent)",
                 AuraColor = new Color(0.98f, 0.56f, 0.16f)
             },
             new WorldBossDef
@@ -88,7 +88,7 @@ namespace Incremental.Progression
                 SlamDamage = 1_900.0,
                 BonusXp = 18_000.0,
                 RewardTitle = "Cyclopean Sweep",
-                RewardSummary = "+3 Cleave Targets & +1.25m Cleave Reach (Permanent)",
+                RewardSummary = "+8 Cleave Targets, +3.5m Cleave Reach & +25% All Resource Yield (Permanent)",
                 AuraColor = new Color(0.36f, 0.72f, 1.00f)
             },
             new WorldBossDef
@@ -105,7 +105,7 @@ namespace Incremental.Progression
                 SlamDamage = 8_400.0,
                 BonusXp = 185_000.0,
                 RewardTitle = "Hydra's Venom",
-                RewardSummary = "+15% Crit Chance & +0.75x Crit Multiplier (Permanent)",
+                RewardSummary = "+20% Crit Chance, +1.50x Crit Multiplier & +35% Boar XP (Permanent)",
                 AuraColor = new Color(0.30f, 0.95f, 0.45f)
             },
             new WorldBossDef
@@ -122,7 +122,7 @@ namespace Incremental.Progression
                 SlamDamage = 36_000.0,
                 BonusXp = 1_800_000.0,
                 RewardTitle = "Dread Lord's Dominion",
-                RewardSummary = "+35% All Resource Yield, +35% Boar XP & +25% Base Damage (Permanent)",
+                RewardSummary = "+75% All Resource Yield, +75% Boar XP, +50% Base Damage & +4.0m Cleave Reach (Permanent)",
                 AuraColor = new Color(0.76f, 0.28f, 1.00f)
             }
         };
@@ -139,6 +139,13 @@ namespace Incremental.Progression
                     _bossById[AllBosses[i].Id] = AllBosses[i];
             }
             return _bossById.TryGetValue(id, out var def) ? def : null;
+        }
+
+        public static WorldBossDef GetByTier(int tier)
+        {
+            for (int i = 0; i < AllBosses.Length; i++)
+                if (AllBosses[i].Tier == tier) return AllBosses[i];
+            return null;
         }
     }
 }

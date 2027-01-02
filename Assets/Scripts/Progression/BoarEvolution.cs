@@ -62,7 +62,7 @@ namespace Incremental.Progression
                 BaseHp = 80.0, TreeHp = 72.0, RockHp = 72.0, AttackDamage = 15.0,
                 XpMultiplier = 1.0, MeatYieldMultiplier = 1.0, WoodStoneYieldMultiplier = 1.0,
                 VisualScale = 0.68f, HasTint = true,
-                Tint = new Color(1.00f, 0.96f, 0.90f),
+                Tint = new Color(1.000f, 0.960f, 0.900f),
                 EmissionColor = Color.black,
                 SpecularColor = new Color(0.24f, 0.20f, 0.18f),
                 Smoothness = 0.16f
@@ -76,7 +76,7 @@ namespace Incremental.Progression
                 BaseHp = 1_350.0, TreeHp = 960.0, RockHp = 960.0, AttackDamage = 110.0,
                 XpMultiplier = 5.5, MeatYieldMultiplier = 4.8, WoodStoneYieldMultiplier = 4.8,
                 VisualScale = 0.94f, HasTint = true,
-                Tint = new Color(1.00f, 0.56f, 0.34f),
+                Tint = new Color(1.000f, 0.560f, 0.340f),
                 EmissionColor = Color.black,
                 SpecularColor = new Color(0.75f, 0.45f, 0.24f),
                 Smoothness = 0.32f
@@ -90,7 +90,7 @@ namespace Incremental.Progression
                 BaseHp = 135_000.0, TreeHp = 92_000.0, RockHp = 92_000.0, AttackDamage = 390.0,
                 XpMultiplier = 32.0, MeatYieldMultiplier = 26.0, WoodStoneYieldMultiplier = 25.0,
                 VisualScale = 1.24f, HasTint = true,
-                Tint = new Color(0.54f, 0.68f, 0.86f),
+                Tint = new Color(0.540f, 0.680f, 0.860f),
                 EmissionColor = Color.black,
                 SpecularColor = new Color(0.88f, 0.95f, 1.00f),
                 Smoothness = 0.62f
@@ -104,7 +104,7 @@ namespace Incremental.Progression
                 BaseHp = 42_000_000.0, TreeHp = 28_000_000.0, RockHp = 28_000_000.0, AttackDamage = 2_200.0,
                 XpMultiplier = 190.0, MeatYieldMultiplier = 175.0, WoodStoneYieldMultiplier = 160.0,
                 VisualScale = 1.58f, HasTint = true,
-                Tint = new Color(0.95f, 0.34f, 0.24f),
+                Tint = new Color(0.950f, 0.340f, 0.240f),
                 EmissionColor = new Color(0.11f, 0.025f, 0.005f),
                 SpecularColor = new Color(1.00f, 0.50f, 0.24f),
                 Smoothness = 0.48f
@@ -118,9 +118,9 @@ namespace Incremental.Progression
                 BaseHp = 2_600_000_000.0, TreeHp = 1_700_000_000.0, RockHp = 1_700_000_000.0, AttackDamage = 13_000.0,
                 XpMultiplier = 1_200.0, MeatYieldMultiplier = 1_350.0, WoodStoneYieldMultiplier = 1_200.0,
                 VisualScale = 2.00f, HasTint = true,
-                Tint = new Color(0.60f, 0.36f, 0.92f),
-                EmissionColor = new Color(0.09f, 0.03f, 0.16f),
-                SpecularColor = new Color(0.92f, 0.78f, 1.00f),
+                Tint = new Color(0.875f, 0.047f, 0.047f),
+                EmissionColor = new Color(0.16f, 0.015f, 0.015f),
+                SpecularColor = new Color(1.00f, 0.72f, 0.38f),
                 Smoothness = 0.65f
             }
         };

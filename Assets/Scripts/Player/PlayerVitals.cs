@@ -85,6 +85,14 @@ namespace Incremental.Player
             if (IsDead || IsRestingAtCampfire) return;
 
             float passiveStam = StatCalculator.GetPassiveStaminaRegenPerSec(GameState.Instance);
+            // Boss Adrenaline: steady stamina recovery during active boss duels so early-game heroes
+            // never run permanently dry of stamina mid-fight far from the Starter Campfire!
+            bool inBossFight = WorldBossEntity.ActiveEngagedBossTier > 0 ||
+                               GrieferFinalBoss.IsFightActive ||
+                               (WorldSpawner.Instance != null && WorldSpawner.Instance.ActiveFinalBoss != null);
+            if (inBossFight)
+                passiveStam = Mathf.Max(passiveStam, 6.5f);
+
             if (passiveStam > 0.01f && CurrentStamina < MaxStamina)
             {
                 CurrentStamina = Mathf.Min(MaxStamina, CurrentStamina + passiveStam * dt);
@@ -98,6 +106,23 @@ namespace Incremental.Player
                 double hpRegen = StatCalculator.GetPassiveHealthRegenPerSec(GameState.Instance);
                 CurrentHealth = Math.Min(maxHp, CurrentHealth + hpRegen * dt);
                 GameEvents.RaiseHealthChanged(CurrentHealth, maxHp);
+            }
+        }
+
+        public void RestoreFromUltimate(float dt)
+        {
+            if (IsDead) return;
+            double maxHp = MaxHealth;
+            if (CurrentHealth < maxHp)
+            {
+                CurrentHealth = Math.Min(maxHp, CurrentHealth + maxHp * 0.04 * dt);
+                GameEvents.RaiseHealthChanged(CurrentHealth, maxHp);
+            }
+            float maxStam = MaxStamina;
+            if (CurrentStamina < maxStam)
+            {
+                CurrentStamina = Mathf.Min(maxStam, CurrentStamina + 12f * dt);
+                GameEvents.RaiseStaminaChanged(CurrentStamina, maxStam);
             }
         }
 

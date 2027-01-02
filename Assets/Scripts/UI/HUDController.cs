@@ -42,6 +42,15 @@ namespace Incremental.UI
         private readonly Queue<(int tierIndex, string tierName, long creditPerKill)> _pendingEvolutions =
             new Queue<(int, string, long)>();
         private bool _showingEvoModal;
+        private VisualElement _bossRewardModalBackdrop;
+        private Label _bossRewKicker;
+        private Label _bossRewBossName;
+        private Label _bossRewTitle;
+        private Label _bossRewSummary;
+        private Button _btnBossRewOk;
+        private readonly Queue<(string bossId, string bossName, string rewardSummary)> _pendingBossRewards =
+            new Queue<(string, string, string)>();
+        private bool _showingBossRewardModal;
         private VisualElement _crosshair;
 
         // Final Boss Siege & Grand Victory Screen elements
@@ -97,8 +106,13 @@ namespace Incremental.UI
         private Label _cmpCampMeta;
         private Label _cmpBoarPin;
         private Label _cmpBoarMeta;
+        private Label _cmpBossPin;
+        private Label _cmpBossMeta;
         private Label _cmpDeathPin;
         private Label _cmpDeathMeta;
+        private int _lastQuestBossDistInt = int.MinValue;
+        private string _lastQuestBossCard;
+        private int _lastQuestBossTier = -1;
         private bool _boarTrackActive;
         private Vector3 _boarTrackWorldPos;
         private float _boarTrackDist;
@@ -130,6 +144,8 @@ namespace Incremental.UI
         private Label _slotPickaxeName;
         private Label _slotClubName;
 
+        private VisualElement _ultChip;
+        private Label _ultLabel;
         private VisualElement _recallChip;
         private Label _recallLabel;
         private VisualElement _trackerChip;
@@ -238,6 +254,8 @@ namespace Incremental.UI
             GameEvents.OnSplitHordeChanged += HandleSplitHordeChanged;
             GameEvents.OnWorldBossHudChanged += HandleWorldBossHudChanged;
             GameEvents.OnWorldBossDefeated += HandleWorldBossDefeated;
+            GameEvents.OnUltimateStateChanged += HandleUltimateStateChanged;
+            GameEvents.OnGrieferBossDefeated += HandleGrieferBossDefeated;
             GameEvents.OnVictoryAchieved += HandleVictoryAchieved;
         }
 
@@ -276,6 +294,8 @@ namespace Incremental.UI
             GameEvents.OnSplitHordeChanged -= HandleSplitHordeChanged;
             GameEvents.OnWorldBossHudChanged -= HandleWorldBossHudChanged;
             GameEvents.OnWorldBossDefeated -= HandleWorldBossDefeated;
+            GameEvents.OnUltimateStateChanged -= HandleUltimateStateChanged;
+            GameEvents.OnGrieferBossDefeated -= HandleGrieferBossDefeated;
             GameEvents.OnVictoryAchieved -= HandleVictoryAchieved;
         }
 
@@ -303,6 +323,14 @@ namespace Incremental.UI
             _evoModalDesc = Root.Q<Label>("evo-modal-desc");
             _btnEvoOk = Root.Q<Button>("btn-evo-ok");
             _btnEvoOk?.RegisterCallback<ClickEvent>(_ => DismissEvolutionModal());
+
+            _bossRewardModalBackdrop = Root.Q<VisualElement>("boss-reward-modal-backdrop");
+            _bossRewKicker   = Root.Q<Label>("boss-rew-kicker");
+            _bossRewBossName = Root.Q<Label>("boss-rew-bossname");
+            _bossRewTitle    = Root.Q<Label>("boss-rew-title");
+            _bossRewSummary  = Root.Q<Label>("boss-rew-summary");
+            _btnBossRewOk    = Root.Q<Button>("btn-boss-rew-ok");
+            _btnBossRewOk?.RegisterCallback<ClickEvent>(_ => DismissBossRewardModal());
             _crosshair = Root.Q<VisualElement>("crosshair");
 
             _bossSiegeBanner = Root.Q<VisualElement>("boss-siege-banner");
@@ -352,6 +380,10 @@ namespace Incremental.UI
             _cmpCampMeta = Root.Q<Label>("cmp-camp-meta");
             _cmpBoarPin = Root.Q<Label>("cmp-boar-pin");
             _cmpBoarMeta = Root.Q<Label>("cmp-boar-meta");
+            _cmpBossPin = Root.Q<Label>("cmp-boss-pin");
+            _cmpBossMeta = Root.Q<Label>("cmp-boss-meta");
+            if (_cmpBossPin != null) _cmpBossPin.style.color = new Color(1.0f, 0.36f, 0.24f, 1f);
+            if (_cmpBossMeta != null) _cmpBossMeta.style.color = new Color(1.0f, 0.72f, 0.30f, 1f);
             _cmpDeathPin = Root.Q<Label>("cmp-death-pin");
             _cmpDeathMeta = Root.Q<Label>("cmp-death-meta");
 
@@ -377,6 +409,8 @@ namespace Incremental.UI
             _slotPickaxeName = Root.Q<Label>("slot-pickaxe-name");
             _slotClubName = Root.Q<Label>("slot-club-name");
 
+            _ultChip = Root.Q<VisualElement>("ult-chip");
+            _ultLabel = Root.Q<Label>("ult-label");
             _recallChip = Root.Q<VisualElement>("recall-chip");
             _recallLabel = Root.Q<Label>("recall-label");
             _trackerChip = Root.Q<VisualElement>("tracker-chip");
@@ -684,6 +718,37 @@ namespace Incremental.UI
                 }
             }
 
+            if (_cmpBossPin != null && _cmpBossMeta != null)
+            {
+                var trackedBoss = GameState.Instance != null ? GameState.Instance.GetActiveTrackedRevealedBoss() : null;
+                bool showBossPin = trackedBoss != null && !_bossActive;
+                _cmpBossPin.EnableInClassList("hidden", !showBossPin);
+                _cmpBossMeta.EnableInClassList("hidden", !showBossPin);
+                if (showBossPin)
+                {
+                    Vector2 toBoss = new Vector2(trackedBoss.WorldPosition.x - pPos.x, trackedBoss.WorldPosition.z - pPos.z);
+                    float qbDist = toBoss.magnitude;
+                    float qbDeg = Mathf.Atan2(toBoss.x, toBoss.y) * Mathf.Rad2Deg;
+                    float delta = Mathf.DeltaAngle(camYaw, qbDeg);
+                    float clamped = Mathf.Clamp(delta, -halfFov + 8f, halfFov - 8f);
+                    float px = halfW + (clamped / halfFov) * halfW;
+                    _cmpBossPin.style.left = px;
+                    string pinTxt = delta < -halfFov + 8f ? "◄⚔" : (delta > halfFov - 8f ? "⚔►" : "⚔");
+                    if (_cmpBossPin.text != pinTxt) _cmpBossPin.text = pinTxt;
+
+                    string qbCard = DegreesToCardinal(qbDeg);
+                    int qbDistInt = qbDist >= 1000f ? Mathf.RoundToInt(qbDist * 0.1f) * 10 : Mathf.RoundToInt(qbDist);
+                    if (qbDistInt != _lastQuestBossDistInt || qbCard != _lastQuestBossCard || trackedBoss.Tier != _lastQuestBossTier)
+                    {
+                        _lastQuestBossDistInt = qbDistInt;
+                        _lastQuestBossCard = qbCard;
+                        _lastQuestBossTier = trackedBoss.Tier;
+                        string dStr = qbDist >= 1000f ? $"{qbDist / 1000f:0.00}km" : $"{qbDistInt}m";
+                        _cmpBossMeta.text = $"⚔ T{trackedBoss.Tier} {trackedBoss.DisplayName.ToUpperInvariant()}: {dStr} {qbCard}";
+                    }
+                }
+            }
+
             if (_cmpDeathPin != null && _cmpDeathMeta != null)
             {
                 _cmpDeathPin.EnableInClassList("hidden", !_deathLootActive);
@@ -806,6 +871,18 @@ namespace Incremental.UI
             else
                 HandleDeathLootChanged(false, Vector3.zero, 0);
 
+            if (PlayerUltimateController.Instance != null)
+            {
+                bool hasUlt = PlayerUltimateController.GetBestUnlockedUltimate(state, out _, out _, out string uName);
+                HandleUltimateStateChanged(hasUlt, uName, PlayerUltimateController.Instance.IsActive,
+                    PlayerUltimateController.Instance.ActiveRemaining, PlayerUltimateController.Instance.CooldownRemaining);
+            }
+            else if (state != null)
+            {
+                bool hasUlt = PlayerUltimateController.GetBestUnlockedUltimate(state, out _, out _, out string uName);
+                HandleUltimateStateChanged(hasUlt, uName, false, 0f, 0f);
+            }
+
             if (PlayerCarryInventory.Instance != null)
             {
                 var c = PlayerCarryInventory.Instance;
@@ -890,8 +967,17 @@ namespace Incremental.UI
         private void HandleBoarPopulationChanged(long remaining, long total)
         {
             long slain = System.Math.Max(0L, total - remaining);
+            double pct = total > 0 ? System.Math.Clamp((slain * 100.0) / total, 0.0, 100.0) : 0.0;
+            string pctStr;
+            if (remaining <= 0 || pct >= 99.9995) pctStr = "100%";
+            else if (slain == 0) pctStr = "0.00%";
+            else if (pct < 0.01) pctStr = $"{pct:0.0000}%";
+            else if (pct < 1.0) pctStr = $"{pct:0.000}%";
+            else if (pct < 10.0) pctStr = $"{pct:0.00}%";
+            else pctStr = $"{pct:0.0}%";
+
             if (_valBoars != null)
-                _valBoars.text = $"{slain:N0} / {total:N0}";
+                _valBoars.text = $"{slain:N0} / {total:N0} ({pctStr})";
 
             if (_valBoarsPct != null)
             {
@@ -914,11 +1000,31 @@ namespace Incremental.UI
             }
         }
 
+        private void HandleUltimateStateChanged(bool unlocked, string displayName, bool isActive, float activeRem, float cdRem)
+        {
+            if (_ultChip == null) return;
+            _ultChip.EnableInClassList("hidden", !unlocked);
+            if (!unlocked) return;
+
+            bool onCd = !isActive && cdRem > 0.1f;
+            _ultChip.EnableInClassList("ult-active", isActive);
+            _ultChip.EnableInClassList("ult-cooldown", onCd);
+            if (_ultLabel != null)
+            {
+                if (isActive)
+                    _ultLabel.text = $"{displayName} {Mathf.CeilToInt(activeRem)}s";
+                else if (onCd)
+                    _ultLabel.text = $"{displayName} ({Mathf.CeilToInt(cdRem)}s)";
+                else
+                    _ultLabel.text = $"{displayName} Ready";
+            }
+        }
+
         private void HandleHerdEvolved(int tierIndex, string tierName, long creditPerKill)
         {
             if (Root == null) return;
             _pendingEvolutions.Enqueue((tierIndex, tierName, creditPerKill));
-            if (!_showingEvoModal)
+            if (!_showingEvoModal && !_showingBossRewardModal)
                 ShowNextEvolutionModal();
         }
 
@@ -954,7 +1060,62 @@ namespace Incremental.UI
 
             _showingEvoModal = false;
             _evoModalBackdrop?.AddToClassList("hidden");
+            if (_pendingBossRewards.Count > 0)
+            {
+                ShowNextBossRewardModal();
+                return;
+            }
             if (_currentMenu == ActiveMenu.EvolutionModal)
+                GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
+        }
+
+        private void ShowNextBossRewardModal()
+        {
+            if (_pendingBossRewards.Count == 0 || _bossRewardModalBackdrop == null) return;
+            var rew = _pendingBossRewards.Dequeue();
+            _showingBossRewardModal = true;
+
+            var def = WorldBossCatalog.GetBoss(rew.bossId);
+            int tier = def != null ? def.Tier : 1;
+            string blessingTitle = def != null && !string.IsNullOrEmpty(def.RewardTitle)
+                ? def.RewardTitle
+                : "FRONTIER BOSS BLESSING";
+            string summary = !string.IsNullOrEmpty(rew.rewardSummary)
+                ? rew.rewardSummary
+                : (def != null ? def.RewardSummary : "Permanent Frontier Stat Blessing Unlocked!");
+
+            if (_bossRewKicker != null)
+                _bossRewKicker.text = $"TIER {tier} WORLD BOSS VANQUISHED · PERMANENT BLESSING!";
+            if (_bossRewBossName != null)
+                _bossRewBossName.text = (rew.bossName ?? "WORLD BOSS").ToUpperInvariant();
+            if (_bossRewTitle != null)
+                _bossRewTitle.text = blessingTitle.ToUpperInvariant();
+            if (_bossRewSummary != null)
+                _bossRewSummary.text = summary;
+
+            _bossRewardModalBackdrop.RemoveFromClassList("hidden");
+            GameEvents.RaiseMenuStateChanged(ActiveMenu.BossRewardModal);
+        }
+
+        public void DismissBossRewardModal()
+        {
+            if (!_showingBossRewardModal) return;
+            GameEvents.RaiseUiClick();
+
+            if (_pendingBossRewards.Count > 0)
+            {
+                ShowNextBossRewardModal();
+                return;
+            }
+
+            _showingBossRewardModal = false;
+            _bossRewardModalBackdrop?.AddToClassList("hidden");
+            if (_pendingEvolutions.Count > 0)
+            {
+                ShowNextEvolutionModal();
+                return;
+            }
+            if (_currentMenu == ActiveMenu.BossRewardModal)
                 GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
         }
 
@@ -1095,9 +1256,10 @@ namespace Incremental.UI
         private void HandleWorldBossDefeated(string bossId, string bossName, string rewardSummary)
         {
             _worldBossHudActive = false;
-            if (Root == null || _showingEvoModal) return;
-            if (_levelUpRoutine != null) StopCoroutine(_levelUpRoutine);
-            _levelUpRoutine = StartCoroutine(BannerMomentRoutine($"BOSS SLAIN: {bossName}"));
+            if (Root == null) return;
+            _pendingBossRewards.Enqueue((bossId, bossName, rewardSummary));
+            if (!_showingBossRewardModal && !_showingEvoModal)
+                ShowNextBossRewardModal();
         }
 
         private void HandleHealthChanged(double current, double max)
@@ -1152,6 +1314,32 @@ namespace Incremental.UI
             _bossSiegeBanner?.AddToClassList("hidden");
             _bossHpWrap?.AddToClassList("hidden");
 
+            // After defeating the Final Boar Boss + all its splits, the hero ascends & faces JERRY JANKINS!
+            if (CinematicDirector.Instance != null && !CinematicDirector.Instance.IsPlayingCinematic &&
+                (GameState.Instance == null || !GameState.Instance.GrieferDefeated))
+            {
+                CinematicDirector.Instance.PlayGrieferIntroCinematic();
+                return;
+            }
+            ShowVictoryModalNow();
+        }
+
+        private void HandleGrieferBossDefeated()
+        {
+            _bossActive = false;
+            _bossSiegeBanner?.AddToClassList("hidden");
+            _bossHpWrap?.AddToClassList("hidden");
+
+            if (CinematicDirector.Instance != null && !CinematicDirector.Instance.IsPlayingCinematic)
+            {
+                CinematicDirector.Instance.PlayOutroCinematic(ShowVictoryModalNow);
+                return;
+            }
+            ShowVictoryModalNow();
+        }
+
+        private void ShowVictoryModalNow()
+        {
             var state = GameState.Instance;
             if (state != null)
             {
@@ -1218,8 +1406,8 @@ namespace Incremental.UI
             if (Root == null) return;
             _displayedXpRatio = 0f;
             RefreshAbilityPointBadge(GameState.Instance);
-            // Never interrupt or visually compete with the Herd Evolution Milestone modal!
-            if (_showingEvoModal) return;
+            // Never interrupt or visually compete with the Herd Evolution or Boss Reward modals!
+            if (_showingEvoModal || _showingBossRewardModal) return;
             if (_levelUpRoutine != null)
                 StopCoroutine(_levelUpRoutine);
             _levelUpRoutine = StartCoroutine(LevelUpMomentRoutine(newLevel));
@@ -1282,7 +1470,10 @@ namespace Incremental.UI
         private void SyncMenuVisibility()
         {
             if (_hudRoot != null)
-                _hudRoot.EnableInClassList("hidden", _currentMenu == ActiveMenu.Title);
+                _hudRoot.EnableInClassList("hidden",
+                    _currentMenu == ActiveMenu.Title ||
+                    _currentMenu == ActiveMenu.Cinematic ||
+                    _currentMenu == ActiveMenu.NpcDialogue);
             if (_crosshair != null)
                 _crosshair.EnableInClassList("hidden", _currentMenu != ActiveMenu.None);
             if (_levelupBanner != null && _currentMenu != ActiveMenu.None)

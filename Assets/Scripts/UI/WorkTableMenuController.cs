@@ -74,20 +74,15 @@ namespace Incremental.UI
             _resSummary      = Root.Q<Label>("wt-res-summary");
             _closeBtn        = Root.Q<Button>("btn-close-wt");
             _gearList        = Root.Q<VisualElement>("gear-list");
+            _filterBar       = Root.Q<VisualElement>("wt-filter-bar");
 
-            // Create dynamic category filter bar directly above the gear ScrollView
-            if (_stationSubtitle != null && _stationSubtitle.parent != null)
+            // Fallback if an older UXML copy omits wt-filter-bar
+            if (_filterBar == null && _stationSubtitle != null && _stationSubtitle.parent != null)
             {
-                _filterBar = Root.Q<VisualElement>("wt-filter-bar");
-                if (_filterBar == null)
-                {
-                    _filterBar = new VisualElement { name = "wt-filter-bar" };
-                    _filterBar.style.flexDirection = FlexDirection.Row;
-                    _filterBar.style.flexWrap = Wrap.Wrap;
-                    _filterBar.style.marginBottom = 10;
-                    int idx = _stationSubtitle.parent.IndexOf(_stationSubtitle);
-                    _stationSubtitle.parent.Insert(idx + 1, _filterBar);
-                }
+                _filterBar = new VisualElement { name = "wt-filter-bar" };
+                _filterBar.AddToClassList("wt-filter-bar");
+                int idx = _stationSubtitle.parent.IndexOf(_stationSubtitle);
+                _stationSubtitle.parent.Insert(idx + 1, _filterBar);
             }
 
             if (_closeBtn != null)
@@ -138,7 +133,7 @@ namespace Incremental.UI
         {
             CraftingStationKind.WorkTable => new[]
             {
-                ("ALL", "All (15)"), ("PACK", "Backpacks (5)"), ("AXE", "Wood Axes (5)"), ("PICK", "Pickaxes (5)")
+                ("ALL", "All (20)"), ("LIGHT", "Torch & Lanterns (5)"), ("PACK", "Backpacks (5)"), ("AXE", "Wood Axes (5)"), ("PICK", "Pickaxes (5)")
             },
             CraftingStationKind.WeaponSmithy => new[]
             {
@@ -160,6 +155,7 @@ namespace Incremental.UI
             if (_activeFilter == "ALL") return true;
             return _activeFilter switch
             {
+                "LIGHT"     => g.Slot == GearSlot.Lantern || g.WeaponStyle == WeaponStyle.Torch,
                 "PACK"      => g.Slot == GearSlot.Backpack,
                 "AXE"       => g.Slot == GearSlot.WoodTool,
                 "PICK"      => g.Slot == GearSlot.MiningTool,
@@ -196,25 +192,9 @@ namespace Incremental.UI
                 {
                     text = label
                 };
-                btn.style.height = 30;
-                btn.style.marginRight = 6;
-                btn.style.marginBottom = 5;
-                btn.style.paddingLeft = 12;
-                btn.style.paddingRight = 12;
-                btn.style.borderTopLeftRadius = 6;
-                btn.style.borderTopRightRadius = 6;
-                btn.style.borderBottomLeftRadius = 6;
-                btn.style.borderBottomRightRadius = 6;
-                btn.style.borderTopWidth = 1.5f;
-                btn.style.borderBottomWidth = 1.5f;
-                btn.style.borderLeftWidth = 1.5f;
-                btn.style.borderRightWidth = 1.5f;
-                btn.style.fontSize = 13;
-                btn.style.unityFontStyleAndWeight = FontStyle.Bold;
-                btn.style.backgroundColor = selected ? new Color(0.76f, 0.56f, 0.18f, 1f) : new Color(0.14f, 0.11f, 0.08f, 0.92f);
-                btn.style.borderTopColor = btn.style.borderBottomColor = btn.style.borderLeftColor = btn.style.borderRightColor =
-                    selected ? new Color(0.98f, 0.84f, 0.44f, 1f) : new Color(0.38f, 0.30f, 0.20f, 0.9f);
-                btn.style.color = selected ? new Color(0.08f, 0.06f, 0.03f, 1f) : new Color(0.88f, 0.84f, 0.76f, 1f);
+                btn.AddToClassList("wt-tab-btn");
+                if (key == "LIGHT") btn.AddToClassList("wt-tab-light");
+                if (selected) btn.AddToClassList("wt-tab-selected");
                 _filterBar.Add(btn);
             }
         }
@@ -239,21 +219,21 @@ namespace Incremental.UI
             {
                 CraftingStationKind.WorkTable => (
                     "CAMP WORK TABLE",
-                    $"Packs, Axes & Picks (Lv {stationRank}/5)",
-                    "Craft 5 Tiers of chained Backpacks, Wood Axes, and Mining Pickaxes! Upgrade Work Table at the Frontier Inn as the Herd evolves.",
-                    "Hotbar: [1] Fists  ·  [2] Axe  ·  [3] Pickaxe  ·  [I] 13-Slot Paperdoll"
+                    $"Packs, Tools & Night Lights (Lv {stationRank}/5)",
+                    "Craft a handheld Frontier Torch (Lv 1), 4 chained always-on Hip Lanterns (Lv 2–5), plus 5 Tiers of Backpacks, Axes & Pickaxes!",
+                    "Hotbar: [1] Fists  ·  [2] Axe  ·  [3] Pickaxe  ·  [4] Weapon/Torch  ·  [I] Paperdoll"
                 ),
                 CraftingStationKind.WeaponSmithy => (
                     "WEAPON SMITHY",
                     $"Maces, Swords & Daggers (Lv {stationRank}/5)",
                     "Choose your combat style across 5 Tiers: heavy-crit Clubs & Maces, wide-cleave Swords, or blinding-speed Daggers!",
-                    "Hotbar: [1] Fists  ·  [4] Active Weapon  ·  [I] 13-Slot Paperdoll"
+                    "Hotbar: [1] Fists  ·  [4] Active Weapon  ·  [I] 14-Slot Paperdoll"
                 ),
                 CraftingStationKind.ArmorForge => (
                     "ARMOR FORGE",
                     $"6-Slot Armor Sets (Lv {stationRank}/5)",
                     "Forge decoupled Head, Shoulders, Chest, Hands (Gloves), Legs & Feet (Boots) across 5 Tiers — every piece appears on your hero!",
-                    "Open [I] Inventory anytime to inspect all 13 Paperdoll slots in 3D!"
+                    "Open [I] Inventory anytime to inspect all 14 Paperdoll slots in 3D!"
                 ),
                 _ => (
                     "JEWELER'S BENCH",

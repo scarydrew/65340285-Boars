@@ -179,6 +179,11 @@
                         <ui:Toggle name="tgl-compass" value="true" class="setting-toggle" />
                         <ui:Label text="" class="setting-val" />
                     </ui:VisualElement>
+                    <ui:VisualElement class="setting-row">
+                        <ui:Label text="Cinematic Subtitles" class="setting-label" />
+                        <ui:Toggle name="tgl-subtitles" value="true" class="setting-toggle" />
+                        <ui:Label text="" class="setting-val" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
 
                 <!-- TAB 4: AUDIO -->
@@ -259,8 +264,8 @@
                     <ui:VisualElement class="keybinds-card">
                         <ui:Label text="WASD — Move   ·   Shift — Sprint   ·   Space — Jump   ·   LMB — Punch / Swing" class="keybind-line" />
                         <ui:Label text="E — Interact / Pickup   ·   Q — Toss Carried Item   ·   1–4 — Equip Tools &amp; Weapons" class="keybind-line" />
-                        <ui:Label text="U — Skills &amp; Upgrades   ·   I — 13-Slot Inventory   ·   M — Frontier World Map" class="keybind-line" />
-                        <ui:Label text="H — Recall to Camp   ·   G — Track Nearest Boar   ·   ESC — Pause   ·   F1 — Dev Tools" class="keybind-line" />
+                        <ui:Label text="U — Skills &amp; Upgrades   ·   I — 14-Slot Inventory   ·   M — Frontier World Map" class="keybind-line" />
+                        <ui:Label text="R — Class Ultimate   ·   H — Recall to Camp   ·   G — Track Nearest Boar   ·   ESC — Pause   ·   F1 — Dev Tools" class="keybind-line" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:ScrollView>

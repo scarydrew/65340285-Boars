@@ -1,4 +1,5 @@
 using Incremental.Core;
+using Incremental.Tuning;
 using Incremental.World;
 using Unity.Cinemachine;
 using Unity.Scripting.LifecycleManagement;
@@ -40,6 +41,8 @@ namespace Incremental.Player
         private CinemachineOrbitalFollow _orbital;
         private float _verticalVelocity;
         private bool _wasGrounded = true;
+        private bool _isJumping;
+        private float _airborneTime;
         private ActiveMenu _activeMenu = ActiveMenu.Title;
         private bool _devToolsOpen;
 
@@ -84,6 +87,18 @@ namespace Incremental.Player
         {
             if (_mainCam == null) _mainCam = Camera.main;
 
+            // Tuning Studio Showcase Mode: keep cursor free for Monitor 2 Web Slider Studio & drive forced preview anims!
+            if (TuningStudioStage.Instance != null && TuningStudioStage.Instance.IsStudioActive)
+            {
+                if (UnityEngine.Cursor.lockState != CursorLockMode.None)
+                {
+                    UnityEngine.Cursor.lockState = CursorLockMode.None;
+                    UnityEngine.Cursor.visible = true;
+                }
+                proceduralAnim?.UpdateAnimation(0f, true, Time.deltaTime);
+                return;
+            }
+
             // Gentle cinematic orbit around the camp & endless boar sea while on the Title Screen!
             if (_activeMenu == ActiveMenu.Title)
             {
@@ -93,6 +108,14 @@ namespace Incremental.Player
                     _orbital.VerticalAxis.Value = Mathf.Lerp(_orbital.VerticalAxis.Value, 22f, Time.unscaledDeltaTime * 2f);
                 }
                 proceduralAnim?.UpdateAnimation(0f, true, Time.deltaTime);
+                return;
+            }
+
+            // Cutscene mode: CinematicDirector owns player position, pose & camera!
+            if (_activeMenu == ActiveMenu.Cinematic)
+            {
+                IsMovingOnGround = false;
+                CurrentPlanarSpeed = 0f;
                 return;
             }
 
@@ -118,8 +141,9 @@ namespace Incremental.Player
             Vector3 curPos = transform.position;
             if ((curPos.x * curPos.x + curPos.z * curPos.z) <= campSpeedCapRadius * campSpeedCapRadius)
             {
-                bool bossFightInCamp = WorldSpawner.Instance != null &&
-                    (WorldSpawner.Instance.ActiveFinalBoss != null || WorldSpawner.Instance.IsSplitHordeActive);
+                bool bossFightInCamp = GrieferFinalBoss.IsFightActive ||
+                    (WorldSpawner.Instance != null &&
+                    (WorldSpawner.Instance.ActiveFinalBoss != null || WorldSpawner.Instance.IsSplitHordeActive));
                 float cap = bossFightInCamp ? Mathf.Max(campMaxMoveSpeed, 14.5f) : campMaxMoveSpeed;
                 moveSpeed = Mathf.Min(moveSpeed, cap);
             }
@@ -134,22 +158,71 @@ namespace Incremental.Player
             Vector3 desiredDir = camForward * moveInput.y + camRight * moveInput.x;
             if (desiredDir.sqrMagnitude > 1f) desiredDir.Normalize();
 
-            bool grounded = _cc.isGrounded;
-            if (grounded && !_wasGrounded && _verticalVelocity < -4f)
-                proceduralAnim?.TriggerLandSquash();
-            _wasGrounded = grounded;
+            bool wasGrounded = _wasGrounded;
+            bool jumpedThisFrame = false;
 
-            if (grounded && _verticalVelocity < 0f)
+            if (wasGrounded && !_isJumping && _verticalVelocity < 0f)
                 _verticalVelocity = -2f;
 
-            if (grounded && jumpPressed)
+            if (wasGrounded && jumpPressed)
+            {
                 _verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                _isJumping = true;
+                jumpedThisFrame = true;
+            }
 
-            _verticalVelocity += gravity * Time.deltaTime;
+            float dt = Time.deltaTime;
+            _verticalVelocity += gravity * dt;
 
-            Vector3 velocity = desiredDir * moveSpeed;
-            velocity.y = _verticalVelocity;
-            _cc.Move(velocity * Time.deltaTime);
+            Vector3 moveDelta = desiredDir * (moveSpeed * dt);
+            moveDelta.y = _verticalVelocity * dt;
+
+            // Smooth downhill slope-sticking: when running downhill without jumping, match the terrain drop
+            // inside the same CharacterController.Move() call so the hero hugs slopes cleanly instead of bouncing/skipping!
+            bool snappedToSlope = false;
+            if (wasGrounded && !jumpedThisFrame && !_isJumping && desiredDir.sqrMagnitude > 0.0001f)
+            {
+                float curGroundY = WorldSpawner.SampleGroundHeight(transform.position.x, transform.position.z);
+                float nextGroundY = WorldSpawner.SampleGroundHeight(transform.position.x + moveDelta.x, transform.position.z + moveDelta.z);
+                float drop = curGroundY - nextGroundY;
+                float horizStep = Mathf.Sqrt(moveDelta.x * moveDelta.x + moveDelta.z * moveDelta.z);
+                float maxStickDrop = Mathf.Max(0.28f, horizStep * 1.25f);
+                if (drop > 0.001f && drop <= maxStickDrop && Mathf.Abs(transform.position.y - curGroundY) <= 0.50f)
+                {
+                    moveDelta.y = Mathf.Min(moveDelta.y, -(drop + 0.08f));
+                    snappedToSlope = true;
+                }
+            }
+
+            CollisionFlags moveFlags = _cc.Move(moveDelta);
+            bool grounded = _cc.isGrounded || (moveFlags & CollisionFlags.Below) != 0;
+
+            // Secondary gentle ground-snap if still hovering inches above a steep slope crest while not jumping
+            if (!grounded && wasGrounded && !jumpedThisFrame && !_isJumping)
+            {
+                float floorNow = WorldSpawner.SampleGroundHeight(transform.position.x, transform.position.z);
+                float gap = transform.position.y - floorNow;
+                if (gap > 0f && gap <= 0.48f)
+                {
+                    CollisionFlags snapFlags = _cc.Move(new Vector3(0f, -(gap + 0.05f), 0f));
+                    grounded = _cc.isGrounded || (snapFlags & CollisionFlags.Below) != 0;
+                    if (grounded) snappedToSlope = true;
+                }
+            }
+
+            if (grounded && _verticalVelocity <= 0f)
+            {
+                if (!wasGrounded && _airborneTime > 0.22f && _verticalVelocity < -6.5f)
+                    proceduralAnim?.TriggerLandSquash();
+                _isJumping = false;
+                _airborneTime = 0f;
+                if (snappedToSlope) _verticalVelocity = -2f;
+            }
+            else
+            {
+                _airborneTime += dt;
+            }
+            _wasGrounded = grounded;
 
             // Clamp to full 23.16 km x 23.16 km world boundary
             Vector3 pos = transform.position;
@@ -168,18 +241,23 @@ namespace Incremental.Player
                 transform.position = new Vector3(transform.position.x, floorY + 0.15f, transform.position.z);
                 _cc.enabled = true;
                 _verticalVelocity = 0f;
+                _isJumping = false;
+                _airborneTime = 0f;
+                grounded = true;
+                _wasGrounded = true;
             }
 
             if (desiredDir.sqrMagnitude > 0.01f)
             {
                 Quaternion targetRot = Quaternion.LookRotation(desiredDir, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * dt);
             }
 
+            bool animGrounded = grounded || (!_isJumping && _airborneTime < 0.16f);
             float normSpeed = desiredDir.magnitude * (sprint ? 1.2f : 1f);
-            IsMovingOnGround = grounded && desiredDir.sqrMagnitude > 0.04f;
+            IsMovingOnGround = animGrounded && desiredDir.sqrMagnitude > 0.04f;
             CurrentPlanarSpeed = IsMovingOnGround ? moveSpeed * desiredDir.magnitude : 0f;
-            proceduralAnim?.UpdateAnimation(normSpeed, grounded, Time.deltaTime);
+            proceduralAnim?.UpdateAnimation(normSpeed, animGrounded, dt);
         }
 
         public void TeleportTo(Vector3 worldPos)
@@ -192,6 +270,9 @@ namespace Incremental.Player
             _cc.enabled = false;
             transform.position = worldPos;
             _verticalVelocity = 0f;
+            _isJumping = false;
+            _airborneTime = 0f;
+            _wasGrounded = true;
             _cc.enabled = true;
 
             // Instantly warp Cinemachine so teleports & save-slot loads never fly through empty space!
@@ -211,6 +292,23 @@ namespace Incremental.Player
             dir.y = 0f;
             if (dir.sqrMagnitude > 0.001f)
                 transform.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+        }
+
+        public void SnapCameraBehindPlayer()
+        {
+            if (_orbital == null) _orbital = FindAnyObjectByType<CinemachineOrbitalFollow>();
+            if (_vcam == null) _vcam = FindAnyObjectByType<CinemachineCamera>();
+            if (_orbital != null)
+            {
+                _orbital.HorizontalAxis.Value = transform.eulerAngles.y;
+                _orbital.VerticalAxis.Value = 18f;
+                _orbital.RadialAxis.Value = 1.0f;
+            }
+            if (_vcam != null)
+            {
+                Transform target = cameraFollowTarget != null ? cameraFollowTarget : transform;
+                _vcam.OnTargetObjectWarped(target, Vector3.zero);
+            }
         }
 
         private Vector2 ReadMoveInput()

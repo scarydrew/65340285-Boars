@@ -42,10 +42,13 @@ namespace Incremental.Player
             var kb = Keyboard.current;
             var mouse = Mouse.current;
 
-            // Milestone, Boss Siege & Victory modals must be explicitly acknowledged via their buttons!
+            // Milestone, Boss Reward, Boss Siege, Victory & Cutscenes manage their own buttons/skip inputs!
             if (_activeMenu == ActiveMenu.EvolutionModal ||
+                _activeMenu == ActiveMenu.BossRewardModal ||
                 _activeMenu == ActiveMenu.BossSiegeModal ||
-                _activeMenu == ActiveMenu.VictoryModal)
+                _activeMenu == ActiveMenu.VictoryModal ||
+                _activeMenu == ActiveMenu.Cinematic ||
+                _activeMenu == ActiveMenu.NpcDialogue)
             {
                 UpdatePrompt(string.Empty);
                 return;

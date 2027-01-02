@@ -10,9 +10,10 @@
 }
 
 .map-window {
-    width: 920px;
+    width: 980px;
     max-width: 94%;
     max-height: 92%;
+    flex-direction: column;
     background-color: rgba(20, 22, 27, 0.96);
     border-width: 2px;
     border-color: rgba(212, 175, 92, 0.72);
@@ -22,6 +23,7 @@
 
 .map-header {
     flex-direction: row;
+    flex-shrink: 0;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 14px;
@@ -30,21 +32,32 @@
     border-bottom-color: rgba(255, 224, 140, 0.2);
 }
 
+.map-header-left {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 14px;
+}
+
 .map-title {
     font-size: 24px;
     color: #FFE066;
     -unity-font-style: bold;
     letter-spacing: 1.5px;
+    white-space: normal;
 }
 
 .map-subtitle {
-    font-size: 14px;
+    font-size: 13px;
     color: rgba(240, 236, 224, 0.86);
     margin-top: 2px;
+    white-space: normal;
 }
 
 .map-header-actions {
     flex-direction: row;
+    flex-shrink: 0;
     align-items: center;
 }
 
@@ -54,10 +67,10 @@
     border-color: rgba(160, 176, 200, 0.35);
     border-radius: 6px;
     color: #E2E6EE;
-    font-size: 14px;
+    font-size: 13px;
     -unity-font-style: bold;
-    padding: 7px 14px;
-    margin-right: 6px;
+    padding: 6px 10px;
+    margin-right: 5px;
 }
 
 .zoom-btn:hover {
@@ -71,15 +84,16 @@
 }
 
 .close-btn {
+    flex-shrink: 0;
     background-color: rgba(110, 38, 38, 0.85);
     border-width: 1px;
     border-color: rgba(255, 130, 120, 0.5);
     border-radius: 6px;
     color: #FFFFFF;
-    font-size: 14px;
+    font-size: 13px;
     -unity-font-style: bold;
-    padding: 7px 14px;
-    margin-left: 8px;
+    padding: 6px 12px;
+    margin-left: 6px;
 }
 
 .close-btn:hover {
@@ -89,9 +103,11 @@
 .map-body {
     flex-direction: row;
     justify-content: space-between;
+    align-items: stretch;
 }
 
 .map-frame {
+    flex-shrink: 0;
     width: 500px;
     height: 500px;
     border-width: 2px;
@@ -112,16 +128,19 @@
 
 .map-dir {
     position: absolute;
+    width: 20px;
+    height: 18px;
+    -unity-text-align: middle-center;
     font-size: 13px;
     color: rgba(255, 245, 210, 0.85);
     -unity-font-style: bold;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
 }
 
-.map-dir-n { top: 8px; left: 244px; }
-.map-dir-s { bottom: 8px; left: 245px; }
-.map-dir-w { left: 10px; top: 242px; }
-.map-dir-e { right: 10px; top: 242px; }
+.map-dir-n { top: 8px; left: 50%; margin-left: -10px; }
+.map-dir-s { bottom: 8px; left: 50%; margin-left: -10px; }
+.map-dir-w { left: 8px; top: 50%; margin-top: -9px; }
+.map-dir-e { right: 8px; top: 50%; margin-top: -9px; }
 
 .marker-camp {
     position: absolute;
@@ -172,7 +191,10 @@
 }
 
 .map-sidebar {
-    width: 336px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-left: 16px;
     flex-direction: column;
     justify-content: space-between;
 }
@@ -198,6 +220,7 @@
     font-size: 14px;
     color: #F2F4F7;
     margin-bottom: 4px;
+    white-space: normal;
 }
 
 .stat-gold {
@@ -212,6 +235,7 @@
 }
 
 .legend-dot {
+    flex-shrink: 0;
     width: 12px;
     height: 12px;
     border-radius: 6px;
@@ -226,8 +250,11 @@
 .dot-boss { background-color: #C86BFF; }
 
 .legend-text {
+    flex-shrink: 1;
+    min-width: 0;
     font-size: 14px;
     color: rgba(242, 244, 248, 0.94);
+    white-space: normal;
 }
 
 .recall-btn {

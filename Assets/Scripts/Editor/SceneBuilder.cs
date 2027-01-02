@@ -40,6 +40,27 @@ namespace Incremental.Editor
         private const string PathPaidW02ClipAttack1  = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_attack_01.fbx";
         private const string PathPaidW02ClipAttack2  = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_attack_02.fbx";
         private const string PathPaidW02ClipAttack3  = "Assets/PaidAssets/StylizedWarrior_02/Animations/AS_attack_03.fbx";
+
+        // Overgeared Intro Villain (Stylized Warrior 04) & Main Town Strategist NPC (Stylized Warrior 06)
+        private const string PathPaidWarrior04Prefab = "Assets/PaidAssets/StylizedWarrior_04/Prefab/SK_Warrior_04.prefab";
+        private const string PathPaidWarrior04Fbx    = "Assets/PaidAssets/StylizedWarrior_04/BaseMesh/SK_Warrior_04.fbx";
+        private const string PathPaidW04Controller   = "Assets/PaidAssets/StylizedWarrior_04/Warrior04CinematicController.controller";
+        private const string PathPaidW04ClipIdle     = "Assets/PaidAssets/StylizedWarrior_04/Animations/AS_idle_aggressive_weapon.fbx";
+        private const string PathPaidW04ClipWalk     = "Assets/PaidAssets/StylizedWarrior_04/Animations/AS_walk_weapon.fbx";
+        private const string PathPaidW04ClipRun      = "Assets/PaidAssets/StylizedWarrior_04/Animations/AS_run_weapon.fbx";
+        private const string PathPaidW04ClipAttack1  = "Assets/PaidAssets/StylizedWarrior_04/Animations/AS_attack_01.fbx";
+        private const string PathPaidW04ClipAttack2  = "Assets/PaidAssets/StylizedWarrior_04/Animations/AS_attack_02.fbx";
+        private const string PathPaidW04ClipAttack3  = "Assets/PaidAssets/StylizedWarrior_04/Animations/AS_attack_03.fbx";
+
+        private const string PathPaidWarrior06Prefab = "Assets/PaidAssets/StylizedWarrior_06/Prefab/SK_Warrior_06.prefab";
+        private const string PathPaidWarrior06Fbx    = "Assets/PaidAssets/StylizedWarrior_06/BaseMesh/SK_Warrior_06.fbx";
+        private const string PathPaidW06Controller   = "Assets/PaidAssets/StylizedWarrior_06/Warrior06NpcController.controller";
+        private const string PathPaidW06ClipIdle     = "Assets/PaidAssets/StylizedWarrior_06/Animations/AS_idle.fbx";
+        private const string PathPaidW06ClipWalk     = "Assets/PaidAssets/StylizedWarrior_06/Animations/AS_walk.fbx";
+        private const string PathPaidW06ClipTalk     = "Assets/PaidAssets/StylizedWarrior_06/Animations/AS_idle_weapon.fbx";
+        private const string PathPaidW06ClipCeleb    = "Assets/PaidAssets/StylizedWarrior_06/Animations/AS_attack_01.fbx";
+        private const string PathFallbackNpcPrefab   = "Assets/Hodaart/StylizedCharacterCollection1/Prefabs/Man.prefab";
+        private const string PathFallbackGriefer     = "Assets/RPGHero/Prefabs/RPGHeroPBR.prefab";
         private const string PathModularHeroPrefab   = "Assets/URP GanzSe Free Modular Character Pack/Prefabs/Modular Character/GanzSe Free Modular Character Update 1_1.prefab";
         private const string PathHeroController      = "Assets/Art/ModularHeroController.controller";
         private const string PathClipIdle            = "Assets/RPGHero/Animations/Idle_SwordShield.anim";
@@ -112,6 +133,12 @@ namespace Incremental.Editor
         private const string PathKnightSwordPaid     = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Stylized_Sword.prefab";
         private const string PathDaggerPaidPrefab    = "Assets/HIVEMIND/GlimvaleStylizedFantasyOpenWorld/URP/Art/Prefabs/SM_Knife.prefab";
         private const string PathGreatswordPrefab    = "Assets/EmbersStorm-Magic Weapons & Shields Pack/Prefabs/Greatsword (Forest).prefab";
+        private const string PathLowPolyWeaponsFbx   = "Assets/LowPolyWeaponsPack/FBX/LowPolyWeaponsPack.fbx";
+        private const string PathTorchBrazierFbx     = "Assets/HIVEMIND/Hearthvale/URP/Art/VFX/FireVFX/Commons/Props/WallBraziers/SM_Brazier_03.fbx";
+        private const string PathHipLanternPrefab    = "Assets/HIVEMIND/Hearthvale/URP/Art/Prefabs/SM_Lantern_a.prefab";
+        private const string PathLanternAlbedoTex    = "Assets/HIVEMIND/Hearthvale/URP/Art/Textures/Unique/T_Emberstone_Lanterns_BaseColor.png";
+        private const string PathLanternNormalTex    = "Assets/HIVEMIND/Hearthvale/URP/Art/Textures/Unique/T_Emberstone_Lanterns_Normal.png";
+        private const string PathLanternEmissiveTex  = "Assets/HIVEMIND/Hearthvale/URP/Art/Textures/Unique/T_Emberstone_Lanterns_Emissive.png";
 
         private const string PathPaidGroundMossAlbedo = "Assets/HIVEMIND/OniValley/URP/Art/Textures/Terrain_meshes/T_Ancienmoss_basecolor.PNG";
         private const string PathPaidGroundMossNormal = "Assets/HIVEMIND/OniValley/URP/Art/Textures/Terrain_meshes/T_Ancienmoss_normal.PNG";
@@ -144,7 +171,7 @@ namespace Incremental.Editor
         private const string PathFireAmbClip         = "Assets/Nature - Essentials/Ambiance_Firecamp_Small_Loop_Mono.wav";
         private const string PathFistBoarClip        = "Assets/Leohpaz/RPG_Essentials_Free/10_Battle_SFX/15_Impact_flesh_02.wav";
         private const string PathClubHitClip         = "Assets/IdiaSoftware/Blades&Bludgeonings-Free/BluntImpact-Wooden2-Free-1.ogg";
-        private const string PathMaceHitClip         = "Assets/FREE SOUND PACK_TM(355)/Retro(52)/Blunt6.wav";
+        private const string PathMaceHitClip         = "Assets/IdiaSoftware/Blades&Bludgeonings-Free/BluntImpact-Wooden2-Free-1.ogg";
         private const string PathSwordHitClip        = "Assets/Nature Sound FX/__Gift__/Weapons SFX/Sword/Sword_hitting the body (3).wav";
         private const string PathFistWoodClip        = "Assets/RegularImpactsSFX/ImpactWoodRaw01/SFX_impactwoodraw07.wav";
         private const string PathWoodChopClip        = "Assets/EG/KitchenAudioPack/kitchen_sfx/17_cut on wood.wav";
@@ -162,6 +189,17 @@ namespace Incremental.Editor
         private const string PathAnvilClip           = "Assets/Horror Elements/Hits/Hit_Anvil.wav";
         private const string PathTeleportClip        = "Assets/Leohpaz/RPG_Essentials_Free/12_Player_Movement_SFX/88_Teleport_02.wav";
         private const string PathUiClickClip         = "Assets/Free UI Click Sound Effects Pack/AUDIO/Plastic/SFX_UI_Click_Organic_Plastic_Wooden_Thin_Generic_1.wav";
+
+        public static void BuildAllBatch()
+        {
+            Debug.Log("[SceneBuilder.BuildAllBatch] " + BuildAll());
+        }
+
+        public static void BuildSceneAndWindowsPlayerBatch()
+        {
+            Debug.Log("[SceneBuilder.BuildSceneAndWindowsPlayerBatch] " + BuildAll());
+            TuningBuildHelper.BuildWindowsPlayer();
+        }
 
         [MenuItem("Incremental/Build MainCamp Scene")]
         public static string BuildAll()
@@ -234,6 +272,7 @@ namespace Incremental.Editor
             BuildManagers(
                 boarPrefab, boarCarcassPrefab, treePrefabs, rockPrefabs,
                 pickupPrefab, woodDropPrefab, stoneDropPrefab, borderWallPrefab, farGroundMat, mats["Particle"], mats["StormwindBlue"]);
+            BuildTownNpcAndCinematics(mats, player);
             BuildUI(panelSettings);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -1546,7 +1585,7 @@ namespace Incremental.Editor
                 root.transform,
                 new Vector3(0f, 3.25f, 0f),
                 "WORK TABLE",
-                "[E] Craft Tools & Packs",
+                "[E] Craft Tools, Packs & Lights",
                 new Color(0.92f, 0.68f, 0.30f),
                 builtGate: table);
 
@@ -2215,7 +2254,40 @@ namespace Incremental.Editor
             equip.isPaperdollPreview = false;
             anim.equipmentVisuals = equip;
 
-            BuildModularHeroBody(bodyRoot, mats, heroController, anim, equip);
+            Light torchLight = BuildModularHeroBody(bodyRoot, mats, heroController, anim, equip);
+
+            // Dynamic Night Illumination Controller (Held Frontier Torch + 4 Always-On Hip Lanterns!)
+            var lightCtrl = root.AddComponent<PlayerLightController>();
+            lightCtrl.equipmentVisuals = equip;
+            lightCtrl.hipLanternRoot = equip.hipLanternRoot;
+            lightCtrl.torchLight = torchLight;
+
+            if (equip.hipLanternRoot != null)
+            {
+                var hipLightGo = new GameObject("HipLanternGlowLight");
+                hipLightGo.transform.SetParent(equip.hipLanternRoot, false);
+                hipLightGo.transform.localPosition = new Vector3(-0.04f, -0.16f, 0.04f);
+                var hipPt = hipLightGo.AddComponent<Light>();
+                hipPt.type = LightType.Point;
+                hipPt.color = new Color(1.00f, 0.78f, 0.42f);
+                hipPt.intensity = 4.2f;
+                hipPt.range = 14f;
+                hipPt.shadows = LightShadows.None;
+                hipPt.enabled = false;
+                lightCtrl.lanternHipLight = hipPt;
+            }
+
+            var areaLightGo = new GameObject("HipLanternAreaFillLight");
+            areaLightGo.transform.SetParent(root.transform, false);
+            areaLightGo.transform.localPosition = new Vector3(0f, 3.2f, 0f);
+            var areaPt = areaLightGo.AddComponent<Light>();
+            areaPt.type = LightType.Point;
+            areaPt.color = new Color(1.00f, 0.84f, 0.54f);
+            areaPt.intensity = 2.0f;
+            areaPt.range = 16f;
+            areaPt.shadows = LightShadows.None;
+            areaPt.enabled = false;
+            lightCtrl.lanternAreaLight = areaPt;
 
             var handsAnchor = new GameObject("HandsCarryAnchor").transform;
             handsAnchor.SetParent(bodyRoot, false);
@@ -2250,6 +2322,14 @@ namespace Incremental.Editor
 
             root.AddComponent<PlayerCombatGatherer>();
             root.AddComponent<PlayerInteractor>();
+
+            // Castable 5-Rank Class Ultimate Controller ([R]) with subtle asset-pack spell VFX
+            var ultCtrl = root.AddComponent<PlayerUltimateController>();
+            ultCtrl.glowAdditiveMat = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/Nora Squad/Demo Particles/Materials/M_NS_FX_Glow_Additive.mat");
+            ultCtrl.starAdditiveMat = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/Nora Squad/Demo Particles/Materials/M_NS_FX_Star_Additive.mat");
+            ultCtrl.fireParticlePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PathBossFireBurstPrefab);
 
             // Golden Spirit Wisp VFX (NS_FX_Projectile_Fire) for [G] Hunter's Boar-Sense Horn!
             var tracker = root.AddComponent<BoarTrackerController>();
@@ -2426,14 +2506,14 @@ namespace Incremental.Editor
             return null;
         }
 
-        private static void BuildModularHeroBody(
+        private static Light BuildModularHeroBody(
             Transform parent,
             Dictionary<string, Material> mats,
             RuntimeAnimatorController heroController,
             PlayerProceduralAnim anim,
             HeroEquipmentVisuals equip)
         {
-            Transform chestBone = null, upperChestBone = null, spineBone = null;
+            Transform hipsBone = null, chestBone = null, upperChestBone = null, spineBone = null;
             Transform headBone = null, lArm = null, rArm = null, rFore = null, lLeg = null, rLeg = null, rHand = null;
 
             var paidW02Asset = AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidWarrior02Fbx);
@@ -2457,6 +2537,7 @@ namespace Incremental.Editor
                     hAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                     hAnim.enabled = true;
 
+                    hipsBone       = hAnim.GetBoneTransform(HumanBodyBones.Hips);
                     spineBone      = hAnim.GetBoneTransform(HumanBodyBones.Spine);
                     chestBone      = hAnim.GetBoneTransform(HumanBodyBones.Chest) ?? spineBone;
                     upperChestBone = hAnim.GetBoneTransform(HumanBodyBones.UpperChest) ?? chestBone;
@@ -2568,6 +2649,7 @@ namespace Incremental.Editor
                     hAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                     hAnim.enabled = true;
 
+                    hipsBone       = hAnim.GetBoneTransform(HumanBodyBones.Hips);
                     spineBone      = hAnim.GetBoneTransform(HumanBodyBones.Spine);
                     chestBone      = hAnim.GetBoneTransform(HumanBodyBones.Chest) ?? spineBone;
                     upperChestBone = hAnim.GetBoneTransform(HumanBodyBones.UpperChest) ?? chestBone;
@@ -2754,6 +2836,317 @@ namespace Incremental.Editor
                 hasPaidDagger ? new Vector3(-0.21f, 0.04f, 0f) : new Vector3(-0.01f, 0.04f, 0f),
                 hasPaidDagger ? rotDaggerForward : rotShortSwordFix,
                 Vector3.one * (hasPaidDagger ? 0.95f : 0.42f), mats["ArmorSteel"]);
+
+            // ===== FRONTIER TORCH WEAPON (Real Asset Club Shaft + Hearthvale Brazier Head + Glimvale Fire VFX!) =====
+            Light torchLight = BuildTorchWeaponVisual(handSocket, mats, rotUprightY, equip.isPaperdollPreview, out GameObject torchGo);
+            equip.weaponTorch = torchGo;
+
+            // ===== ALWAYS-ON HIP LANTERNS (4 Escalating Tiers Mounted on Left Hip!) =====
+            BuildHipLanternMount(parent, hipsBone, spineBone, mats, equip);
+
+            return torchLight;
+        }
+
+        private static Mesh FindSubMeshInFbx(string fbxPath, string meshName)
+        {
+            foreach (var obj in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
+            {
+                if (obj is Mesh m && m.name == meshName)
+                    return m;
+            }
+            return null;
+        }
+
+        private static Light BuildTorchWeaponVisual(
+            Transform handSocket,
+            Dictionary<string, Material> mats,
+            Quaternion rotUprightY,
+            bool isPaperdollPreview,
+            out GameObject torchHolder)
+        {
+            torchHolder = new GameObject("Weapon_Torch");
+            torchHolder.transform.SetParent(handSocket, false);
+
+            var rig = new GameObject("TorchRig").transform;
+            rig.SetParent(torchHolder.transform, false);
+            rig.localPosition = new Vector3(0.06f, 0.04f, 0f);
+            rig.localRotation = rotUprightY;
+
+            // 1. Sculpted wooden torch shaft (reuses LowPolyWeaponsPack's clean wooden Club mesh with weathered bark material!)
+            Mesh clubMesh = FindSubMeshInFbx(PathLowPolyWeaponsFbx, "Club");
+            if (clubMesh != null)
+            {
+                var shaft = new GameObject("TorchWoodShaft");
+                shaft.transform.SetParent(rig, false);
+                shaft.transform.localPosition = new Vector3(0f, -0.08f, 0f);
+                shaft.transform.localRotation = Quaternion.identity;
+                shaft.transform.localScale = new Vector3(0.145f, 0.155f, 0.145f);
+                var mf = shaft.AddComponent<MeshFilter>();
+                mf.sharedMesh = clubMesh;
+                var mr = shaft.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mats["TreeBark"];
+            }
+            else
+            {
+                MakePart(rig, "TorchWoodShaft", PrimitiveType.Cylinder,
+                    new Vector3(0f, 0.28f, 0f), Vector3.zero, new Vector3(0.055f, 0.34f, 0.055f), mats["TreeBark"]);
+            }
+
+            // Leather grip wrap near palm + dark iron neck collar
+            MakePart(rig, "TorchGripWrap", PrimitiveType.Cylinder,
+                new Vector3(0f, 0.06f, 0f), Vector3.zero, new Vector3(0.068f, 0.11f, 0.068f), mats["ArmorLeather"]);
+            MakePart(rig, "TorchIronCollar", PrimitiveType.Cylinder,
+                new Vector3(0f, 0.50f, 0f), Vector3.zero, new Vector3(0.095f, 0.045f, 0.095f), mats["GraniteDark"]);
+
+            // 2. Iron fire-cup brazier cage at the top (Hearthvale SM_Brazier_03 auto-fitted to torch head!)
+            var brazierAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PathTorchBrazierFbx);
+            if (brazierAsset != null)
+            {
+                var bz = (GameObject)PrefabUtility.InstantiatePrefab(brazierAsset);
+                bz.name = "TorchBrazierHead";
+                bz.transform.SetParent(rig, false);
+                bz.transform.localPosition = new Vector3(0f, 0.52f, 0f);
+                bz.transform.localRotation = Quaternion.identity;
+                bz.transform.localScale = Vector3.one;
+                StripCollidersAndAnimators(bz, disableAnimator: true);
+                foreach (var r in bz.GetComponentsInChildren<Renderer>(true))
+                    r.sharedMaterial = mats["GraniteDark"];
+
+                Bounds b = SettlementBuilder.GetWorldRendererBounds(bz, out bool hasB);
+                if (hasB && b.size.magnitude > 0.001f)
+                {
+                    float maxHoriz = Mathf.Max(b.size.x, b.size.z, 0.01f);
+                    float targetScale = 0.17f / maxHoriz;
+                    bz.transform.localScale = Vector3.one * targetScale;
+                    // Re-seat cup bottom flush onto collar at local y=0.49
+                    Vector3 centerOff = rig.InverseTransformPoint(b.center) - bz.transform.localPosition;
+                    bz.transform.localPosition = new Vector3(-centerOff.x * targetScale, 0.55f - centerOff.y * targetScale, -centerOff.z * targetScale);
+                }
+            }
+            else
+            {
+                MakePart(rig, "TorchPitchWrap", PrimitiveType.Cylinder,
+                    new Vector3(0f, 0.56f, 0f), Vector3.zero, new Vector3(0.12f, 0.09f, 0.12f), mats["GraniteDark"]);
+            }
+
+            // 3. Glowing hot ember coal core right inside the torch crown
+            MakePart(rig, "TorchEmberCore", PrimitiveType.Sphere,
+                new Vector3(0f, 0.61f, 0f), Vector3.zero, new Vector3(0.115f, 0.135f, 0.115f), mats["CampfireEmber"]);
+
+            // 4. Real stylized Glimvale flipbook fire VFX + trailing sparks!
+            SettlementBuilder.BuildRoaringFireVFX(
+                rig,
+                new Vector3(0f, 0.64f, 0f),
+                fireScale: 0.24f,
+                includeSmoke: false,
+                fallbackFlameMat: mats["CampfireFlame"]);
+
+            // Keep core flame particles in Local space so the flame hugs the moving torch tip while sparks trail in World space!
+            foreach (var ps in rig.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var main = ps.main;
+                bool isSparks = ps.gameObject.name.Contains("Spark");
+                main.simulationSpace = isSparks ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
+                if (!isSparks)
+                {
+                    main.maxParticles = 18;
+                    var em = ps.emission;
+                    em.rateOverTimeMultiplier *= 0.85f;
+                }
+                else
+                {
+                    main.maxParticles = 18;
+                    var em = ps.emission;
+                    em.rateOverTime = 10f;
+                }
+            }
+
+            // 5. Dynamic Point Light mounted at flame crown (live player only — Paperdoll stays cleanly lit!)
+            Light torchLight = null;
+            if (!isPaperdollPreview)
+            {
+                var lightGo = new GameObject("TorchFireLight");
+                lightGo.transform.SetParent(rig, false);
+                lightGo.transform.localPosition = new Vector3(0f, 0.72f, 0f);
+                torchLight = lightGo.AddComponent<Light>();
+                torchLight.type = LightType.Point;
+                torchLight.color = new Color(1.00f, 0.64f, 0.24f);
+                torchLight.intensity = 6.5f;
+                torchLight.range = 18f;
+                torchLight.shadows = LightShadows.None;
+                torchLight.enabled = false;
+            }
+
+            torchHolder.SetActive(false);
+            return torchLight;
+        }
+
+        private static Material SaveHipLanternMaterial(string matName, Color tint, float metallic, float smoothness, Color emissionColor)
+        {
+            string path = $"{MatDir}/{matName}.mat";
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(lit);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else mat.shader = lit;
+
+            var albedoTex = AssetDatabase.LoadAssetAtPath<Texture2D>(PathLanternAlbedoTex);
+            var normalTex = AssetDatabase.LoadAssetAtPath<Texture2D>(PathLanternNormalTex);
+            var emissTex  = AssetDatabase.LoadAssetAtPath<Texture2D>(PathLanternEmissiveTex);
+
+            if (albedoTex != null) mat.SetTexture("_BaseMap", albedoTex);
+            if (normalTex != null)
+            {
+                mat.SetTexture("_BumpMap", normalTex);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            mat.SetColor("_BaseColor", tint);
+            mat.SetFloat("_Metallic", metallic);
+            mat.SetFloat("_Smoothness", smoothness);
+            mat.EnableKeyword("_EMISSION");
+            if (emissTex != null) mat.SetTexture("_EmissionMap", emissTex);
+            mat.SetColor("_EmissionColor", emissionColor);
+
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static void BuildHipLanternMount(
+            Transform heroRoot,
+            Transform hipsBone,
+            Transform spineBone,
+            Dictionary<string, Material> mats,
+            HeroEquipmentVisuals equip)
+        {
+            Transform hipParent = hipsBone != null ? hipsBone : (spineBone != null ? spineBone : heroRoot);
+            var hipRoot = new GameObject("HipLanternMountRoot").transform;
+            if (hipsBone != null)
+            {
+                // World-aligned belt anchor on the hero's LEFT hip (cleanly outside thigh & tunic, zero bone-axis twist!)
+                hipRoot.position = hipsBone.position - heroRoot.right * 0.24f + heroRoot.forward * 0.04f - Vector3.up * 0.02f;
+                hipRoot.rotation = heroRoot.rotation;
+                hipRoot.SetParent(hipsBone, worldPositionStays: true);
+            }
+            else
+            {
+                hipRoot.SetParent(hipParent, false);
+                hipRoot.localPosition = new Vector3(-0.24f, 0.92f, 0.04f);
+                hipRoot.localRotation = Quaternion.identity;
+            }
+            equip.hipLanternRoot = hipRoot;
+
+            var matT1 = SaveHipLanternMaterial("Mat_HipLantern_T1_Iron",
+                new Color(0.58f, 0.55f, 0.52f), metallic: 0.35f, smoothness: 0.34f, new Color(1.50f, 0.78f, 0.22f));
+            var matT2 = SaveHipLanternMaterial("Mat_HipLantern_T2_Brass",
+                new Color(0.95f, 0.76f, 0.44f), metallic: 0.62f, smoothness: 0.52f, new Color(2.40f, 1.48f, 0.42f));
+            var matT3 = SaveHipLanternMaterial("Mat_HipLantern_T3_Emberstone",
+                new Color(0.76f, 0.86f, 1.00f), metallic: 0.78f, smoothness: 0.68f, new Color(3.60f, 2.50f, 1.05f));
+            var matT4 = SaveHipLanternMaterial("Mat_HipLantern_T4_Sunforged",
+                new Color(1.00f, 0.88f, 0.46f), metallic: 0.88f, smoothness: 0.82f, new Color(5.20f, 4.30f, 2.40f));
+
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var coreT1 = SaveLitMat("Mat_LanternCore_T1", lit, new Color(1.0f, 0.74f, 0.32f), 0.2f, new Color(2.2f, 1.2f, 0.35f));
+            var coreT2 = SaveLitMat("Mat_LanternCore_T2", lit, new Color(1.0f, 0.84f, 0.46f), 0.2f, new Color(3.2f, 2.1f, 0.65f));
+            var coreT3 = SaveLitMat("Mat_LanternCore_T3", lit, new Color(1.0f, 0.92f, 0.68f), 0.2f, new Color(4.6f, 3.4f, 1.50f));
+            var coreT4 = SaveLitMat("Mat_LanternCore_T4", lit, new Color(1.0f, 0.97f, 0.84f), 0.2f, new Color(6.5f, 5.5f, 3.20f));
+
+            equip.lanternIronVisual       = MountHipLanternTier(hipRoot, "HipLantern_T1_Iron",       0.56f, matT1, coreT1, addSolarMotes: false, mats["CampfireFlame"]);
+            equip.lanternBrassVisual      = MountHipLanternTier(hipRoot, "HipLantern_T2_Brass",      0.62f, matT2, coreT2, addSolarMotes: false, mats["CampfireFlame"]);
+            equip.lanternEmberstoneVisual = MountHipLanternTier(hipRoot, "HipLantern_T3_Emberstone", 0.68f, matT3, coreT3, addSolarMotes: false, mats["CampfireFlame"]);
+            equip.lanternSunforgedVisual  = MountHipLanternTier(hipRoot, "HipLantern_T4_Sunforged",  0.74f, matT4, coreT4, addSolarMotes: true,  mats["CampfireFlame"]);
+        }
+
+        private static GameObject MountHipLanternTier(
+            Transform hipRoot,
+            string objName,
+            float scale,
+            Material bodyMat,
+            Material coreGlowMat,
+            bool addSolarMotes,
+            Material particleMat)
+        {
+            var holder = new GameObject(objName);
+            holder.transform.SetParent(hipRoot, false);
+
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(PathHipLanternPrefab);
+            if (asset != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+                inst.name = "LanternMesh";
+                inst.transform.SetParent(holder.transform, false);
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one * scale;
+                // SM_Lantern_a top handle ring sits at local y = 0.44m -> offset downward so the ring clips directly to the belt!
+                inst.transform.localPosition = new Vector3(0f, -0.44f * scale, 0f);
+
+                StripCollidersAndAnimators(inst, disableAnimator: true);
+                foreach (var mb in inst.GetComponentsInChildren<MonoBehaviour>(true))
+                    Object.DestroyImmediate(mb);
+                foreach (var l in inst.GetComponentsInChildren<Light>(true))
+                    Object.DestroyImmediate(l.gameObject);
+
+                // Remove LODGroup & lower LOD meshes so the compact hip lantern ALWAYS renders crisp LOD0!
+                var lodGrp = inst.GetComponentInChildren<LODGroup>(true);
+                if (lodGrp != null) Object.DestroyImmediate(lodGrp);
+                foreach (var r in inst.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (r.gameObject.name.Contains("_LOD1") || r.gameObject.name.Contains("_LOD2"))
+                    {
+                        Object.DestroyImmediate(r.gameObject);
+                        continue;
+                    }
+                    r.sharedMaterial = bodyMat;
+                }
+
+                // Glowing inner lantern core visible through the medieval iron lattice
+                MakePart(holder.transform, "LanternGlowCore", PrimitiveType.Sphere,
+                    new Vector3(0f, -0.27f * scale, 0f), Vector3.zero, Vector3.one * (0.11f * scale), coreGlowMat);
+            }
+            else
+            {
+                // Clean sculpted fallback hip lantern if HIVEMIND pack is absent
+                MakePart(holder.transform, "LanternRing", PrimitiveType.Cylinder,
+                    new Vector3(0f, -0.02f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.05f, 0.012f, 0.05f), bodyMat);
+                MakePart(holder.transform, "LanternCap", PrimitiveType.Cylinder,
+                    new Vector3(0f, -0.07f * scale, 0f), Vector3.zero, new Vector3(0.18f * scale, 0.03f * scale, 0.18f * scale), bodyMat);
+                MakePart(holder.transform, "LanternGlass", PrimitiveType.Cylinder,
+                    new Vector3(0f, -0.19f * scale, 0f), Vector3.zero, new Vector3(0.14f * scale, 0.11f * scale, 0.14f * scale), coreGlowMat);
+                MakePart(holder.transform, "LanternBase", PrimitiveType.Cylinder,
+                    new Vector3(0f, -0.31f * scale, 0f), Vector3.zero, new Vector3(0.18f * scale, 0.03f * scale, 0.18f * scale), bodyMat);
+            }
+
+            if (addSolarMotes)
+            {
+                var motesGo = new GameObject("SolarLanternMotes");
+                motesGo.transform.SetParent(holder.transform, false);
+                motesGo.transform.localPosition = new Vector3(0f, -0.26f * scale, 0f);
+                var ps = motesGo.AddComponent<ParticleSystem>();
+                var main = ps.main;
+                main.loop = true;
+                main.playOnAwake = true;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.2f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.15f, 0.45f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.055f);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(1.0f, 0.94f, 0.62f), new Color(1.0f, 0.78f, 0.24f));
+                main.maxParticles = 14;
+                var em = ps.emission;
+                em.rateOverTime = 8f;
+                var sh = ps.shape;
+                sh.shapeType = ParticleSystemShapeType.Sphere;
+                sh.radius = 0.09f;
+                var sol = ps.sizeOverLifetime;
+                sol.enabled = true;
+                sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
+                var pr = motesGo.GetComponent<ParticleSystemRenderer>();
+                if (particleMat != null) pr.sharedMaterial = particleMat;
+            }
+
+            holder.SetActive(false);
+            return holder;
         }
 
         private static void ApplyGoldenTintClone(GameObject root, string matAssetName)
@@ -3010,16 +3403,38 @@ namespace Incremental.Editor
             audio.forestGloryMusicClip = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestGloryMusic);
             audio.forestHumanMusicClip = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestHumanMusic);
             audio.forestDayMusicClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestDayMusic);
-            audio.bossBattleMusicClip  = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestGloryMusic);
+
+            // Out-of-camp back-to-back looping playlist: Medieval Market LOOP -> Forest Day Theme -> Village
+            audio.outOfCampPlaylist = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Medieval Market LOOP.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestDayMusic),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Village.wav")
+            };
+
+            // Per-boss combat themes (Final Boss overrides in-town music!)
+            audio.bossTier12MusicClip  = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Epic Combat LOOP.wav");
+            audio.bossTier3MusicClip   = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Boss Battle 1 Loop.wav");
+            audio.bossTier4MusicClip   = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Boss LOOP.wav");
+            audio.bossTier5MusicClip   = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Barren Boss LOOP.wav");
+            audio.bossBattleMusicClip  = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Boss LOOP.wav")
+                                      ?? AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestGloryMusic);
+            audio.bossGrieferMusicClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Boss Battle 2 Loop.wav")
+                                      ?? audio.bossBattleMusicClip;
+
             audio.forestAmbienceClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathForestAmbClip);
             audio.fistBoarHitClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathFistBoarClip);
             audio.clubHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathClubHitClip);
             audio.maceHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathMaceHitClip);
             audio.boarHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathSwordHitClip);
             audio.fistWoodHitClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathFistWoodClip);
-            audio.woodHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathWoodChopClip);
+            audio.woodHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/AXE_Chop_Wood_01_RR3_mono.wav")
+                                      ?? AssetDatabase.LoadAssetAtPath<AudioClip>(PathWoodChopClip);
+            audio.treeDestroyClip      = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/DEMOLISH_Wood_02_mono.wav");
             audio.fistRockHitClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathFistRockClip);
-            audio.rockHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathRockMineClip);
+            audio.rockHitClip          = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/PICKAXE_Impact_Ore_01_RR2_mono.wav")
+                                      ?? AssetDatabase.LoadAssetAtPath<AudioClip>(PathRockMineClip);
+            audio.rockDestroyClip      = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/DEMOLISH_Stone_04_mono.wav");
             audio.playerHurtClip       = AssetDatabase.LoadAssetAtPath<AudioClip>(PathPlayerHurtClip);
             audio.spellCastClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathBackpackWarpClip);
             audio.depositChestClip     = AssetDatabase.LoadAssetAtPath<AudioClip>(PathChestOpenClip);
@@ -3031,10 +3446,15 @@ namespace Incremental.Editor
             audio.equipGearClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathEquipLeatherClip);
             audio.bagRustleClip        = AssetDatabase.LoadAssetAtPath<AudioClip>(PathBagRustleClip);
             audio.levelUpClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathLevelUpClip);
+            audio.levelUpHarpClip      = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/MUSIC_EFFECT_Solo_Harp_Positive_01_stereo.wav");
+            audio.deathChoirClip       = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/Death CHOIR.wav");
+            audio.hearthstoneClimbClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/MAGIC_SPELL_Bending_Synth_Climb_mono.wav");
+            audio.chestDepositStudioClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/ACTION_Open_Chest_03_mono.wav");
             audio.victoryFanfareClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathVictoryFanfareClip);
             audio.coinSparkleClip      = AssetDatabase.LoadAssetAtPath<AudioClip>(PathCoinSparkleClip);
             audio.forgeAnvilClip       = AssetDatabase.LoadAssetAtPath<AudioClip>(PathAnvilClip);
-            audio.recallTeleportClip   = AssetDatabase.LoadAssetAtPath<AudioClip>(PathTeleportClip);
+            audio.recallTeleportClip   = AssetDatabase.LoadAssetAtPath<AudioClip>($"{PaidSfxDir}/MAGIC_SPELL_Bending_Synth_Climb_mono.wav")
+                                      ?? AssetDatabase.LoadAssetAtPath<AudioClip>(PathTeleportClip);
             audio.uiClickClip          = AssetDatabase.LoadAssetAtPath<AudioClip>(PathUiClickClip);
 
             // Wire all 27 cherry-picked Universal Sound FX & Ultimate Game Music studio clips (null-safe on public clones!)
@@ -3248,6 +3668,276 @@ namespace Incremental.Editor
                 customCampInnerRadius = customCampInner,
                 customCampOuterRadius = customCampOuter
             });
+        }
+
+        private static void EnsureFbxClipLooping(string fbxPath, bool shouldLoop)
+        {
+            var importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+            if (importer == null) return;
+            var clips = importer.clipAnimations;
+            if (clips == null || clips.Length == 0)
+                clips = importer.defaultClipAnimations;
+            if (clips == null || clips.Length == 0) return;
+
+            bool changed = false;
+            for (int i = 0; i < clips.Length; i++)
+            {
+                if (clips[i].loopTime != shouldLoop)
+                {
+                    clips[i].loopTime = shouldLoop;
+                    changed = true;
+                }
+            }
+            if (changed || importer.clipAnimations == null || importer.clipAnimations.Length == 0)
+            {
+                importer.clipAnimations = clips;
+                importer.SaveAndReimport();
+            }
+        }
+
+        private static RuntimeAnimatorController BuildPaidWarriorController(
+            string controllerPath,
+            (string stateName, string fbxPath, bool loop, bool isDefault)[] states)
+        {
+            string dir = System.IO.Path.GetDirectoryName(controllerPath)?.Replace('\\', '/');
+            if (string.IsNullOrEmpty(dir) || !AssetDatabase.IsValidFolder(dir))
+                return null;
+
+            foreach (var s in states)
+                EnsureFbxClipLooping(s.fbxPath, s.loop);
+
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath) != null)
+                AssetDatabase.DeleteAsset(controllerPath);
+
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            var sm = ctrl.layers[0].stateMachine;
+            foreach (var s in states)
+            {
+                var st = sm.AddState(s.stateName);
+                var clip = LoadFirstAnimationClip(s.fbxPath);
+                if (clip != null) st.motion = clip;
+                if (s.isDefault) sm.defaultState = st;
+            }
+
+            EditorUtility.SetDirty(ctrl);
+            AssetDatabase.SaveAssets();
+            return ctrl;
+        }
+
+        private static void BuildTownNpcAndCinematics(Dictionary<string, Material> mats, GameObject player)
+        {
+            // 1. Main Town Strategist NPC (Derrick Hartman — Stylized Warrior 06) standing cleanly in front of the Frontier Inn!
+            Vector3 npcPos = new Vector3(3.4f, 0f, 8.8f);
+            var npcRoot = new GameObject("TownStrategistNPC");
+            npcRoot.transform.position = npcPos;
+            npcRoot.transform.rotation = Quaternion.Euler(0f, -168f, 0f);
+
+            var npcCol = npcRoot.AddComponent<CapsuleCollider>();
+            npcCol.center = new Vector3(0f, 0.95f, 0f);
+            npcCol.radius = 0.48f;
+            npcCol.height = 1.95f;
+
+            var npcVisualWrap = new GameObject("Visual").transform;
+            npcVisualWrap.SetParent(npcRoot.transform, false);
+
+            GameObject w06Asset = AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidWarrior06Prefab)
+                               ?? AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidWarrior06Fbx);
+            RuntimeAnimatorController w06Ctrl = null;
+            if (w06Asset != null)
+            {
+                w06Ctrl = BuildPaidWarriorController(PathPaidW06Controller, new[]
+                {
+                    ("Idle",      PathPaidW06ClipIdle,  true,  true),
+                    ("Walk",      PathPaidW06ClipWalk,  true,  false),
+                    ("Talk",      PathPaidW06ClipTalk,  true,  false),
+                    ("Celebrate", PathPaidW06ClipCeleb, false, false),
+                });
+            }
+
+            GameObject npcModelAsset = w06Asset ?? AssetDatabase.LoadAssetAtPath<GameObject>(PathFallbackNpcPrefab);
+            Animator npcAnimator = null;
+            if (npcModelAsset != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(npcModelAsset);
+                inst.name = "Warrior06_Model";
+                inst.transform.SetParent(npcVisualWrap, false);
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one * (w06Asset != null ? 0.98f : 1.0f);
+                foreach (var c in inst.GetComponentsInChildren<Collider>(true))
+                    Object.DestroyImmediate(c);
+                foreach (var mb in inst.GetComponentsInChildren<MonoBehaviour>(true))
+                    Object.DestroyImmediate(mb);
+                UpgradeNonUrpMaterials(inst);
+
+                npcAnimator = inst.GetComponentInChildren<Animator>(true);
+                if (npcAnimator == null) npcAnimator = inst.AddComponent<Animator>();
+                if (w06Ctrl != null) npcAnimator.runtimeAnimatorController = w06Ctrl;
+                npcAnimator.applyRootMotion = false;
+                npcAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                npcAnimator.enabled = true;
+            }
+
+            // Derrick Hartman's folded parchment sheet prop (pulled out on "Yes." -> "65,340,285.")
+            var paperProp = new GameObject("HartmanPaperProp");
+            paperProp.transform.SetParent(npcRoot.transform, false);
+            paperProp.transform.localPosition = new Vector3(0.28f, 1.30f, 0.44f);
+            paperProp.transform.localRotation = Quaternion.Euler(22f, -18f, 6f);
+            Shader litSh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material paperMat = SaveLitMat("Mat_HartmanParchment", litSh, new Color(0.95f, 0.90f, 0.76f), 0.08f);
+            Material inkMat   = SaveLitMat("Mat_HartmanInk", litSh, new Color(0.16f, 0.12f, 0.08f), 0.05f);
+            MakePart(paperProp.transform, "PaperSheet", PrimitiveType.Cube, Vector3.zero, Vector3.zero, new Vector3(0.26f, 0.34f, 0.012f), paperMat);
+            MakePart(paperProp.transform, "InkLine1",   PrimitiveType.Cube, new Vector3(0f,  0.07f, -0.008f), Vector3.zero, new Vector3(0.18f, 0.018f, 0.004f), inkMat);
+            MakePart(paperProp.transform, "InkLine2",   PrimitiveType.Cube, new Vector3(0f,  0.00f, -0.008f), Vector3.zero, new Vector3(0.20f, 0.022f, 0.004f), inkMat);
+            MakePart(paperProp.transform, "InkLine3",   PrimitiveType.Cube, new Vector3(0f, -0.07f, -0.008f), Vector3.zero, new Vector3(0.15f, 0.018f, 0.004f), inkMat);
+            paperProp.SetActive(false);
+
+            // Classic floating golden "!" Quest Strategist crest above Derrick Hartman's head (only visible on new boar tier!)
+            var markerRoot = new GameObject("QuestExclamationMarker").transform;
+            markerRoot.SetParent(npcRoot.transform, false);
+            markerRoot.localPosition = new Vector3(0f, 2.48f, 0f);
+            MakePart(markerRoot, "ExclStem", PrimitiveType.Cube, new Vector3(0f, 0.22f, 0f), Vector3.zero, new Vector3(0.11f, 0.36f, 0.11f), mats["StormwindGold"]);
+            MakePart(markerRoot, "ExclDot",  PrimitiveType.Sphere, new Vector3(0f, -0.05f, 0f), Vector3.zero, new Vector3(0.13f, 0.13f, 0.13f), mats["StormwindGold"]);
+
+            WorldStationIndicator.Attach(
+                npcRoot.transform,
+                new Vector3(0f, 3.15f, 0f),
+                TownNpcController.NpcDisplayName,
+                "[E] Talk",
+                new Color(1.0f, 0.84f, 0.28f));
+
+            const string voDir = "Assets/Audio/VO";
+            var npcComp = npcRoot.AddComponent<TownNpcController>();
+            npcComp.npcAnimator = npcAnimator;
+            npcComp.visualRoot = npcVisualWrap;
+            npcComp.questMarkerRoot = markerRoot;
+            npcComp.paperPropRoot = paperProp;
+            npcComp.homePosition = npcPos;
+            npcComp.homeYawDeg = -168f;
+            npcComp.bossIntelVoClips = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_hartman_boss_t1.mp3"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_hartman_boss_t2.mp3"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_hartman_boss_t3.mp3"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_hartman_boss_t4.mp3"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_hartman_boss_t5.mp3")
+            };
+
+            // 2. Overgeared Intro Villain (Stylized Warrior 04) — towering raid-geared griefer!
+            var grieferRoot = new GameObject("OvergearedGrieferRig");
+            grieferRoot.transform.position = new Vector3(6.8f, 0f, -6.8f);
+
+            GameObject w04Asset = AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidWarrior04Prefab)
+                               ?? AssetDatabase.LoadAssetAtPath<GameObject>(PathPaidWarrior04Fbx);
+            RuntimeAnimatorController w04Ctrl = null;
+            if (w04Asset != null)
+            {
+                w04Ctrl = BuildPaidWarriorController(PathPaidW04Controller, new[]
+                {
+                    ("Idle",    PathPaidW04ClipIdle,    true,  true),
+                    ("Walk",    PathPaidW04ClipWalk,    true,  false),
+                    ("Run",     PathPaidW04ClipRun,     true,  false),
+                    ("Attack1", PathPaidW04ClipAttack1, false, false),
+                    ("Attack2", PathPaidW04ClipAttack2, false, false),
+                    ("Attack3", PathPaidW04ClipAttack3, false, false),
+                });
+            }
+
+            GameObject grieferModelAsset = w04Asset ?? AssetDatabase.LoadAssetAtPath<GameObject>(PathFallbackGriefer);
+            Animator grieferAnimator = null;
+            if (grieferModelAsset != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(grieferModelAsset);
+                inst.name = "Warrior04_GrieferModel";
+                inst.transform.SetParent(grieferRoot.transform, false);
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one * 1.28f; // Beefy max-level raid juggernaut!
+                foreach (var c in inst.GetComponentsInChildren<Collider>(true))
+                    Object.DestroyImmediate(c);
+                foreach (var mb in inst.GetComponentsInChildren<MonoBehaviour>(true))
+                    Object.DestroyImmediate(mb);
+                UpgradeNonUrpMaterials(inst);
+
+                grieferAnimator = inst.GetComponentInChildren<Animator>(true);
+                if (grieferAnimator == null) grieferAnimator = inst.AddComponent<Animator>();
+                if (w04Ctrl != null) grieferAnimator.runtimeAnimatorController = w04Ctrl;
+                grieferAnimator.applyRootMotion = false;
+                grieferAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                grieferAnimator.enabled = true;
+            }
+
+            // Insane high-level purple/crimson legendary aura around the Overgeared Griefer
+            var auraLightGo = new GameObject("GrieferRaidAuraLight");
+            auraLightGo.transform.SetParent(grieferRoot.transform, false);
+            auraLightGo.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+            var auraLight = auraLightGo.AddComponent<Light>();
+            auraLight.type = LightType.Point;
+            auraLight.color = new Color(0.86f, 0.24f, 1.0f);
+            auraLight.intensity = 6.5f;
+            auraLight.range = 8.5f;
+            auraLight.shadows = LightShadows.None;
+
+            var auraPsGo = new GameObject("GrieferRaidEmbers");
+            auraPsGo.transform.SetParent(grieferRoot.transform, false);
+            auraPsGo.transform.localPosition = new Vector3(0f, 0.85f, 0f);
+            var auraPs = auraPsGo.AddComponent<ParticleSystem>();
+            var am = auraPs.main;
+            am.loop = true;
+            am.playOnAwake = true;
+            am.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.2f);
+            am.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 1.8f);
+            am.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
+            am.startColor = new ParticleSystem.MinMaxGradient(new Color(0.92f, 0.25f, 1.0f), new Color(1.0f, 0.22f, 0.28f));
+            am.maxParticles = 40;
+            var aem = auraPs.emission;
+            aem.rateOverTime = 24f;
+            var ash = auraPs.shape;
+            ash.shapeType = ParticleSystemShapeType.Sphere;
+            ash.radius = 0.72f;
+            var apsr = auraPsGo.GetComponent<ParticleSystemRenderer>();
+            if (mats.TryGetValue("Particle", out var pMat) && pMat != null)
+                apsr.sharedMaterial = pMat;
+
+            WorldStationIndicator.Attach(
+                grieferRoot.transform,
+                new Vector3(0f, 3.05f, 0f),
+                GrieferFinalBoss.BossDisplayName,
+                "Lv. ??? · " + GrieferFinalBoss.BossTitleSubtitle,
+                new Color(0.95f, 0.25f, 0.95f));
+
+            var grieferBossComp = grieferRoot.AddComponent<GrieferFinalBoss>();
+            grieferRoot.SetActive(false);
+
+            // 3. Wire CinematicDirector onto GameManagers with ALL 9 voiced AI dialogue clips!
+            var mgrGo = GameObject.Find("GameManagers");
+            if (mgrGo != null)
+            {
+                var director = mgrGo.GetComponent<CinematicDirector>() ?? mgrGo.AddComponent<CinematicDirector>();
+                director.townNpc = npcComp;
+                director.grieferRoot = grieferRoot;
+                director.grieferAnimator = grieferAnimator;
+                director.grieferBoss = grieferBossComp;
+                director.playerTransform = player != null ? player.transform : null;
+                director.introVoiceClips = new[]
+                {
+                    AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_intro_01_player.mp3"),
+                    AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_intro_02_hartman.mp3"),
+                    AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_intro_03_player.mp3"),
+                    AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_intro_04_hartman_yes.mp3"),
+                    AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_intro_05_hartman_num.mp3")
+                };
+                director.ascendVoiceClips = new[]
+                {
+                    AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_ascend_01_player.mp3"),
+                    AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_ascend_02_player_laugh.mp3")
+                };
+                director.outroVoiceClips = new[]
+                {
+                    AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_outro_01_player.mp3"),
+                    AssetDatabase.LoadAssetAtPath<AudioClip>($"{voDir}/vo_outro_02_hartman.mp3")
+                };
+            }
         }
 
         private static void BuildUI(PanelSettings panelSettings)

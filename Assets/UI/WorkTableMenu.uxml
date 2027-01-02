@@ -4,9 +4,9 @@
     <ui:VisualElement name="worktable-backdrop" class="menu-backdrop hidden">
         <ui:VisualElement class="menu-window">
             <ui:VisualElement class="menu-header">
-                <ui:VisualElement>
+                <ui:VisualElement class="menu-header-left">
                     <ui:Label name="wt-kicker" text="CAMP WORK TABLE" class="menu-kicker" />
-                    <ui:Label name="wt-title" text="Axes, Pickaxes &amp; Backpacks" class="menu-title" />
+                    <ui:Label name="wt-title" text="Packs, Tools &amp; Night Lights" class="menu-title" />
                 </ui:VisualElement>
                 <ui:VisualElement class="header-right">
                     <ui:Label name="wt-res-summary" text="Meat: 0  ·  Wood: 0  ·  Stone: 0" class="header-resources" />
@@ -14,14 +14,16 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Label name="wt-subtitle" text="Crafted tools and backpacks visibly appear on your character and boost gathering &amp; haul power." class="card-desc" style="margin-top: 10px; margin-bottom: 10px;" />
+            <ui:Label name="wt-subtitle" text="Craft tools, backpacks, torches &amp; hip lanterns that visibly appear on your hero." class="menu-subtitle-bar" />
+
+            <ui:VisualElement name="wt-filter-bar" class="wt-filter-bar" />
 
             <ui:ScrollView class="upgrade-scroll">
                 <ui:VisualElement name="gear-list" class="upgrade-list" />
             </ui:ScrollView>
 
             <ui:VisualElement class="menu-footer">
-                <ui:Label name="wt-footer" text="Hotbar: [1] Fists  ·  [2] Axe  ·  [3] Pickaxe  ·  [4] Weapon" class="footer-stats" />
+                <ui:Label name="wt-footer" text="Hotbar: [1] Fists  ·  [2] Axe  ·  [3] Pickaxe  ·  [4] Weapon/Torch" class="footer-stats" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

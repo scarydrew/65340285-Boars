@@ -28,6 +28,7 @@
 
 .wow-header {
     flex-direction: row;
+    flex-shrink: 0;
     justify-content: space-between;
     align-items: center;
     padding-bottom: 10px;
@@ -38,6 +39,10 @@
 
 .wow-header-left {
     flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 12px;
 }
 
 .wow-title {
@@ -47,15 +52,18 @@
     letter-spacing: 1.6px;
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: #140D05;
+    white-space: normal;
 }
 
 .wow-subtitle {
     font-size: 14px;
     color: var(--text-secondary);
     margin-top: 2px;
+    white-space: normal;
 }
 
 .wow-close-btn {
+    flex-shrink: 0;
     width: 32px;
     height: 32px;
     background-color: var(--accent-crimson-btn);
@@ -74,6 +82,7 @@
 
 .inv-res-bar {
     flex-direction: row;
+    flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
     padding: 8px 14px;
@@ -82,6 +91,14 @@
     border-color: var(--border-wood);
     border-radius: 6px;
     margin-bottom: 12px;
+}
+
+.inv-res-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-shrink: 0;
+    margin-right: 12px;
 }
 
 .inv-res-chip {
@@ -102,20 +119,26 @@
 .icon-stone { background-image: url("project://database/Assets/UI/Icons/icon_stone.png"); }
 
 .inv-res-text {
-    font-size: 16px;
+    font-size: 15px;
     color: var(--text-primary);
     -unity-font-style: bold;
 }
 
 .inv-cleared-text {
+    flex-shrink: 1;
+    min-width: 0;
     font-size: 14px;
     color: var(--accent-gold);
     -unity-font-style: bold;
+    white-space: normal;
+    -unity-text-align: middle-right;
 }
 
 .inv-main-body {
     flex-direction: row;
     flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
 }
 
 /* Left Paperdoll Pane: Live 3D Hero Surrounded by Equipment Slots */
@@ -217,7 +240,7 @@
 }
 
 .slot-bottom-row .wow-slot {
-    width: 32%;
+    width: 24%;
     min-height: 56px;
     margin-bottom: 0;
 }
@@ -248,10 +271,11 @@
 }
 
 .slot-item-name {
-    font-size: 13px;
+    font-size: 12px;
     -unity-font-style: bold;
     white-space: normal;
     color: var(--text-primary);
+    overflow: hidden;
 }
 
 .slot-empty-text {
@@ -275,12 +299,15 @@
 /* Right Inspector Pane: Wardrobe & Stats */
 .inspector-pane {
     width: 44%;
+    min-height: 0;
     flex-direction: column;
     justify-content: space-between;
 }
 
 .wardrobe-box {
     height: 44%;
+    flex-shrink: 0;
+    min-height: 0;
     margin-bottom: 10px;
     background-color: rgba(16, 13, 10, 0.90);
     border-width: 1.5px;
@@ -292,6 +319,8 @@
 
 .stats-box {
     flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
     background-color: rgba(16, 13, 10, 0.90);
     border-width: 1.5px;
     border-color: var(--border-wood);
@@ -301,6 +330,7 @@
 }
 
 .wow-sec-title {
+    flex-shrink: 0;
     font-size: 13px;
     letter-spacing: 1.4px;
     color: var(--accent-gold);
@@ -310,6 +340,8 @@
 
 .owned-scroll, .stats-scroll {
     flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
 }
 
 .owned-scroll .unity-scroller--vertical,
@@ -371,13 +403,16 @@
 
 .owned-info {
     flex-direction: column;
+    flex-grow: 1;
     flex-shrink: 1;
+    min-width: 0;
     margin-right: 8px;
 }
 
 .owned-name {
     font-size: 15px;
     -unity-font-style: bold;
+    white-space: normal;
 }
 
 .owned-bonus {
@@ -387,6 +422,7 @@
 }
 
 .owned-btn {
+    flex-shrink: 0;
     height: 30px;
     min-width: 82px;
     background-color: var(--accent-crimson-btn);
@@ -405,6 +441,7 @@
 .stat-row {
     flex-direction: row;
     justify-content: space-between;
+    align-items: center;
     padding-top: 5px;
     padding-bottom: 5px;
     border-bottom-width: 1px;
@@ -412,14 +449,21 @@
 }
 
 .stat-key {
+    flex-shrink: 0;
     font-size: 14px;
     color: var(--text-secondary);
+    margin-right: 10px;
 }
 
 .stat-val {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
     font-size: 14px;
     color: var(--text-primary);
     -unity-font-style: bold;
+    white-space: normal;
+    -unity-text-align: middle-right;
 }
 
 .hidden {

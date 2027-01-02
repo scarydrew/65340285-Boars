@@ -259,8 +259,8 @@ namespace Incremental.Progression
             {
                 Id = CampWorkTable,
                 DisplayName = "Camp Work Table",
-                Description = "Build & tier up your timber workbench (Lv 1–5 unlock with Herd Evolution Tiers 1–5) to craft 5 Tiers of Axes, Pickaxes & Backpacks!",
-                BenefitText = "Lv 1–5 (Tier-Gated): Unlocks T1–T5 Axes, Pickaxes & Backpacks · +12% Tool/Pack stats per extra rank",
+                Description = "Build & tier up your timber workbench (Lv 1–5 unlock with Herd Evolution Tiers 1–5) to craft Axes, Pickaxes, Backpacks, a Frontier Torch & 4 Hip Lanterns!",
+                BenefitText = "Lv 1–5 (Tier-Gated): Unlocks T1–T5 Axes, Pickaxes, Backpacks, Torch & Hip Lanterns · +12% Tool/Pack stats per extra rank",
                 MaxRank = 5,
                 BaseCost = new ResourceCost(meat: 3, wood: 4, stone: 4),
                 CostScale = 65.0,

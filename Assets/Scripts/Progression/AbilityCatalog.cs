@@ -5,79 +5,85 @@ namespace Incremental.Progression
 {
     public enum AbilityClassId
     {
-        Vanguard,   // Warrior-inspired heavy cleave & brute damage
-        Shadowhand, // Rogue-inspired attack speed, crits & double-strike
-        Arcanist,   // Mage-inspired AoE nova procs, recall mastery & scoop
-        Lightkeeper // Paladin/Cleric-inspired stamina aura, golden boars & yield
+        Vanguard,   // Warrior — heavy cleave, brute damage & Whirlwind ultimate
+        Shadowhand, // Thief — attack speed, crits, double-strike & Fan of Knives ultimate
+        Arcanist,   // Mage — massive AoE novas, telekinetic scoop & Inferno Nova ultimate
+        Lightkeeper // Priest — stamina aura, golden herds, yield & Consecration ultimate
     }
 
     public sealed class AbilityNodeDef
     {
         public string Id;
         public AbilityClassId Tree;
-        public int Tier;             // 1..4
-        public int RequiredTreePts;  // 0, 5, 10, 15 points spent in THIS class tree!
+        public int Tier;             // 1..5 (Tier 5 = Castable 5-Rank Class Ultimate!)
+        public int RequiredTreePts;  // 0, 5, 10, 15, 18 points spent in THIS class tree!
         public string DisplayName;
         public string Description;
         public string EffectPerRank;
         public int MaxRank;
+        public bool IsUltimate;
     }
 
     /// <summary>
-    /// 4-Class Tier-Gated Talent Trees (1 Ability Point per Level-Up):
-    /// Players may invest in any tree, but deeper tiers (5 / 10 / 15 pts spent in that tree)
-    /// unlock dramatically stronger capstones, rewarding focused class builds!
+    /// 4-Class Tier-Gated Talent Trees (Warrior, Thief, Mage, Priest — 1 Ability Point per Level-Up):
+    /// - Tiers 1-4: Passive & proc talents (0 / 5 / 10 / 15 pts spent in tree)
+    /// - Tier 5 (18 pts): Castable 5-Rank Class Ultimate ([R]) covering the full max Cleave area:
+    ///     R1: 5s / 30s CD · R2: 10s / 25s CD · R3: 15s / 20s CD · R4: 20s / 10s CD · R5: 30s / 5s CD
     /// </summary>
     [NoAutoStaticsCleanup]
     public static class AbilityCatalog
     {
-        // Vanguard (Warrior)
-        public const string VanBrutalStrikes  = "ab_van_brutal";
-        public const string VanBroadCleave    = "ab_van_cleave";
-        public const string VanCrushingBlows  = "ab_van_crush";
-        public const string VanThickSkinned   = "ab_van_thick";
-        public const string VanWhirlwind      = "ab_van_whirlwind";
-        public const string VanBoarslayer     = "ab_van_capstone";
+        // Warrior (enum: Vanguard — preserved for save compatibility)
+        public const string VanBrutalStrikes     = "ab_van_brutal";
+        public const string VanBroadCleave       = "ab_van_cleave";
+        public const string VanCrushingBlows     = "ab_van_crush";
+        public const string VanThickSkinned      = "ab_van_thick";
+        public const string VanWhirlwind         = "ab_van_whirlwind";
+        public const string VanBoarslayer        = "ab_van_capstone";
+        public const string UltWarriorWhirlwind  = "ab_ult_warrior_whirlwind";
 
-        // Shadowhand (Rogue)
-        public const string ShaSliceAndDice   = "ab_sha_slice";
-        public const string ShaFleetfoot      = "ab_sha_fleet";
-        public const string ShaLethality      = "ab_sha_lethal";
-        public const string ShaPickpocketHaul = "ab_sha_haul";
-        public const string ShaShadowFlurry   = "ab_sha_flurry";
-        public const string ShaBladeMastery   = "ab_sha_capstone";
+        // Thief (enum: Shadowhand — preserved for save compatibility)
+        public const string ShaSliceAndDice      = "ab_sha_slice";
+        public const string ShaFleetfoot         = "ab_sha_fleet";
+        public const string ShaLethality         = "ab_sha_lethal";
+        public const string ShaPickpocketHaul    = "ab_sha_haul";
+        public const string ShaShadowFlurry      = "ab_sha_flurry";
+        public const string ShaBladeMastery      = "ab_sha_capstone";
+        public const string UltThiefFanOfKnives  = "ab_ult_thief_fan_of_knives";
 
-        // Arcanist (Mage)
-        public const string ArcSpark          = "ab_arc_spark";
-        public const string ArcBlinkMastery   = "ab_arc_blink";
-        public const string ArcFrostNova      = "ab_arc_nova";
-        public const string ArcIntellect      = "ab_arc_intellect";
-        public const string ArcConjuredSatchel = "ab_arc_satchel";
-        public const string ArcPyroblast      = "ab_arc_capstone";
+        // Mage (enum: Arcanist — preserved for save compatibility)
+        public const string ArcSpark             = "ab_arc_spark";
+        public const string ArcBlinkMastery      = "ab_arc_blink";
+        public const string ArcFrostNova         = "ab_arc_nova";
+        public const string ArcIntellect         = "ab_arc_intellect";
+        public const string ArcConjuredSatchel   = "ab_arc_satchel";
+        public const string ArcPyroblast         = "ab_arc_capstone";
+        public const string UltMageInfernoNova   = "ab_ult_mage_inferno_nova";
 
-        // Lightkeeper (Paladin / Cleric)
-        public const string LigBlessingMight  = "ab_lig_might";
-        public const string LigAuraVigor      = "ab_lig_vigor";
-        public const string LigGoldenBlessing = "ab_lig_golden";
-        public const string LigSwiftGrind     = "ab_lig_grind";
-        public const string LigConsecrated    = "ab_lig_consecrate";
-        public const string LigAscension      = "ab_lig_capstone";
+        // Priest (enum: Lightkeeper — preserved for save compatibility)
+        public const string LigBlessingMight     = "ab_lig_might";
+        public const string LigAuraVigor         = "ab_lig_vigor";
+        public const string LigGoldenBlessing    = "ab_lig_golden";
+        public const string LigSwiftGrind        = "ab_lig_grind";
+        public const string LigConsecrated       = "ab_lig_consecrate";
+        public const string LigAscension         = "ab_lig_capstone";
+        public const string UltPriestConsecration = "ab_ult_priest_consecration";
 
         public static readonly AbilityNodeDef[] AllAbilities =
         {
-            // ===== VANGUARD (WARRIOR) =====
+            // ===== WARRIOR =====
             new AbilityNodeDef
             {
                 Id = VanBrutalStrikes, Tree = AbilityClassId.Vanguard, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Brutal Strikes",
-                Description = "Channel raw Stormguard footman grit into every melee blow.",
+                Description = "Channel raw warrior strength into every melee blow.",
                 EffectPerRank = "+16% Total Damage / rank"
             },
             new AbilityNodeDef
             {
                 Id = VanBroadCleave, Tree = AbilityClassId.Vanguard, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
-                DisplayName = "Broad Cleave",
-                Description = "Widen your melee arc to smash tightly packed boar packs.",
+                DisplayName = "Sweeping Cleave",
+                Description = "Widen your melee arc to smash tightly packed boar herds.",
                 EffectPerRank = "+1 Cleave Target / rank"
             },
             new AbilityNodeDef
@@ -91,126 +97,147 @@ namespace Incremental.Progression
             {
                 Id = VanThickSkinned, Tree = AbilityClassId.Vanguard, Tier = 2, RequiredTreePts = 5, MaxRank = 5,
                 DisplayName = "Iron Stamina",
-                Description = "Battle-hardened lungs let you swing far longer before resting.",
-                EffectPerRank = "+20% Max Stamina / rank"
+                Description = "Battle-hardened endurance boosts Max Health, Defense & Stamina.",
+                EffectPerRank = "+22% Max Stamina, +18% Max HP & +16% Defense / rank"
             },
             new AbilityNodeDef
             {
                 Id = VanWhirlwind, Tree = AbilityClassId.Vanguard, Tier = 3, RequiredTreePts = 10, MaxRank = 5,
-                DisplayName = "Whirlwind Sweep",
-                Description = "Massive sweeping swings tear open whole glades of boars and timber.",
-                EffectPerRank = "+3 Cleave Targets, +1.2m Reach & +7% Speed / rank"
+                DisplayName = "Titan Sweep",
+                Description = "Massive sweeping strikes tear open whole glades of boars and timber.",
+                EffectPerRank = "+3 Cleave Targets, +1.2m Reach & +7% Move Speed / rank"
             },
             new AbilityNodeDef
             {
                 Id = VanBoarslayer, Tree = AbilityClassId.Vanguard, Tier = 4, RequiredTreePts = 15, MaxRank = 3,
-                DisplayName = "Avatar of the Boarslayer",
-                Description = "CAPSTONE: Unleash legendary warlord fury across the forest.",
+                DisplayName = "Avatar of War",
+                Description = "CAPSTONE: Unleash legendary warlord fury across the frontier.",
                 EffectPerRank = "x1.42 Total Damage, +16 Cleave Targets & +20% Yield / rank"
             },
+            new AbilityNodeDef
+            {
+                Id = UltWarriorWhirlwind, Tree = AbilityClassId.Vanguard, Tier = 5, RequiredTreePts = 18, MaxRank = 5, IsUltimate = true,
+                DisplayName = "Whirlwind [R]",
+                Description = "CASTABLE ULTIMATE: Spin a steel cyclone covering your entire max Cleave area — run through boars and auto-slay everything without clicking (+35% Whirlwind damage)!",
+                EffectPerRank = "R1: 5s (30s CD) · R2: 10s (25s) · R3: 15s (20s) · R4: 20s (10s) · R5: 30s (5s CD)"
+            },
 
-            // ===== SHADOWHAND (ROGUE) =====
+            // ===== THIEF =====
             new AbilityNodeDef
             {
                 Id = ShaSliceAndDice, Tree = AbilityClassId.Shadowhand, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
-                DisplayName = "Slice & Dice",
-                Description = "Accelerate your hands into a relentless flurry of strikes.",
+                DisplayName = "Quick Strikes",
+                Description = "Accelerate your hands into a relentless flurry of blows.",
                 EffectPerRank = "+11% Swing Speed / rank"
             },
             new AbilityNodeDef
             {
                 Id = ShaFleetfoot, Tree = AbilityClassId.Shadowhand, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Fleetfoot Sprint",
-                Description = "Light-footed strides make hauling across the frontier effortless.",
+                Description = "Nimble thief footwork makes sprinting and hauling effortless.",
                 EffectPerRank = "+11% Move Speed / rank"
             },
             new AbilityNodeDef
             {
                 Id = ShaLethality, Tree = AbilityClassId.Shadowhand, Tier = 2, RequiredTreePts = 5, MaxRank = 5,
-                DisplayName = "Lethality",
+                DisplayName = "Backstab Precision",
                 Description = "Find every boar's weak spot with surgical precision.",
                 EffectPerRank = "+4% Crit Chance & +8% Base Dmg / rank"
             },
             new AbilityNodeDef
             {
                 Id = ShaPickpocketHaul, Tree = AbilityClassId.Shadowhand, Tier = 2, RequiredTreePts = 5, MaxRank = 5,
-                DisplayName = "Smuggler's Pockets",
-                Description = "Clever strapping lets you carry significantly heavier hauls.",
+                DisplayName = "Pickpocket's Haul",
+                Description = "Hidden straps and pouches let you carry significantly heavier hauls.",
                 EffectPerRank = "+22% Carry Capacity / rank"
             },
             new AbilityNodeDef
             {
                 Id = ShaShadowFlurry, Tree = AbilityClassId.Shadowhand, Tier = 3, RequiredTreePts = 10, MaxRank = 5,
-                DisplayName = "Shadow Double-Strike",
-                Description = "Each punch can instantly trigger a phantom bonus hit!",
+                DisplayName = "Double-Strike",
+                Description = "Each strike can instantly trigger a phantom follow-up hit!",
                 EffectPerRank = "+16% Double-Strike Chance / rank"
             },
             new AbilityNodeDef
             {
                 Id = ShaBladeMastery, Tree = AbilityClassId.Shadowhand, Tier = 4, RequiredTreePts = 15, MaxRank = 3,
-                DisplayName = "Eviscerate Mastery",
+                DisplayName = "Assassin's Mastery",
                 Description = "CAPSTONE: Blinding speed and guaranteed lethal double strikes.",
                 EffectPerRank = "+0.9x Crit Mult, +12% Crit & +36% Double-Strike / rank"
             },
+            new AbilityNodeDef
+            {
+                Id = UltThiefFanOfKnives, Tree = AbilityClassId.Shadowhand, Tier = 5, RequiredTreePts = 18, MaxRank = 5, IsUltimate = true,
+                DisplayName = "Fan of Knives [R]",
+                Description = "CASTABLE ULTIMATE: Unleash a storm of throwing daggers across your entire max Cleave area — faster pulses & +20% Crit Chance while sprinting through herds!",
+                EffectPerRank = "R1: 5s (30s CD) · R2: 10s (25s) · R3: 15s (20s) · R4: 20s (10s) · R5: 30s (5s CD)"
+            },
 
-            // ===== ARCANIST (MAGE) =====
+            // ===== MAGE =====
             new AbilityNodeDef
             {
                 Id = ArcSpark, Tree = AbilityClassId.Arcanist, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Arcane Scholar",
-                Description = "Attune to the forest ley lines to gain rapid RPG experience.",
+                Description = "Study the frontier ley lines to earn rapid RPG experience.",
                 EffectPerRank = "+20% Boar XP & +8% Base Dmg / rank"
             },
             new AbilityNodeDef
             {
                 Id = ArcBlinkMastery, Tree = AbilityClassId.Arcanist, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
-                DisplayName = "Wayfarer's Blink",
+                DisplayName = "Blink Mastery",
                 Description = "Bend space to sprint faster and recharge Camp Recall sooner.",
                 EffectPerRank = "-10% Camp Recall Cooldown & +9% Move Speed / rank"
             },
             new AbilityNodeDef
             {
                 Id = ArcFrostNova, Tree = AbilityClassId.Arcanist, Tier = 2, RequiredTreePts = 5, MaxRank = 5,
-                DisplayName = "Arcane Nova Proc",
-                Description = "Every 4th punch unleashes a shockwave blasting surrounding targets.",
-                EffectPerRank = "+80% Nova AoE Damage & +1.5m Blast Radius / rank"
+                DisplayName = "Frost Nova",
+                Description = "Every 4th strike unleashes a shockwave blasting surrounding targets.",
+                EffectPerRank = "+85% Nova AoE Damage & +2.0m Blast Radius / rank"
             },
             new AbilityNodeDef
             {
                 Id = ArcIntellect, Tree = AbilityClassId.Arcanist, Tier = 2, RequiredTreePts = 5, MaxRank = 5,
                 DisplayName = "Arcane Brilliance",
-                Description = "Channel arcane energy to slash punch stamina drain.",
-                EffectPerRank = "-14% Punch Stamina Cost & +15% Max Stamina / rank"
+                Description = "Channel arcane energy to slash attack stamina drain.",
+                EffectPerRank = "-14% Stamina Cost & +15% Max Stamina / rank"
             },
             new AbilityNodeDef
             {
                 Id = ArcConjuredSatchel, Tree = AbilityClassId.Arcanist, Tier = 3, RequiredTreePts = 10, MaxRank = 5,
-                DisplayName = "Telekinetic Scoop",
-                Description = "Pull distant drops into your arms and multiply gathered yield.",
+                DisplayName = "Telekinetic Pull",
+                Description = "Pull distant drops straight into your pack and multiply gathered yield.",
                 EffectPerRank = "+3.0m Scoop Radius & +18% All Yield / rank"
             },
             new AbilityNodeDef
             {
                 Id = ArcPyroblast, Tree = AbilityClassId.Arcanist, Tier = 4, RequiredTreePts = 15, MaxRank = 3,
                 DisplayName = "Pyroblast Overdrive",
-                Description = "CAPSTONE: Every single strike erupts in fiery AoE devastation!",
-                EffectPerRank = "Every punch triggers 7m AoE blast (x1.6 Dmg) & +25% Yield / rank"
+                Description = "CAPSTONE: Every single strike triggers a screen-clearing fiery blast that scales massively in radius with Rank, Frost Nova & Shockwave!",
+                EffectPerRank = "Massive AoE Blast (14m -> 22m -> 34m+ base) · x1.6 Dmg & +25% Yield / rank"
+            },
+            new AbilityNodeDef
+            {
+                Id = UltMageInfernoNova, Tree = AbilityClassId.Arcanist, Tier = 5, RequiredTreePts = 18, MaxRank = 5, IsUltimate = true,
+                DisplayName = "Inferno Nova [R]",
+                Description = "CASTABLE ULTIMATE: Engulf the battlefield in a rolling firestorm 25% wider than your max Cleave area — incinerate entire herds as you run without clicking!",
+                EffectPerRank = "R1: 5s (30s CD) · R2: 10s (25s) · R3: 15s (20s) · R4: 20s (10s) · R5: 30s (5s CD)"
             },
 
-            // ===== LIGHTKEEPER (PALADIN / CLERIC) =====
+            // ===== PRIEST =====
             new AbilityNodeDef
             {
                 Id = LigBlessingMight, Tree = AbilityClassId.Lightkeeper, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Blessing of Might",
-                Description = "Sacred light bolsters both your blows and your harvest.",
+                Description = "Sacred power bolsters both your strikes and your harvest.",
                 EffectPerRank = "+12% Damage & +10% Resource Yield / rank"
             },
             new AbilityNodeDef
             {
                 Id = LigAuraVigor, Tree = AbilityClassId.Lightkeeper, Tier = 1, RequiredTreePts = 0, MaxRank = 5,
                 DisplayName = "Aura of Vigor",
-                Description = "Regenerate Stamina passively anywhere in the wild!",
-                EffectPerRank = "+3.0 Passive Stamina/sec anywhere / rank"
+                Description = "Regenerate Stamina & Health passively anywhere across the frontier!",
+                EffectPerRank = "+3.0 Passive Stamina/sec, +12% HP & +10% Defense / rank"
             },
             new AbilityNodeDef
             {
@@ -229,33 +256,56 @@ namespace Incremental.Progression
             new AbilityNodeDef
             {
                 Id = LigConsecrated, Tree = AbilityClassId.Lightkeeper, Tier = 3, RequiredTreePts = 10, MaxRank = 5,
-                DisplayName = "Consecrated Harvest",
+                DisplayName = "Sacred Harvest",
                 Description = "Every slain boar, felled oak, and boulder overflows with bounty.",
                 EffectPerRank = "x1.14 All Resource Yield & x1.22 Boar XP / rank"
             },
             new AbilityNodeDef
             {
                 Id = LigAscension, Tree = AbilityClassId.Lightkeeper, Tier = 4, RequiredTreePts = 15, MaxRank = 3,
-                DisplayName = "Crusader's Ascension",
+                DisplayName = "Divine Ascension",
                 Description = "CAPSTONE: Radiant mastery over stamina, golden herds, and bounty.",
                 EffectPerRank = "+18 Stamina/sec, +3% Golden Boar, x1.24 Dmg & x1.28 Yield / rank"
+            },
+            new AbilityNodeDef
+            {
+                Id = UltPriestConsecration, Tree = AbilityClassId.Lightkeeper, Tier = 5, RequiredTreePts = 18, MaxRank = 5, IsUltimate = true,
+                DisplayName = "Consecration [R]",
+                Description = "CASTABLE ULTIMATE: Radiate holy light across your entire max Cleave area — smite all nearby boars automatically while restoring Health & Stamina as you sprint!",
+                EffectPerRank = "R1: 5s (30s CD) · R2: 10s (25s) · R3: 15s (20s) · R4: 20s (10s) · R5: 30s (5s CD)"
             }
         };
 
-        public static string GetClassDisplayName(AbilityClassId id) => id switch
+        /// <summary>
+        /// Exact 5-rank cast duration & post-expiration cooldown for all 4 Class Ultimates:
+        /// R1: 5s / 30s CD · R2: 10s / 25s CD · R3: 15s / 20s CD · R4: 20s / 10s CD · R5: 30s / 5s CD
+        /// </summary>
+        public static (float durationSec, float cooldownSec) GetUltimateDurationAndCooldown(int rank) => rank switch
         {
-            AbilityClassId.Vanguard => "Vanguard (Warrior)",
-            AbilityClassId.Shadowhand => "Shadowhand (Rogue)",
-            AbilityClassId.Arcanist => "Arcanist (Mage)",
-            _ => "Lightkeeper (Paladin)"
+            1 => (5f, 30f),
+            2 => (10f, 25f),
+            3 => (15f, 20f),
+            4 => (20f, 10f),
+            >= 5 => (30f, 5f),
+            _ => (0f, 0f)
         };
+
+        public static string GetClassShortName(AbilityClassId id) => id switch
+        {
+            AbilityClassId.Vanguard => "Warrior",
+            AbilityClassId.Shadowhand => "Thief",
+            AbilityClassId.Arcanist => "Mage",
+            _ => "Priest"
+        };
+
+        public static string GetClassDisplayName(AbilityClassId id) => GetClassShortName(id);
 
         public static string GetClassTagline(AbilityClassId id) => id switch
         {
-            AbilityClassId.Vanguard => "Massive melee damage, wide cleaves & whirlwind sweeps.",
-            AbilityClassId.Shadowhand => "Blinding speed, deadly crits & phantom double-strikes.",
-            AbilityClassId.Arcanist => "Explosive AoE procs, huge scoop reach & fast Camp Recall.",
-            _ => "Passive stamina regen anywhere, golden herds & massive yield."
+            AbilityClassId.Vanguard => "Heavy melee damage, massive cleaves & Whirlwind ultimate.",
+            AbilityClassId.Shadowhand => "Blinding speed, deadly crits, double-strikes & Fan of Knives ultimate.",
+            AbilityClassId.Arcanist => "Screen-wide Pyroblast blasts, telekinetic pull & Inferno Nova ultimate.",
+            _ => "Passive stamina regen, golden herds, massive yield & Consecration ultimate."
         };
 
         private static Dictionary<string, AbilityNodeDef> _abilityById;
@@ -272,7 +322,7 @@ namespace Incremental.Progression
                 _abilityById[ab.Id] = ab;
                 if (!_abilitiesByTree.TryGetValue(ab.Tree, out var list))
                 {
-                    list = new List<AbilityNodeDef>(6);
+                    list = new List<AbilityNodeDef>(8);
                     _abilitiesByTree[ab.Tree] = list;
                 }
                 list.Add(ab);

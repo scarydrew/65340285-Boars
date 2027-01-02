@@ -37,8 +37,8 @@ namespace Incremental.Player
         private int _swingCounter;
         private bool _menuOpen = true;
         private bool _devToolsOpen;
-        private readonly Collider[] _hitBuffer = new Collider[384];
-        private readonly List<(HitTargetBase target, float score)> _candidates = new List<(HitTargetBase, float)>(128);
+        private readonly Collider[] _hitBuffer = new Collider[1024];
+        private readonly List<(HitTargetBase target, float score)> _candidates = new List<(HitTargetBase, float)>(256);
         private readonly HashSet<HitTargetBase> _seen = new HashSet<HitTargetBase>();
         private readonly Collider[] _splashBuffer = new Collider[48];
 
@@ -51,6 +51,7 @@ namespace Incremental.Player
             _recallCooldownRemaining = 0f;
             CancelRecallCast(silent: true);
             _swingCounter = 0;
+            PlayerUltimateController.Instance?.ResetState();
         }
 
         private void Awake()

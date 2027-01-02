@@ -5,7 +5,7 @@
     <ui:VisualElement name="devtools-root" class="devtools-root hidden" picking-mode="Ignore">
         <ui:VisualElement class="devtools-drawer">
             <ui:VisualElement class="dev-header">
-                <ui:VisualElement>
+                <ui:VisualElement class="dev-header-left">
                     <ui:Label text="DEV TOOLS &amp; STAT EDITOR" class="dev-title" />
                     <ui:Label text="F1 or ` to toggle  ·  Live Progression, Stats &amp; World" class="dev-sub" />
                 </ui:VisualElement>
@@ -62,6 +62,16 @@
                     <ui:Button name="btn-dev-t4" text="T4" class="dev-mini-btn" />
                     <ui:Button name="btn-dev-t5" text="T5" class="dev-mini-btn" />
                     <ui:Button name="btn-dev-split-k" text="Split K: 3" class="dev-mini-btn" />
+                </ui:VisualElement>
+
+                <ui:Label text="CINEMATICS &amp; THE LIFELESS ONE" class="dev-mini-header" />
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-dev-intro-cin" text="Play Intro" class="dev-mini-btn dev-boss-btn" />
+                    <ui:Button name="btn-dev-griefer-fight" text="Fight Lifeless One" class="dev-mini-btn dev-boss-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-btn-row">
+                    <ui:Button name="btn-dev-griefer-phase" text="Next Lifeless Phase" class="dev-mini-btn" />
+                    <ui:Button name="btn-dev-outro-cin" text="Play Outro" class="dev-mini-btn" />
                 </ui:VisualElement>
 
                 <!-- Levels, Skill Points & Progression -->

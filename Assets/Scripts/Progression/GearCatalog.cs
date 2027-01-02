@@ -25,6 +25,7 @@ namespace Incremental.Progression
         Legs,
         Feet,
         Backpack,
+        Lantern,
         Ring,
         Necklace
     }
@@ -34,7 +35,8 @@ namespace Incremental.Progression
         None,
         ClubMace,
         Sword,
-        Dagger
+        Dagger,
+        Torch
     }
 
     public enum CraftingStationKind
@@ -76,12 +78,13 @@ namespace Incremental.Progression
         public int CarryFlatBonus;
         public float CarryMultiplier = 1.0f;
         public float ScoopRadiusBonus;
+        public float LightRadius;
         public ResourceCost CraftCost;
     }
 
     /// <summary>
-    /// v0.6.0 Complete 75-Item / 13-Slot Classic RPG Equipment Catalog (Monte Carlo balanced across 5,000 runs!):
-    /// - Work Table (15 items): 5 Chained Backpacks + 5 Wood Axes + 5 Mining Pickaxes (T1..T5)
+    /// Complete 80-Item / 14-Slot Classic RPG Equipment Catalog (Monte Carlo balanced across 5,000 runs!):
+    /// - Work Table (20 items): 5 Chained Backpacks + 5 Wood Axes + 5 Mining Pickaxes + 1 Frontier Torch + 4 Chained Hip Lanterns (T1..T5)
     /// - Weapon Smithy (15 weapons): 5 Clubs/Maces + 5 Swords + 5 Daggers (T1..T5)
     /// - Armor Forge (30 items): 5 Head + 5 Shoulders + 5 Chest + 5 Hands (Gloves) + 5 Legs + 5 Feet (Boots) (T1..T5)
     /// - Jeweler's Bench (15 items): 10 Rings (2 per tier: Combat & Harvest) + 5 Amulets (T1..T5)
@@ -95,6 +98,13 @@ namespace Incremental.Progression
         public const string PackStormguard      = "gear_pack_stormguard";
         public const string PackRuneforged      = "gear_pack_runeforged";
         public const string PackTitan           = "gear_pack_titan";
+
+        // ===== WORK TABLE: TORCH WEAPON & 4 HIP LANTERNS =====
+        public const string FrontierTorch       = "gear_frontier_torch";
+        public const string LanternIron         = "gear_lantern_iron";
+        public const string LanternBrass        = "gear_lantern_brass";
+        public const string LanternEmberstone   = "gear_lantern_emberstone";
+        public const string LanternSunforged    = "gear_lantern_sunforged";
 
         // ===== WORK TABLE: 5 WOOD AXES =====
         public const string StoneAxe            = "gear_stone_axe";
@@ -245,6 +255,59 @@ namespace Incremental.Progression
                 BonusSummary = "x32 Carry · +22 Base Carry · 22m Scoop · +30% Speed · x2.50 Yield",
                 CarryMultiplier = 32.0f, CarryFlatBonus = 22, ScoopRadiusBonus = 22.0f, MoveSpeedBonus = 0.30f, AllYieldMultiplier = 2.50,
                 CraftCost = new ResourceCost(950_000_000, 820_000_000, 780_000_000)
+            },
+
+            // =========================================================================
+            // WORK TABLE: FRONTIER TORCH (WEAPON SLOT) & 4 CHAINED HIP LANTERNS (T2 -> T5)
+            // =========================================================================
+            new GearDef
+            {
+                Id = FrontierTorch, DisplayName = "Frontier Torch", Rarity = GearRarity.Common,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 1,
+                Slot = GearSlot.Weapon, WeaponStyle = WeaponStyle.Torch, HasSpecialtyTarget = true, SpecialtyTarget = TargetKind.Boar,
+                Description = "A blazing pitch-wrapped torch held in your weapon hand to illuminate dark nights. Replaces your combat weapon, dealing far less damage.",
+                BonusSummary = "18m Firelight · +4 Boar Dmg · +1 Base (Replaces Weapon)",
+                GeneralDamageBonus = 1, SpecialtyDamageBonus = 4, LightRadius = 18.0f,
+                CraftCost = new ResourceCost(2, 8, 3)
+            },
+            new GearDef
+            {
+                Id = LanternIron, DisplayName = "Iron Hip Lantern", Rarity = GearRarity.Uncommon,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 2, Slot = GearSlot.Lantern,
+                Description = "A rugged iron candle lantern clipped permanently to your hip so your hands stay free for weapons and tools. Illuminates a small area at night.",
+                BonusSummary = "14m Hip Glow · Always-On Hands-Free Night Light",
+                LightRadius = 14.0f,
+                CraftCost = new ResourceCost(420, 380, 440)
+            },
+            new GearDef
+            {
+                Id = LanternBrass, DisplayName = "Brass Oil Lantern", Rarity = GearRarity.Rare,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 3, Slot = GearSlot.Lantern,
+                PrerequisiteGearId = LanternIron,
+                Description = "Upgrades your hip lantern with a polished brass oil reservoir and brighter lens, casting a clear golden halo through the night forest.",
+                BonusSummary = "26m Hip Glow · Always-On Hands-Free Night Light",
+                LightRadius = 26.0f,
+                CraftCost = new ResourceCost(48_000, 42_000, 54_000)
+            },
+            new GearDef
+            {
+                Id = LanternEmberstone, DisplayName = "Emberstone Beacon Lantern", Rarity = GearRarity.Epic,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 4, Slot = GearSlot.Lantern,
+                PrerequisiteGearId = LanternBrass,
+                Description = "Upgrades your hip lantern with a blazing emberstone crystal core that lights up a broad expanse of the Frontier after dusk.",
+                BonusSummary = "44m Hip Glow · Always-On Hands-Free Night Light",
+                LightRadius = 44.0f,
+                CraftCost = new ResourceCost(7_800_000, 6_800_000, 8_600_000)
+            },
+            new GearDef
+            {
+                Id = LanternSunforged, DisplayName = "Sunforged Solar Lantern", Rarity = GearRarity.Legendary,
+                Station = CraftingStationKind.WorkTable, RequiredStationRank = 5, Slot = GearSlot.Lantern,
+                PrerequisiteGearId = LanternEmberstone,
+                Description = "Gilded mythic hip lantern radiating miniature sunlight — turns even the darkest Frontier night into a vast, crystal-clear hunting ground.",
+                BonusSummary = "72m Solar Beacon · Always-On Hands-Free Night Light",
+                LightRadius = 72.0f,
+                CraftCost = new ResourceCost(820_000_000, 720_000_000, 920_000_000)
             },
 
             // =========================================================================

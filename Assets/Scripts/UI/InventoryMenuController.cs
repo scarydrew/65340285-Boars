@@ -65,7 +65,8 @@ namespace Incremental.UI
         {
             (GameState.SlotWeapon,     "WEAPON",      "⚔"),
             (GameState.SlotWoodTool,   "WOOD AXE",    "🪓"),
-            (GameState.SlotMiningTool, "MINING PICK", "⛏")
+            (GameState.SlotMiningTool, "MINING PICK", "⛏"),
+            (GameState.SlotLantern,    "HIP LANTERN", "☀")
         };
 
         private void Awake()
@@ -279,6 +280,7 @@ namespace Incremental.UI
                 GameState.SlotLegs => GearSlot.Legs,
                 GameState.SlotFeet => GearSlot.Feet,
                 GameState.SlotBackpack => GearSlot.Backpack,
+                GameState.SlotLantern => GearSlot.Lantern,
                 GameState.SlotRing1 => GearSlot.Ring,
                 GameState.SlotRing2 => GearSlot.Ring,
                 _ => GearSlot.Necklace
@@ -362,6 +364,13 @@ namespace Incremental.UI
             AddStat("Meat / Wood / Stone Yield", $"x{BigNum.Format(StatCalculator.GetTotalYieldMultiplier(state, TargetKind.Boar))} / x{BigNum.Format(StatCalculator.GetTotalYieldMultiplier(state, TargetKind.Tree))} / x{BigNum.Format(StatCalculator.GetTotalYieldMultiplier(state, TargetKind.Stone))}");
             AddStat("Golden Boar / Tree / Rock", $"{Mathf.RoundToInt(StatCalculator.GetGoldenBoarChance(state) * 100f)}% / {Mathf.RoundToInt(StatCalculator.GetGoldenTreeChance(state) * 100f)}% / {Mathf.RoundToInt(StatCalculator.GetGoldenRockChance(state) * 100f)}%");
             AddStat("Boar XP Per Kill", $"{BigNum.Format(StatCalculator.GetBoarXp(state))} XP");
+            string lanternId = state.GetEquippedGearIdInSlot(GameState.SlotLantern);
+            var lanternDef = !string.IsNullOrEmpty(lanternId) ? GearCatalog.GetGear(lanternId) : null;
+            bool torchEq = state.GetEquippedGearIdInSlot(GameState.SlotWeapon) == GearCatalog.FrontierTorch;
+            string lightStr = lanternDef != null
+                ? $"{lanternDef.DisplayName} ({lanternDef.LightRadius:0}m Hip)"
+                : (torchEq ? "Frontier Torch (18m Held)" : "None (Craft Torch/Lantern at Work Table)");
+            AddStat("Night Illumination", lightStr);
             AddStat("World Boss Blessings", $"{state.DefeatedWorldBossCount} / {WorldBossCatalog.AllBosses.Length} Slain");
         }
 

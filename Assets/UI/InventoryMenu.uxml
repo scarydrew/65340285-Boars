@@ -15,17 +15,19 @@
 
             <!-- Stored Coin/Resource Ledger Bar -->
             <ui:VisualElement class="inv-res-bar">
-                <ui:VisualElement class="inv-res-chip">
-                    <ui:VisualElement class="inv-icon icon-meat" />
-                    <ui:Label name="inv-val-meat" text="0 Meat" class="inv-res-text" />
-                </ui:VisualElement>
-                <ui:VisualElement class="inv-res-chip">
-                    <ui:VisualElement class="inv-icon icon-wood" />
-                    <ui:Label name="inv-val-wood" text="0 Wood" class="inv-res-text" />
-                </ui:VisualElement>
-                <ui:VisualElement class="inv-res-chip">
-                    <ui:VisualElement class="inv-icon icon-stone" />
-                    <ui:Label name="inv-val-stone" text="0 Stone" class="inv-res-text" />
+                <ui:VisualElement class="inv-res-group">
+                    <ui:VisualElement class="inv-res-chip">
+                        <ui:VisualElement class="inv-icon icon-meat" />
+                        <ui:Label name="inv-val-meat" text="0 Meat" class="inv-res-text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="inv-res-chip">
+                        <ui:VisualElement class="inv-icon icon-wood" />
+                        <ui:Label name="inv-val-wood" text="0 Wood" class="inv-res-text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="inv-res-chip">
+                        <ui:VisualElement class="inv-icon icon-stone" />
+                        <ui:Label name="inv-val-stone" text="0 Stone" class="inv-res-text" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label name="inv-cleared-summary" text="Boars: 0 · Trees: 0 · Rocks: 0" class="inv-cleared-text" />
             </ui:VisualElement>

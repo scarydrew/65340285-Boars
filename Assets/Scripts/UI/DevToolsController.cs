@@ -357,6 +357,28 @@ namespace Incremental.UI
                 WorldSpawner.SplitHordeFactor = WorldSpawner.SplitHordeFactor == 5 ? 4 : (WorldSpawner.SplitHordeFactor == 4 ? 3 : 5);
                 SyncFromWorld();
             });
+            Root.Q<Button>("btn-dev-intro-cin")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                SetOpen(false);
+                CinematicDirector.Instance?.PlayIntroCinematic();
+            });
+            Root.Q<Button>("btn-dev-griefer-fight")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                if (_autoGearForBoss) GameState.Instance?.DevEquipTierLoadout(5);
+                PlayerVitals.Instance?.RefillFull();
+                SetOpen(false);
+                CinematicDirector.Instance?.PlayGrieferIntroCinematic();
+            });
+            Root.Q<Button>("btn-dev-griefer-phase")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                GrieferFinalBoss.ActiveInstance?.DevAdvancePhase();
+                RefreshTelemetryAndClock();
+            });
+            Root.Q<Button>("btn-dev-outro-cin")?.RegisterCallback<ClickEvent>(_ =>
+            {
+                SetOpen(false);
+                CinematicDirector.Instance?.PlayOutroCinematic();
+            });
             for (int i = 0; i < WorldBossCatalog.AllBosses.Length; i++)
             {
                 int idx = i;

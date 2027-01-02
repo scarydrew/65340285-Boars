@@ -37,7 +37,7 @@ namespace Incremental.UI
         private Slider _sldMaster, _sldMusic, _sldAmbient, _sldSfx, _sldUi;
         private Slider _sldBrightness, _sldRScale, _sldShadow, _sldSens, _sldFov, _sldCamDist, _sldShake;
         private Slider _sldUiScale, _sldUiScaleQuick, _sldHudBg, _sldFloatScale;
-        private Toggle _tglMuteUnfocus, _tglVsync, _tglShowFps, _tglBloom, _tglVignette, _tglInvertY, _tglInvertX, _tglHitStop, _tglSmallBoost, _tglFloatNums, _tglCompass;
+        private Toggle _tglMuteUnfocus, _tglVsync, _tglShowFps, _tglBloom, _tglVignette, _tglInvertY, _tglInvertX, _tglHitStop, _tglSmallBoost, _tglFloatNums, _tglCompass, _tglSubtitles;
         private Button _btnWindowMode, _btnResolution, _btnFpsCap, _btnQualityPreset, _btnTexQuality, _btnDrawDist, _btnMsaa, _btnAniso;
         private Label _valMaster, _valMusic, _valAmbient, _valSfx, _valUi;
         private Label _valBrightness, _valRScale, _valShadow, _valSens, _valFov, _valCamDist, _valShake;
@@ -141,6 +141,7 @@ namespace Incremental.UI
             _tglSmallBoost   = Root.Q<Toggle>("tgl-smallboost");
             _tglFloatNums    = Root.Q<Toggle>("tgl-floatnums");
             _tglCompass      = Root.Q<Toggle>("tgl-compass");
+            _tglSubtitles    = Root.Q<Toggle>("tgl-subtitles");
 
             _btnWindowMode    = Root.Q<Button>("btn-window-mode");
             _btnResolution    = Root.Q<Button>("btn-resolution");
@@ -517,6 +518,7 @@ namespace Incremental.UI
             });
             _tglFloatNums?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.ShowFloatingNumbers = e.newValue; });
             _tglCompass?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.ShowCompass = e.newValue; });
+            _tglSubtitles?.RegisterValueChangedCallback(e => { if (!_updatingSliders) GameSettings.SubtitlesEnabled = e.newValue; });
         }
 
         private void HandleMenuChanged(ActiveMenu menu)
@@ -524,6 +526,7 @@ namespace Incremental.UI
             _activeMenu = menu;
             Time.timeScale = (menu == ActiveMenu.Pause ||
                               menu == ActiveMenu.EvolutionModal ||
+                              menu == ActiveMenu.BossRewardModal ||
                               menu == ActiveMenu.BossSiegeModal ||
                               menu == ActiveMenu.VictoryModal) ? 0f : 1f;
             SyncView();
@@ -667,6 +670,7 @@ namespace Incremental.UI
             if (_sldFloatScale != null) _sldFloatScale.value = GameSettings.FloatingTextScale;
             if (_tglFloatNums != null) _tglFloatNums.value = GameSettings.ShowFloatingNumbers;
             if (_tglCompass != null) _tglCompass.value = GameSettings.ShowCompass;
+            if (_tglSubtitles != null) _tglSubtitles.value = GameSettings.SubtitlesEnabled;
 
             if (_valMaster != null) _valMaster.text = $"{Mathf.RoundToInt(GameSettings.MasterVolume * 100f)}%";
             if (_valMusic != null) _valMusic.text = $"{Mathf.RoundToInt(GameSettings.MusicVolume * 100f)}%";
@@ -749,7 +753,11 @@ namespace Incremental.UI
                             return;
                         }
                         GameState.Instance.StartNewGameInSlot(capturedSlot);
-                        GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
+                        var director = CinematicDirector.Instance ?? FindAnyObjectByType<CinematicDirector>();
+                        if (director != null)
+                            director.PlayIntroCinematic();
+                        else
+                            GameEvents.RaiseMenuStateChanged(ActiveMenu.None);
                     });
                     startBtn.text = !summary.HasSave
                         ? "START"

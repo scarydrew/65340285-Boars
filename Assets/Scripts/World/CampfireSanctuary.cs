@@ -104,8 +104,12 @@ namespace Incremental.World
             float radius = StatCalculator.GetCampfireRadius(GameState.Instance);
             _campfireRadiusSq = radius * radius;
 
+            // Keep ground aura ring subtle around the fire itself while recovery covers nearly the entire camp!
             if (auraRing != null)
-                auraRing.localScale = new Vector3(radius * 2f, 0.03f, radius * 2f);
+            {
+                float visualRad = Mathf.Min(radius, 7.5f);
+                auraRing.localScale = new Vector3(visualRad * 2f, 0.03f, visualRad * 2f);
+            }
         }
     }
 }

@@ -191,9 +191,9 @@ namespace Incremental.Core
             int ligCap = state.GetAbilityRank(AbilityCatalog.LigAscension);
             if (ligCap > 0) abilityMult *= Math.Pow(1.24, ligCap);
 
-            // Permanent World Boss Blessings (T1 Werewolf +20% Dmg, T5 Demon Lord +25% Dmg)
-            double bossBlessMult = (state.IsWorldBossDefeated(WorldBossCatalog.BossT1Werewolf) ? 1.20 : 1.0)
-                                 * (state.IsWorldBossDefeated(WorldBossCatalog.BossT5DemonLord) ? 1.25 : 1.0);
+            // Permanent World Boss Blessings (T1 Werewolf +40% Dmg, T5 Demon Lord +50% Dmg)
+            double bossBlessMult = (state.IsWorldBossDefeated(WorldBossCatalog.BossT1Werewolf) ? 1.40 : 1.0)
+                                 * (state.IsWorldBossDefeated(WorldBossCatalog.BossT5DemonLord) ? 1.50 : 1.0);
 
             return Math.Max(1.0, Math.Round((linear * expMult + gearGeneral) * frenzyMult * bannerMult * abilityMult * bossBlessMult * DevDamageMultiplier));
         }
@@ -270,7 +270,7 @@ namespace Incremental.Core
             for (int i = 0; i < equipped.Count; i++)
                 total += equipped[i].CleaveBonus;
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT3Cyclops))
-                total += 3;
+                total += 8;
             return total;
         }
 
@@ -287,7 +287,9 @@ namespace Incremental.Core
             r += state.GetAbilityRank(AbilityCatalog.VanWhirlwind) * 1.20f;
             r += state.GetCharacterUpgradeRank(UpgradeCatalog.CharShockwave) * 1.55f;
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT3Cyclops))
-                r += 1.25f;
+                r += 3.50f;
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT5DemonLord))
+                r += 4.00f;
             return r;
         }
 
@@ -323,7 +325,7 @@ namespace Incremental.Core
             for (int i = 0; i < equipped.Count; i++)
                 chance += equipped[i].CritChanceBonus * (float)GetStationGearMult(state, equipped[i].Station);
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT4Hydra))
-                chance += 0.15f;
+                chance += 0.20f;
             return Mathf.Clamp(chance, 0f, 0.95f);
         }
 
@@ -343,7 +345,7 @@ namespace Incremental.Core
             for (int i = 0; i < equipped.Count; i++)
                 mult += equipped[i].CritMultBonus * GetStationGearMult(state, equipped[i].Station);
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT4Hydra))
-                mult += 0.75;
+                mult += 1.50;
             return mult;
         }
 
@@ -374,14 +376,18 @@ namespace Incremental.Core
             if (pyro > 0)
             {
                 triggerEveryNHits = 1;
-                radius = 7.0f + frost * 1.2f + sw * 1.0f;
-                dmgMult = 1.6 * pyro + frost * 0.4;
+                // Scales dramatically into huge screen-clearing blasts at R1 -> R2 -> R3!
+                float pyroBase = pyro switch { 1 => 14.0f, 2 => 22.0f, _ => 34.0f };
+                float frostScale = frost * (1.8f + pyro * 0.55f);
+                float shockScale = sw * (1.4f + pyro * 0.45f);
+                radius = Mathf.Max(GetCleaveReachRadius(state) * 1.15f, pyroBase + frostScale + shockScale);
+                dmgMult = 1.6 * pyro + frost * 0.45;
                 return true;
             }
             if (frost > 0)
             {
                 triggerEveryNHits = 4;
-                radius = 4.2f + frost * 1.4f;
+                radius = 5.0f + frost * 2.0f + sw * 0.6f;
                 dmgMult = 0.85 * frost;
                 return true;
             }
@@ -404,6 +410,8 @@ namespace Incremental.Core
             var equipped = state.GetAllEquippedGear();
             for (int i = 0; i < equipped.Count; i++)
                 speedMult += equipped[i].SwingSpeedBonus * (float)GetStationGearMult(state, equipped[i].Station);
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT1Werewolf))
+                speedMult += 0.15f;
             speedMult *= Mathf.Max(0.1f, DevSwingSpeedMultiplier);
             return Mathf.Max(0.060f, 0.46f / speedMult);
         }
@@ -428,7 +436,7 @@ namespace Incremental.Core
             for (int i = 0; i < equipped.Count; i++)
                 mult += equipped[i].MoveSpeedBonus * (float)GetStationGearMult(state, equipped[i].Station);
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT1Werewolf))
-                mult += 0.15f;
+                mult += 0.20f;
             return Mathf.Min(36.0f, 6.6f * mult);
         }
 
@@ -451,6 +459,8 @@ namespace Incremental.Core
 
             float mult = 1f + state.GetAbilityRank(AbilityCatalog.VanThickSkinned) * 0.22f
                             + state.GetAbilityRank(AbilityCatalog.ArcIntellect) * 0.15f;
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT2Orc))
+                mult *= 1.30f;
             return Mathf.Round(baseStam * mult);
         }
 
@@ -497,7 +507,7 @@ namespace Incremental.Core
 
         public static float GetCampfireRadius(GameState state)
         {
-            if (state == null) return 6.5f;
+            if (state == null) return 21.0f;
             EnsureSnapshot(state);
             return _cCampfireRadius;
         }
@@ -505,7 +515,81 @@ namespace Incremental.Core
         private static float ComputeCampfireRadius(GameState state)
         {
             int spit = state.GetCampUpgradeRank(UpgradeCatalog.CampRoastingSpit);
-            return 6.5f + spit * 1.0f;
+            return 21.0f + spit * 1.5f;
+        }
+
+        // ===== DYNAMIC ~1-MINUTE BOSS STAT SCALING =====
+        /// <summary>
+        /// Computes the player's realistic sustained manual combat DPS (stripping DevDamage/DevSwingSpeed overrides > 1.05x
+        /// and capping assumed manual click cadence at ~3.5 swings/sec so boss HP scales cleanly to real gameplay!).
+        /// </summary>
+        public static double GetEffectivePlayerCombatDps(GameState state)
+        {
+            if (state == null) return 15.0;
+            EnsureSnapshot(state);
+            double dmg = _cDmgBoar;
+            if (DevDamageMultiplier > 1.05f) dmg /= DevDamageMultiplier;
+            float cd = _cSwingCooldown;
+            if (DevSwingSpeedMultiplier > 1.05f) cd *= DevSwingSpeedMultiplier;
+            cd = Mathf.Max(0.28f, cd);
+
+            double critAvg = 1.0 + Mathf.Clamp01(_cCritChance) * Math.Max(0.0, _cCritMult - 1.0);
+            double dblAvg  = 1.0 + Mathf.Clamp01(_cDoubleStrike);
+            return Math.Max(10.0, (dmg * critAvg * dblAvg) / cd);
+        }
+
+        /// <summary>
+        /// Scales boss Max HP directly to the player's realistic sustained DPS so every unlocked boss lasts ~1 minute
+        /// (accounting for dodging & repositioning uptime!). Only applies a tier-gap multiplier if the player
+        /// wanders early into a higher-tier World Boss ahead of their current Herd Evolution Tier.
+        /// </summary>
+        public static double ComputeScaledBossMaxHp(GameState state, double floorHp, float targetActiveHitSeconds = 36f, int bossTier = 0)
+        {
+            double dps = GetEffectivePlayerCombatDps(state);
+            double scaled = Math.Round(dps * Math.Max(18f, targetActiveHitSeconds));
+
+            int playerTier = state != null ? state.GetCurrentHerdTierIndex() : 1;
+            if (bossTier > 0 && bossTier <= 5 && playerTier < bossTier)
+            {
+                // Player wandered into a future-tier boss early: scale up proportionally so it feels dangerous
+                double gapMult = Math.Pow(2.4, bossTier - playerTier);
+                return Math.Max(220.0, Math.Round(scaled * gapMult));
+            }
+
+            // Unlocked boss (or Final Boss): scale purely to the player's live stats so it always lasts ~1 minute!
+            return Math.Max(220.0, scaled);
+        }
+
+        /// <summary>
+        /// Scales boss attack damage directly to a clean percentage of the player's live Max HP (accounting for Armor DR)
+        /// so difficulty climbs smoothly from Very Easy (T1) -> Moderate (T5) -> Challenging Finale without Souls-like spikes!
+        /// </summary>
+        public static double ComputeScaledBossAttackDamage(GameState state, int attackerTier, double floorDamage, float targetEffectiveHpFraction = 0.08f)
+        {
+            if (state == null) return Math.Max(1.0, floorDamage);
+            double maxHp = GetMaxHealth(state);
+            float dr = GetDamageReductionFraction(state, attackerTier);
+            double frac = Mathf.Clamp(targetEffectiveHpFraction, 0.015f, 0.45f);
+
+            int playerTier = state.GetCurrentHerdTierIndex();
+            if (attackerTier >= 1 && attackerTier <= 5 && playerTier < attackerTier)
+            {
+                // Extra danger only if stumbling into a higher-tier World Boss before unlocking its tier
+                frac = Math.Min(0.45, frac * (1.0 + 0.55 * (attackerTier - playerTier)));
+            }
+
+            double rawNeeded = (maxHp * frac) / Math.Max(0.22, 1.0 - dr);
+            return Math.Max(1.0, Math.Round(rawNeeded));
+        }
+
+        /// <summary>
+        /// Prevents lucky mega-crits or burst spikes from ever one-shotting a boss during real gameplay.
+        /// </summary>
+        public static double ClampBossSingleHitDamage(double incomingDamage, double bossMaxHp)
+        {
+            if (DevDamageMultiplier > 1.10f || bossMaxHp <= 0.0) return incomingDamage;
+            double cap = Math.Max(1.0, bossMaxHp * 0.055);
+            return Math.Min(incomingDamage, cap);
         }
 
         // ===== HEALTH, ARMOR DEFENSE & DAMAGE MITIGATION (v0.7.0) =====
@@ -533,7 +617,7 @@ namespace Incremental.Core
                                * (1.0 + state.GetAbilityRank(AbilityCatalog.VanBoarslayer) * 0.18)
                                * (1.0 + state.GetAbilityRank(AbilityCatalog.LigAscension) * 0.22);
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT2Orc))
-                abilityMult *= 1.25;
+                abilityMult *= 1.50;
 
             return Math.Max(50.0, Math.Round((baseHp * expMult + gearHp) * abilityMult));
         }
@@ -561,7 +645,7 @@ namespace Incremental.Core
             double abilityMult = (1.0 + state.GetAbilityRank(AbilityCatalog.VanThickSkinned) * 0.16)
                                * (1.0 + state.GetAbilityRank(AbilityCatalog.LigAuraVigor) * 0.10);
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT2Orc))
-                abilityMult *= 1.25;
+                abilityMult *= 1.50;
 
             return Math.Max(0.0, Math.Round((baseDef + gearDef) * abilityMult));
         }
@@ -827,8 +911,10 @@ namespace Incremental.Core
             // Herd Evolution Tier Yield Scaling (keeps Meat : W/S balanced ~1.3x-1.8x across all 5 tiers!)
             var tier = GetActiveTier(state);
             yieldVal *= target == TargetKind.Boar ? tier.MeatYieldMultiplier : tier.WoodStoneYieldMultiplier;
+            if (state.IsWorldBossDefeated(WorldBossCatalog.BossT3Cyclops))
+                yieldVal *= 1.25;
             if (state.IsWorldBossDefeated(WorldBossCatalog.BossT5DemonLord))
-                yieldVal *= 1.35;
+                yieldVal *= 1.75;
 
             return yieldVal * Math.Max(0.1, DevYieldMultiplier);
         }
@@ -875,8 +961,10 @@ namespace Incremental.Core
                     if (g.XpMultiplier > 1.0)
                         xp *= 1.0 + (g.XpMultiplier - 1.0) * GetStationGearMult(state, g.Station);
                 }
-                if (state.IsWorldBossDefeated(WorldBossCatalog.BossT5DemonLord))
+                if (state.IsWorldBossDefeated(WorldBossCatalog.BossT4Hydra))
                     xp *= 1.35;
+                if (state.IsWorldBossDefeated(WorldBossCatalog.BossT5DemonLord))
+                    xp *= 1.75;
             }
             if (isGolden) xp *= 5.0;
             return Math.Max(1.0, Math.Round(xp));

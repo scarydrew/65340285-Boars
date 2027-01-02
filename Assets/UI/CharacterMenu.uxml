@@ -6,7 +6,7 @@
     <ui:VisualElement name="char-backdrop" class="modal-backdrop hidden">
         <ui:VisualElement class="modal-window char-window">
             <ui:VisualElement class="modal-header">
-                <ui:VisualElement>
+                <ui:VisualElement class="modal-header-left">
                     <ui:Label text="CHARACTER PROGRESSION" class="modal-title" />
                     <ui:Label name="char-res-summary" text="Meat: 0 · Wood: 0 · Stone: 0 · Lv 1" class="modal-subtitle" />
                 </ui:VisualElement>
@@ -22,13 +22,13 @@
             <!-- Class Sub-Bar (Visible on Ability Trees Tab) -->
             <ui:VisualElement name="ability-subbar" class="ability-subbar hidden">
                 <ui:VisualElement class="class-tabs-row">
-                    <ui:Button name="cls-vanguard" text="Vanguard" class="cls-btn cls-selected" />
-                    <ui:Button name="cls-shadowhand" text="Shadowhand" class="cls-btn" />
-                    <ui:Button name="cls-arcanist" text="Arcanist" class="cls-btn" />
-                    <ui:Button name="cls-lightkeeper" text="Lightkeeper" class="cls-btn" />
+                    <ui:Button name="cls-vanguard" text="Warrior" class="cls-btn cls-selected" />
+                    <ui:Button name="cls-shadowhand" text="Thief" class="cls-btn" />
+                    <ui:Button name="cls-arcanist" text="Mage" class="cls-btn" />
+                    <ui:Button name="cls-lightkeeper" text="Priest" class="cls-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="ability-meta-row">
-                    <ui:Label name="lbl-class-info" text="Vanguard (Warrior) · 0 pts spent in tree" class="class-info-label" />
+                    <ui:Label name="lbl-class-info" text="Warrior · 0 pts spent in tree" class="class-info-label" />
                     <ui:Button name="btn-respec-abilities" text="Respec All Points" class="respec-btn" />
                 </ui:VisualElement>
             </ui:VisualElement>

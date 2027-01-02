@@ -32,8 +32,11 @@ namespace Incremental.Core
         Inventory,      // [I] Inventory, Live Stats & Paperdoll Equipment
         WorldMap,       // [M] World Map + Camp Recall
         EvolutionModal, // Herd Evolution Milestone modal (requires clicking OK!)
+        BossRewardModal,// World Boss Defeated Permanent Blessing modal (requires clicking OK!)
         BossSiegeModal, // Final Boss attacking camp warning modal!
-        VictoryModal    // Grand Victory Screen when all 65,340,285 boars are slain!
+        VictoryModal,   // Grand Victory Screen when all 65,340,285 boars are slain!
+        Cinematic,      // Intro & Outro cutscenes (blocks gameplay & HUD cleanly)
+        NpcDialogue     // Talking to Town NPC in Starter Camp
     }
 
     public struct HitEventData
@@ -109,6 +112,7 @@ namespace Incremental.Core
         public static event Action OnCampRecallTriggered;
         public static event Action<bool, float, float> OnCampRecallCastChanged;
         public static event Action<bool, Vector3, float> OnBoarTrackerChanged;
+        public static event Action<bool, string, bool, float, float> OnUltimateStateChanged; // (unlocked, name, isActive, activeRem, cdRem)
         public static event Action OnSettingsChanged;
         public static event Action<string> OnBossSiegeTriggered;
         public static event Action<bool, string, double, double, Vector3> OnBossStatusChanged;
@@ -117,6 +121,8 @@ namespace Incremental.Core
         public static event Action<bool, int, int> OnSplitHordeChanged;
         public static event Action<bool, string, string, int, double, double> OnWorldBossHudChanged;
         public static event Action<string, string, string> OnWorldBossDefeated;
+        public static event Action<int> OnBossIntelRevealed;
+        public static event Action OnGrieferBossDefeated;
         public static event Action OnVictoryAchieved;
 
         public static void RaiseResourceChanged(ResourceType type, double newAmount, double delta) =>
@@ -218,6 +224,8 @@ namespace Incremental.Core
             OnCampRecallCastChanged?.Invoke(active, progress01, remainingSec);
         public static void RaiseBoarTrackerChanged(bool active, Vector3 worldPos, float distanceMeters) =>
             OnBoarTrackerChanged?.Invoke(active, worldPos, distanceMeters);
+        public static void RaiseUltimateStateChanged(bool unlocked, string displayName, bool isActive, float activeRemaining, float cooldownRemaining) =>
+            OnUltimateStateChanged?.Invoke(unlocked, displayName, isActive, activeRemaining, cooldownRemaining);
         public static void RaiseSettingsChanged() => OnSettingsChanged?.Invoke();
         public static void RaiseBossSiegeTriggered(string bossName) => OnBossSiegeTriggered?.Invoke(bossName);
         public static void RaiseBossStatusChanged(bool active, string bossName, double currentHp, double maxHp, Vector3 worldPos) =>
@@ -230,6 +238,8 @@ namespace Incremental.Core
             OnWorldBossHudChanged?.Invoke(active, bossName, subtitle, bossTier, curHp, maxHp);
         public static void RaiseWorldBossDefeated(string bossId, string bossName, string rewardSummary) =>
             OnWorldBossDefeated?.Invoke(bossId, bossName, rewardSummary);
+        public static void RaiseBossIntelRevealed(int tier) => OnBossIntelRevealed?.Invoke(tier);
+        public static void RaiseGrieferBossDefeated() => OnGrieferBossDefeated?.Invoke();
         public static void RaiseVictoryAchieved() => OnVictoryAchieved?.Invoke();
     }
 }

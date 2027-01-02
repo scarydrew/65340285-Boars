@@ -224,10 +224,10 @@ namespace Incremental.UI
             int arcPts = state.GetTreePointsSpent(AbilityClassId.Arcanist);
             int ligPts = state.GetTreePointsSpent(AbilityClassId.Lightkeeper);
 
-            if (_clsVanguard != null) _clsVanguard.text = $"Vanguard ({vanPts})";
-            if (_clsShadowhand != null) _clsShadowhand.text = $"Shadowhand ({shaPts})";
-            if (_clsArcanist != null) _clsArcanist.text = $"Arcanist ({arcPts})";
-            if (_clsLightkeeper != null) _clsLightkeeper.text = $"Lightkeeper ({ligPts})";
+            if (_clsVanguard != null) _clsVanguard.text = $"Warrior ({vanPts})";
+            if (_clsShadowhand != null) _clsShadowhand.text = $"Thief ({shaPts})";
+            if (_clsArcanist != null) _clsArcanist.text = $"Mage ({arcPts})";
+            if (_clsLightkeeper != null) _clsLightkeeper.text = $"Priest ({ligPts})";
 
             int treePts = state.GetTreePointsSpent(_selectedClass);
             if (_lblClassInfo != null)
@@ -242,9 +242,11 @@ namespace Incremental.UI
                 {
                     lastTier = ab.Tier;
                     bool tierUnlocked = treePts >= ab.RequiredTreePts;
-                    string tierLblText = ab.Tier == 4
-                        ? $"TIER 4 CAPSTONE — {(tierUnlocked ? "UNLOCKED" : $"REQUIRES {ab.RequiredTreePts} PTS IN THIS TREE ({treePts}/{ab.RequiredTreePts})")}"
-                        : $"TIER {ab.Tier} — {(tierUnlocked ? "UNLOCKED" : $"REQUIRES {ab.RequiredTreePts} PTS IN THIS TREE ({treePts}/{ab.RequiredTreePts})")}";
+                    string tierLblText = ab.Tier == 5
+                        ? $"TIER 5 CLASS ULTIMATE [R] — {(tierUnlocked ? "UNLOCKED" : $"REQUIRES {ab.RequiredTreePts} PTS IN THIS TREE ({treePts}/{ab.RequiredTreePts})")}"
+                        : (ab.Tier == 4
+                            ? $"TIER 4 CAPSTONE — {(tierUnlocked ? "UNLOCKED" : $"REQUIRES {ab.RequiredTreePts} PTS IN THIS TREE ({treePts}/{ab.RequiredTreePts})")}"
+                            : $"TIER {ab.Tier} — {(tierUnlocked ? "UNLOCKED" : $"REQUIRES {ab.RequiredTreePts} PTS IN THIS TREE ({treePts}/{ab.RequiredTreePts})")}");
                     var th = new Label(tierLblText);
                     th.AddToClassList("tier-header");
                     _contentList.Add(th);

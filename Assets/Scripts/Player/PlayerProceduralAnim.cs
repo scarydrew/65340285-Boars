@@ -1,5 +1,6 @@
 using Incremental.Core;
 using Incremental.Progression;
+using Incremental.Tuning;
 using UnityEngine;
 
 namespace Incremental.Player
@@ -76,6 +77,8 @@ namespace Incremental.Player
         private const float TossDuration = 0.32f;
 
         private float _squashTimer;
+        private string _studioForcedAnim = "Live";
+        private float _studioLoopTimer;
 
         // Cached per-frame IK blend values computed once in Update/LateUpdate and consumed in OnAnimatorIK
         private float _ikCarryWeight;
@@ -135,10 +138,22 @@ namespace Incremental.Player
         public void SetCarryingState(bool carrying) => _isCarrying = carrying;
         public void TriggerPickupAnim() => _pickupTimer = PickupDuration;
         public void TriggerTossAnim() => _tossTimer = TossDuration;
-        public void TriggerLandSquash() => _squashTimer = 0.14f;
+        public void TriggerLandSquash() => _squashTimer = Mathf.Max(0.02f, ModelAnimTuningManager.Current.heroAnim.landSquashDuration);
+
+        public void SetStudioForcedAnim(string animName)
+        {
+            _studioForcedAnim = string.IsNullOrEmpty(animName) ? "Live" : animName;
+            _studioLoopTimer = 0f;
+            if (_studioForcedAnim == "Live")
+            {
+                _currentAnimHash = 0;
+                if (characterAnimator != null) characterAnimator.speed = 1f;
+            }
+        }
 
         public void TriggerSwing(float cooldown, string gearId)
         {
+            var ha = ModelAnimTuningManager.Current.heroAnim;
             ApplyEquippedVisual(gearId);
             bool holdingWeapon = !string.IsNullOrEmpty(gearId);
 
@@ -158,18 +173,19 @@ namespace Incremental.Player
                 if (characterAnimator.HasState(0, hash))
                 {
                     float baseClipLen = _weaponSwingComboIndex == 2 ? 0.87f : 0.83f;
-                    float targetDur = Mathf.Clamp(cooldown * 0.92f, 0.22f, 0.58f);
-                    characterAnimator.speed = Mathf.Clamp(baseClipLen / targetDur, 1.0f, 3.2f);
+                    float targetDur = Mathf.Clamp(cooldown * 0.92f, Mathf.Max(0.08f, ha.weaponSwingMinDur), Mathf.Max(ha.weaponSwingMinDur + 0.02f, ha.weaponSwingMaxDur));
+                    float spdMult = Mathf.Clamp(ha.weaponSwingSpeedMult * ha.globalAnimSpeed, 0.1f, 5.0f);
+                    characterAnimator.speed = Mathf.Clamp((baseClipLen / targetDur) * spdMult, 0.1f, 5.0f);
                     characterAnimator.CrossFade(hash, 0.05f, 0, 0f);
                     _currentAnimHash = hash;
-                    _weaponAnimTimer = targetDur;
+                    _weaponAnimTimer = targetDur / Mathf.Max(0.1f, spdMult);
                     return;
                 }
             }
 
             // Unarmed boxing jab-cross punch (alternating left/right!)
             _weaponAnimTimer = 0f;
-            _punchDuration = Mathf.Clamp(cooldown * 0.88f, 0.20f, 0.36f);
+            _punchDuration = Mathf.Clamp(cooldown * 0.88f, 0.20f, 0.36f) * Mathf.Clamp(ha.punchDurationScale, 0.2f, 3.0f);
             _punchTimer = _punchDuration;
             _punchRightHand = !_punchRightHand;
         }
@@ -182,12 +198,23 @@ namespace Incremental.Player
 
         public void UpdateAnimation(float normalizedSpeed, bool isGrounded, float dt)
         {
+            var ha = ModelAnimTuningManager.Current.heroAnim;
+            float liveStepFreq = Mathf.Max(0.2f, ha.stepFreq);
+            float locoSpd = Mathf.Clamp(ha.locomotionSpeedMult * ha.globalAnimSpeed, 0.05f, 5.0f);
+
+            // Studio Showcase Mode forced animation preview loop!
+            if (_studioForcedAnim != "Live")
+            {
+                ApplyStudioForcedAnimation(dt, ha, locoSpd, ref normalizedSpeed, ref isGrounded);
+            }
+
             float targetBlend = isGrounded ? Mathf.Clamp01(normalizedSpeed) : 0.15f;
             _gaitBlend = Mathf.MoveTowards(_gaitBlend, targetBlend, dt * 6.0f);
-            _carryBlend = Mathf.MoveTowards(_carryBlend, _isCarrying ? 1f : 0f, dt * 8.5f);
+            bool effectiveCarrying = _isCarrying || _studioForcedAnim == "CarryIdle" || _studioForcedAnim == "CarryWalk";
+            _carryBlend = Mathf.MoveTowards(_carryBlend, effectiveCarrying ? 1f : 0f, dt * 8.5f);
 
             if (_gaitBlend > 0.01f)
-                _gaitPhase += dt * stepFreq * Mathf.PI * 2f * Mathf.Lerp(0.55f, 1.15f, normalizedSpeed);
+                _gaitPhase += dt * liveStepFreq * Mathf.PI * 2f * Mathf.Lerp(0.55f, 1.15f, normalizedSpeed);
 
             if (_pickupTimer > 0f) _pickupTimer = Mathf.Max(0f, _pickupTimer - dt);
             if (_tossTimer > 0f) _tossTimer = Mathf.Max(0f, _tossTimer - dt);
@@ -201,8 +228,13 @@ namespace Incremental.Player
                     playingWeaponAnim = true;
                 else
                 {
-                    if (characterAnimator != null) characterAnimator.speed = 1f;
+                    if (characterAnimator != null) characterAnimator.speed = locoSpd;
                     _currentAnimHash = 0;
+                    // If player was carrying the Frontier Torch and auto-swapped to an Axe/Pickaxe for a chop/mine swing,
+                    // smoothly bring the Torch right back up in hand so night illumination resumes immediately!
+                    var st = GameState.Instance;
+                    if (st != null && st.EquippedGearId == GearCatalog.FrontierTorch)
+                        ApplyEquippedVisual(GearCatalog.FrontierTorch);
                 }
             }
 
@@ -210,7 +242,7 @@ namespace Incremental.Player
             if (!playingWeaponAnim && characterAnimator != null && characterAnimator.isActiveAndEnabled &&
                 characterAnimator.runtimeAnimatorController != null)
             {
-                characterAnimator.speed = 1f;
+                characterAnimator.speed = locoSpd;
                 if (!isGrounded)
                     CrossFadeLocomotion(HashJump, 0.08f);
                 else if (normalizedSpeed > 1.08f)
@@ -232,8 +264,9 @@ namespace Incremental.Player
                 if (_squashTimer > 0f)
                 {
                     _squashTimer = Mathf.Max(0f, _squashTimer - dt);
-                    float k = _squashTimer / 0.14f;
-                    bodyRoot.localScale = new Vector3(1f + 0.07f * k, 1f - 0.10f * k, 1f + 0.07f * k);
+                    float sqDur = Mathf.Max(0.02f, ha.landSquashDuration);
+                    float k = Mathf.Clamp01(_squashTimer / sqDur);
+                    bodyRoot.localScale = new Vector3(1f + ha.landSquashWidth * k, 1f - ha.landSquashHeight * k, 1f + ha.landSquashWidth * k);
                 }
                 else
                 {
@@ -250,15 +283,91 @@ namespace Incremental.Player
                     float torsoYaw = 0f;
                     if (_ikPunchWeight > 0.01f)
                     {
-                        // Right punch coils right (+14 deg) then snaps left (-22 deg) into the blow!
                         float sign = _punchRightHand ? -1f : 1f;
-                        torsoYaw = sign * _ikPunchExtend * 22f * _ikPunchWeight;
+                        torsoYaw = sign * _ikPunchExtend * ha.punchTorsoYawDeg * _ikPunchWeight;
                     }
-                    float crouchY = -0.12f * _ikPickupWeight;
-                    float pitchFwd = 14f * _ikPickupWeight + Mathf.Max(0f, _ikPunchExtend) * 6f * _ikPunchWeight;
+                    float crouchY = ha.pickupCrouchY * _ikPickupWeight;
+                    float pitchFwd = ha.pickupPitchDeg * _ikPickupWeight + Mathf.Max(0f, _ikPunchExtend) * ha.punchForwardPitchDeg * _ikPunchWeight;
                     bodyRoot.localPosition = _bodyBaseLocalPos + new Vector3(0f, crouchY, 0f);
                     bodyRoot.localRotation = Quaternion.Euler(pitchFwd, torsoYaw, 0f);
                 }
+            }
+        }
+
+        private void ApplyStudioForcedAnimation(float dt, HeroAnimTuning ha, float locoSpd, ref float normalizedSpeed, ref bool isGrounded)
+        {
+            isGrounded = true;
+            normalizedSpeed = 0f;
+            _studioLoopTimer -= dt;
+
+            switch (_studioForcedAnim)
+            {
+                case "Idle":
+                case "CarryIdle":
+                    normalizedSpeed = 0f;
+                    break;
+                case "Walk":
+                case "CarryWalk":
+                    normalizedSpeed = 0.35f;
+                    break;
+                case "Run":
+                    normalizedSpeed = 0.85f;
+                    break;
+                case "Sprint":
+                    normalizedSpeed = 1.25f;
+                    break;
+                case "Jump":
+                    isGrounded = false;
+                    break;
+                case "PunchLoop":
+                    if (_punchTimer <= 0.01f && _studioLoopTimer <= 0f)
+                    {
+                        _weaponAnimTimer = 0f;
+                        _punchDuration = 0.30f * Mathf.Clamp(ha.punchDurationScale, 0.2f, 3.0f);
+                        _punchTimer = _punchDuration;
+                        _punchRightHand = !_punchRightHand;
+                        _studioLoopTimer = _punchDuration + 0.14f;
+                    }
+                    break;
+                case "PickupLoop":
+                    if (_pickupTimer <= 0.01f && _studioLoopTimer <= 0f)
+                    {
+                        _pickupTimer = PickupDuration;
+                        _studioLoopTimer = PickupDuration + 0.35f;
+                    }
+                    break;
+                case "TossLoop":
+                    if (_tossTimer <= 0.01f && _studioLoopTimer <= 0f)
+                    {
+                        _tossTimer = TossDuration;
+                        _studioLoopTimer = TossDuration + 0.35f;
+                    }
+                    break;
+                case "WeaponSwing1":
+                case "WeaponSwing2":
+                case "WeaponSwing3":
+                case "WeaponCombo":
+                    if (_weaponAnimTimer <= 0.01f && _studioLoopTimer <= 0f && characterAnimator != null)
+                    {
+                        int hash = _studioForcedAnim == "WeaponSwing1" ? HashWeaponSwing1
+                                 : (_studioForcedAnim == "WeaponSwing2" ? HashWeaponSwing2
+                                 : (_studioForcedAnim == "WeaponSwing3" ? HashWeaponSwing3 : HashWeaponSwing1));
+                        if (_studioForcedAnim == "WeaponCombo")
+                        {
+                            _weaponSwingComboIndex = (_weaponSwingComboIndex + 1) % 3;
+                            hash = _weaponSwingComboIndex == 0 ? HashWeaponSwing1
+                                 : (_weaponSwingComboIndex == 1 ? HashWeaponSwing2 : HashWeaponSwing3);
+                        }
+                        if (!characterAnimator.HasState(0, hash)) hash = HashWeaponSwing1;
+                        float spdMult = Mathf.Clamp(ha.weaponSwingSpeedMult * ha.globalAnimSpeed, 0.1f, 5.0f);
+                        float dur = 0.85f / Mathf.Max(0.1f, spdMult);
+                        characterAnimator.speed = spdMult;
+                        characterAnimator.CrossFade(hash, 0.06f, 0, 0f);
+                        _currentAnimHash = hash;
+                        _weaponAnimTimer = dur;
+                        _studioLoopTimer = dur + 0.12f;
+                    }
+                    break;
             }
         }
 
@@ -326,6 +435,8 @@ namespace Incremental.Player
                 return;
             }
 
+            var ha = ModelAnimTuningManager.Current.heroAnim;
+
             // Priority 1: Crisp Single-Arm Alternating Punch!
             // ONLY the striking arm drives forward via IK; the off-arm stays relaxed at his side (weight 0)
             // while the torso twists into the punch — completely eliminating any double-arm lunge!
@@ -335,12 +446,12 @@ namespace Incremental.Player
                 float ext = Mathf.Clamp01((_ikPunchExtend + 0.45f) / 1.45f); // 0 = pulled back by rib, 1 = full straight punch
 
                 Vector3 strikeLocal = Vector3.Lerp(
-                    new Vector3(_punchRightHand ? 0.28f : -0.28f, 1.16f, -0.06f),
-                    new Vector3(_punchRightHand ? 0.08f : -0.08f, 1.38f, 0.98f),
+                    new Vector3(_punchRightHand ? ha.punchStartX : -ha.punchStartX, ha.punchStartY, ha.punchStartZ),
+                    new Vector3(_punchRightHand ? ha.punchSpreadX : -ha.punchSpreadX, ha.punchHeightY, ha.punchReachZ),
                     ext);
                 Vector3 strikeElbowLocal = Vector3.Lerp(
-                    new Vector3(_punchRightHand ? 0.46f : -0.46f, 1.00f, -0.28f),
-                    new Vector3(_punchRightHand ? 0.26f : -0.26f, 1.24f, 0.34f),
+                    new Vector3(_punchRightHand ? (ha.punchElbowFlareX + 0.20f) : -(ha.punchElbowFlareX + 0.20f), ha.punchElbowHeightY - 0.24f, -0.28f),
+                    new Vector3(_punchRightHand ? ha.punchElbowFlareX : -ha.punchElbowFlareX, ha.punchElbowHeightY, 0.34f),
                     ext);
 
                 AvatarIKGoal strikeGoal = _punchRightHand ? AvatarIKGoal.RightHand : AvatarIKGoal.LeftHand;
@@ -366,15 +477,16 @@ namespace Incremental.Player
             if (carryOverlay > 0.01f)
             {
                 Transform frame = bodyRoot;
-                float walkBob = Mathf.Sin(_gaitPhase * 2f) * 0.025f * _gaitBlend;
+                float walkBob = Mathf.Sin(_gaitPhase * 2f) * ha.carryWalkBobAmp * _gaitBlend;
+                Vector3 userAnchorOff = frame.TransformVector(new Vector3(ha.carryAnchorOffsetX, ha.carryAnchorOffsetY, ha.carryAnchorOffsetZ));
 
                 // Cradle carried log/stone/meat/boar snugly right against handsCarryAnchor!
-                Vector3 anchorWorld = handsCarryAnchor != null
+                Vector3 anchorWorld = (handsCarryAnchor != null
                     ? handsCarryAnchor.position + Vector3.up * walkBob
-                    : frame.TransformPoint(new Vector3(0f, 1.04f + walkBob, 0.42f));
+                    : frame.TransformPoint(new Vector3(0f, 1.04f + walkBob, 0.42f))) + userAnchorOff;
 
-                Vector3 lPos = anchorWorld - frame.right * 0.22f - frame.up * 0.05f;
-                Vector3 rPos = anchorWorld + frame.right * 0.22f - frame.up * 0.05f;
+                Vector3 lPos = anchorWorld - frame.right * ha.carryHandSpreadX + frame.up * ha.carryHandOffsetY;
+                Vector3 rPos = anchorWorld + frame.right * ha.carryHandSpreadX + frame.up * ha.carryHandOffsetY;
                 Vector3 lElbow = frame.TransformPoint(new Vector3(-0.44f, 0.96f, 0.04f));
                 Vector3 rElbow = frame.TransformPoint(new Vector3( 0.44f, 0.96f, 0.04f));
 
@@ -389,8 +501,8 @@ namespace Incremental.Player
                 if (_ikTossWeight > 0.01f)
                 {
                     float h = _ikTossHeave;
-                    Vector3 lToss = frame.TransformPoint(new Vector3(-0.22f, 1.06f + h * 0.36f, 0.44f + h * 0.34f));
-                    Vector3 rToss = frame.TransformPoint(new Vector3( 0.22f, 1.06f + h * 0.36f, 0.44f + h * 0.34f));
+                    Vector3 lToss = frame.TransformPoint(new Vector3(-ha.carryHandSpreadX, 1.06f + h * ha.tossHeaveHeight, 0.44f + h * ha.tossHeaveForward));
+                    Vector3 rToss = frame.TransformPoint(new Vector3( ha.carryHandSpreadX, 1.06f + h * ha.tossHeaveHeight, 0.44f + h * ha.tossHeaveForward));
                     lPos = Vector3.Lerp(lPos, lToss, _ikTossWeight);
                     rPos = Vector3.Lerp(rPos, rToss, _ikTossWeight);
                 }

@@ -63,6 +63,7 @@ namespace Incremental.Core
         private const string KFloatScale   = "boars_set_floatscale";
         private const string KFloatNums    = "boars_set_floatnums";
         private const string KShowCompass  = "boars_set_compass";
+        private const string KSubtitles    = "boars_set_subtitles";
 
         private static bool _appliedStartupDisplay;
         private static bool _applyingPreset;
@@ -74,6 +75,7 @@ namespace Incremental.Core
         private static bool _cHitStopEnabled;
         private static bool _cMuteWhenUnfocused;
         private static bool _cShowCompass;
+        private static bool _cSubtitlesEnabled;
         private static int _cDrawDistanceLevel;
         private static int _cQualityPreset;
 
@@ -88,6 +90,7 @@ namespace Incremental.Core
             _cHitStopEnabled      = PlayerPrefs.GetInt(KHitStop, 1) == 1;
             _cMuteWhenUnfocused   = PlayerPrefs.GetInt(KMuteUnfocus, 1) == 1;
             _cShowCompass         = PlayerPrefs.GetInt(KShowCompass, 1) == 1;
+            _cSubtitlesEnabled    = PlayerPrefs.GetInt(KSubtitles, 1) == 1;
             _cDrawDistanceLevel   = PlayerPrefs.GetInt(KDrawDist, 1);
             _cQualityPreset       = PlayerPrefs.GetInt(KQualityPre, 2);
         }
@@ -516,6 +519,11 @@ namespace Incremental.Core
             get { EnsureHotCache(); return _cShowCompass; }
             set { _cShowCompass = value; PlayerPrefs.SetInt(KShowCompass, value ? 1 : 0); GameEvents.RaiseSettingsChanged(); }
         }
+        public static bool SubtitlesEnabled
+        {
+            get { EnsureHotCache(); return _cSubtitlesEnabled; }
+            set { _cSubtitlesEnabled = value; PlayerPrefs.SetInt(KSubtitles, value ? 1 : 0); GameEvents.RaiseSettingsChanged(); }
+        }
 
         public static void ResetToDefaults()
         {
@@ -525,7 +533,7 @@ namespace Incremental.Core
                 KFullMode, KResW, KResH, KVSync, KFpsCap, KBrightness, KShowFps,
                 KQualityPre, KRenderScale, KTexQuality, KMsaa, KShadow, KDrawDist, KAniso, KBloom, KVignette,
                 KMouseSens, KInvertY, KInvertX, KFov, KCamDist, KShake, KHitStop,
-                KUiScale, KSmallBoost, KHudBgAlpha, KFloatScale, KFloatNums, KShowCompass
+                KUiScale, KSmallBoost, KHudBgAlpha, KFloatScale, KFloatNums, KShowCompass, KSubtitles
             };
             for (int i = 0; i < keys.Length; i++) PlayerPrefs.DeleteKey(keys[i]);
             PlayerPrefs.Save();

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Incremental.Core;
 using Incremental.Player;
 using Incremental.Progression;
+using Incremental.Tuning;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -126,12 +127,43 @@ namespace Incremental.World
         public int CurrentPhase => _currentPhase;
         public IReadOnlyList<CampObstacleRect> CampObstacles => _campObstacles;
 
+        public static void ApplyLiveTuningToActiveBoss(BossTuning cfg)
+        {
+            if (cfg == null) return;
+            LeftEyeLocalOffset = new Vector3(cfg.dreadSovereignEyeOffsetX, cfg.dreadSovereignEyeOffsetY, cfg.dreadSovereignEyeOffsetZ);
+            RightEyeLocalOffset = new Vector3(-cfg.dreadSovereignEyeOffsetX, cfg.dreadSovereignEyeOffsetY, cfg.dreadSovereignEyeOffsetZ);
+
+            var bosses = FindObjectsByType<FinalBossBoar>(FindObjectsSortMode.None);
+            for (int i = 0; i < bosses.Length; i++)
+            {
+                var b = bosses[i];
+                if (b == null) continue;
+                float s = b._currentPhase >= 3 ? cfg.dreadSovereignPhase3Scale : cfg.dreadSovereignPhase1Scale;
+                s = Mathf.Clamp(s, 1.0f, 12.0f);
+                b._targetVisualScale = s;
+                b._currentVisualScale = s;
+                b.transform.localScale = Vector3.one * s;
+                b.BaseVisualScale = b.transform.localScale;
+                b.popupHeight = 1.15f * s;
+                if (b._leftEyeRoot != null && b._headBone != null) b._leftEyeRoot.transform.localPosition = LeftEyeLocalOffset;
+                if (b._rightEyeRoot != null && b._headBone != null) b._rightEyeRoot.transform.localPosition = RightEyeLocalOffset;
+                if (b._animator != null) b._animator.speed = Mathf.Clamp(cfg.dreadSovereignAnimSpeed, 0.05f, 4.0f);
+            }
+        }
+
         protected override bool AllowRespawn => false;
+
+        public override void ApplyHit(double damage, bool isCrit, Vector3 hitDirection, string usedGearId = "")
+        {
+            if (!IsAlive) return;
+            damage = StatCalculator.ClampBossSingleHitDamage(damage, maxHp);
+            base.ApplyHit(damage, isCrit, hitDirection, usedGearId);
+        }
 
         public void InitializeBoss(Vector3 spawnPos)
         {
             kind = TargetKind.Boar;
-            maxHp = BoarEvolution.FinalBossBoarHp;
+            maxHp = StatCalculator.ComputeScaledBossMaxHp(GameState.Instance, 1000.0, 37f);
             CurrentHp = maxHp;
             IsAlive = true;
             IsGolden = false;
@@ -712,7 +744,8 @@ namespace Incremental.World
                         if (playerInArena && Vector3.Distance(transform.position, player.position) <= GetBossBodyRadius() + 4.0f)
                         {
                             Vector3 dir = (player.position - transform.position).normalized;
-                            PlayerVitals.Instance?.TakeDamage(BoarEvolution.BossMeleeDamage, 6, dir, BossDisplayName);
+                            double meleeDmg = StatCalculator.ComputeScaledBossAttackDamage(GameState.Instance, 6, 120.0, 0.115f);
+                PlayerVitals.Instance?.TakeDamage(meleeDmg, 6, dir, BossDisplayName);
                         }
                         _state = BossActionState.Prowl;
                         _meleeCooldown = _currentPhase >= 3 ? 2.2f : 2.8f;
@@ -1089,7 +1122,8 @@ namespace Incremental.World
                 if (toP.sqrMagnitude <= hitRadius * hitRadius)
                 {
                     _chargeHitPlayer = true;
-                    PlayerVitals.Instance?.TakeDamage(BoarEvolution.BossChargeDamage, 6, _chargeDir, $"{BossDisplayName} (Charge)");
+                    double chargeDmg = StatCalculator.ComputeScaledBossAttackDamage(GameState.Instance, 6, 200.0, 0.18f);
+                    PlayerVitals.Instance?.TakeDamage(chargeDmg, 6, _chargeDir, $"{BossDisplayName} (Charge)");
                 }
             }
 
@@ -1137,7 +1171,7 @@ namespace Incremental.World
                     Root = projGo,
                     Velocity = dir * speed,
                     LifeRemaining = 2.6f,
-                    Damage = BoarEvolution.BossProjectileDamage,
+                    Damage = StatCalculator.ComputeScaledBossAttackDamage(GameState.Instance, 6, 140.0, 0.13f),
                     Radius = 1.45f
                 });
             }
@@ -1277,7 +1311,7 @@ namespace Incremental.World
                     Radius = radius,
                     Elapsed = 0f,
                     FuseTime = fuse,
-                    Damage = BoarEvolution.BossAoeDamage
+                    Damage = StatCalculator.ComputeScaledBossAttackDamage(GameState.Instance, 6, 220.0, 0.20f)
                 });
             }
 

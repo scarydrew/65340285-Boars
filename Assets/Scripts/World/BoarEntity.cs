@@ -1,6 +1,7 @@
 using Incremental.Core;
 using Incremental.Player;
 using Incremental.Progression;
+using Incremental.Tuning;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -249,6 +250,69 @@ namespace Incremental.World
             return mat;
         }
 
+        public static void UpdateCachedTierMaterialVisuals(int tierIndex, BoarTierTuning tierCfg)
+        {
+            if (tierCfg == null) return;
+            if (!TierMaterials.TryGetValue(tierIndex, out var mat) || mat == null) return;
+            Color baseCol = new Color(tierCfg.tintR, tierCfg.tintG, tierCfg.tintB, 1f);
+            if (mat.HasProperty(BaseColorId)) mat.SetColor(BaseColorId, baseCol);
+            if (mat.HasProperty(ColorId)) mat.SetColor(ColorId, baseCol);
+            if (mat.HasProperty(SmoothnessId)) mat.SetFloat(SmoothnessId, Mathf.Clamp01(tierCfg.smoothness));
+            var evo = BoarEvolution.GetTierByIndex(tierIndex);
+            Color emCol = evo.EmissionColor * Mathf.Clamp(tierCfg.emissionMult, 0f, 5f);
+            if (emCol.maxColorComponent > 0.005f)
+            {
+                mat.EnableKeyword("_EMISSION");
+                if (mat.HasProperty(EmissionId)) mat.SetColor(EmissionId, emCol);
+            }
+            else if (mat.HasProperty(EmissionId))
+            {
+                mat.SetColor(EmissionId, Color.black);
+            }
+        }
+
+        public static void ApplyLiveTuningToAllBoars(BoarTuning cfg)
+        {
+            if (cfg == null) return;
+            if (cfg.tiers != null)
+            {
+                for (int i = 0; i < cfg.tiers.Count; i++)
+                {
+                    var t = cfg.tiers[i];
+                    if (t != null) UpdateCachedTierMaterialVisuals(t.tierIndex, t);
+                }
+            }
+
+            void RefreshList(System.Collections.Generic.List<BoarEntity> list)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var b = list[i];
+                    if (b == null) continue;
+                    b.ApplyLiveScaleAndAnimSpeed(cfg);
+                }
+            }
+            RefreshList(ActiveBoars);
+            RefreshList(DormantBoars);
+        }
+
+        private void ApplyLiveScaleAndAnimSpeed(BoarTuning cfg)
+        {
+            if (cfg == null) return;
+            int idx = Mathf.Clamp(_currentTier.TierIndex > 0 ? _currentTier.TierIndex : 1, 1, 5);
+            var t = ModelAnimTuningManager.Current.GetBoarTier(idx);
+            if (t != null && _basePrefabScaleCaptured)
+            {
+                transform.localScale = new Vector3(
+                    _basePrefabScale.x * t.visualScale * t.widthX,
+                    _basePrefabScale.y * t.visualScale * t.heightY,
+                    _basePrefabScale.z * t.visualScale * t.lengthZ);
+                popupHeight = 1.45f * Mathf.Max(0.75f, t.visualScale * t.heightY);
+            }
+            if (_animator != null)
+                _animator.speed = Mathf.Clamp(cfg.globalAnimSpeed, 0.05f, 4.0f);
+        }
+
         public void ApplyEvolutionTier(BoarEvolutionTier tier)
         {
             _currentTier = tier;
@@ -257,12 +321,24 @@ namespace Incremental.World
                 _basePrefabScale = transform.localScale;
                 _basePrefabScaleCaptured = true;
             }
-            transform.localScale = _basePrefabScale * tier.VisualScale;
-            popupHeight = 1.45f * Mathf.Max(0.75f, tier.VisualScale);
+            var t = ModelAnimTuningManager.Current.GetBoarTier(tier.TierIndex);
+            float vs = t != null ? t.visualScale : tier.VisualScale;
+            float wx = t != null ? t.widthX : 1f;
+            float hy = t != null ? t.heightY : 1f;
+            float lz = t != null ? t.lengthZ : 1f;
+            transform.localScale = new Vector3(_basePrefabScale.x * vs * wx, _basePrefabScale.y * vs * hy, _basePrefabScale.z * vs * lz);
+            popupHeight = 1.45f * Mathf.Max(0.75f, vs * hy);
             maxHp = tier.BaseHp;
             CurrentHp = maxHp;
 
             ApplyTierShading();
+            var armor = GetComponent<BoarTierArmorVisuals>();
+            if (armor == null && tier.TierIndex >= 2)
+                armor = gameObject.AddComponent<BoarTierArmorVisuals>();
+            if (armor != null)
+                armor.ApplyTierArmor(tier.TierIndex);
+            if (_animator != null)
+                _animator.speed = Mathf.Clamp(ModelAnimTuningManager.Current.boars.globalAnimSpeed, 0.05f, 4.0f);
         }
 
         /// <summary>
@@ -519,7 +595,8 @@ namespace Incremental.World
             }
 
             Vector3 dir = toTarget.normalized;
-            Vector3 candidate = transform.position + dir * (wanderSpeed * dt);
+            float wMult = Mathf.Clamp(ModelAnimTuningManager.Current.boars.wanderSpeedMult, 0.1f, 5.0f);
+            Vector3 candidate = transform.position + dir * (wanderSpeed * wMult * dt);
             if (new Vector2(candidate.x, candidate.z).magnitude < campKeepoutRadius)
             {
                 PickNextWanderPoint();
@@ -591,7 +668,8 @@ namespace Incremental.World
                     }
                     else
                     {
-                        float chaseSpeed = 4.6f + _currentTier.TierIndex * 0.35f;
+                        float chaseMult = Mathf.Clamp(ModelAnimTuningManager.Current.boars.chaseSpeedMult, 0.1f, 5.0f);
+                        float chaseSpeed = (4.6f + _currentTier.TierIndex * 0.35f) * chaseMult;
                         MoveBoarPlanar(transform.position + dirToPlayer * (chaseSpeed * dt));
                         if (_animator != null && _animator.enabled && _animator.GetCurrentAnimatorStateInfo(0).shortNameHash != HashRun)
                             _animator.CrossFade(HashRun, 0.10f);
@@ -616,7 +694,8 @@ namespace Incremental.World
                 case RetaliationPhase.MiniCharge:
                 {
                     // Snappy forward mini-charge lunge!
-                    float lungeSpeed = 9.2f + scale * 1.4f;
+                    float lungeMult = Mathf.Clamp(ModelAnimTuningManager.Current.boars.chargeLungeMult, 0.1f, 5.0f);
+                    float lungeSpeed = (9.2f + scale * 1.4f) * lungeMult;
                     MoveBoarPlanar(transform.position + _chargeDir * (lungeSpeed * dt));
 
                     float hitReach = 1.75f + scale * 0.60f;
@@ -643,7 +722,8 @@ namespace Incremental.World
                     // Fun readable hop-back / back-up recovery before the next charge!
                     Vector3 backDir = -dirToPlayer;
                     Vector3 next = transform.position + backDir * (3.6f * dt);
-                    float hopY = Mathf.Sin(Mathf.Clamp01(_phaseTimer / 0.36f) * Mathf.PI) * 0.22f;
+                    float hopMult = Mathf.Clamp(ModelAnimTuningManager.Current.boars.hopHeightMult, 0.0f, 5.0f);
+                    float hopY = Mathf.Sin(Mathf.Clamp01(_phaseTimer / 0.36f) * Mathf.PI) * 0.22f * hopMult;
                     MoveBoarPlanar(next, hopY);
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dirToPlayer, Vector3.up), dt * 10f);
 

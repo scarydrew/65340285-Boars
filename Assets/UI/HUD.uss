@@ -136,8 +136,12 @@
     padding: 0;
 }
 
-/* Top-Center Minimal Compass & Contextual Processor Hairline */
+/* Top-Center Minimal Compass & Contextual Processor Hairline — pinned dead-center above crosshair! */
 .top-center-col {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
     flex-direction: column;
     align-items: center;
 }
@@ -288,6 +292,23 @@
     background-color: rgba(20, 22, 26, 0.42);
     border-color: rgba(160, 168, 180, 0.35);
     opacity: 0.72;
+}
+
+.ult-chip {
+    background-color: rgba(138, 66, 16, 0.62);
+    border-width: 1.5px;
+    border-color: rgba(255, 206, 92, 0.88);
+}
+
+.ult-active {
+    background-color: rgba(212, 118, 22, 0.85);
+    border-color: #FFF0A6;
+}
+
+.ult-cooldown {
+    background-color: rgba(20, 22, 26, 0.46);
+    border-color: rgba(160, 168, 180, 0.38);
+    opacity: 0.74;
 }
 
 .processor-strip {
@@ -472,6 +493,43 @@
     background-color: #E89632;
 }
 
+/* World Boss Permanent Blessing Reward Modal */
+.boss-reward-modal-card {
+    border-color: #FFD100;
+    background-color: rgba(26, 16, 12, 0.98);
+}
+
+.boss-reward-kicker {
+    font-size: 14px;
+    letter-spacing: 2.5px;
+    color: #FFB84D;
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.boss-reward-badge {
+    background-color: rgba(255, 196, 48, 0.20);
+    border-color: #FFD100;
+}
+
+.boss-reward-summary {
+    font-size: 20px;
+    color: #7EE89A;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-bottom: 14px;
+}
+
+.boss-reward-ok-btn {
+    background-color: #C97A18;
+    border-color: #FFE47A;
+}
+
+.boss-reward-ok-btn:hover {
+    background-color: #E29224;
+}
+
 /* Final Boss Camp Siege Alert & Boss HP Bar */
 .boss-siege-banner {
     margin-top: 8px;
@@ -505,6 +563,7 @@
 .boss-hp-header {
     width: 100%;
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-end;
     margin-bottom: 6px;
@@ -516,6 +575,7 @@
     color: #FF7852;
     -unity-font-style: bold;
     text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95);
+    margin-right: 12px;
 }
 
 .boss-hp-sub {
@@ -812,7 +872,7 @@
 .recall-cast-bar {
     position: absolute;
     align-self: center;
-    bottom: 102px;
+    bottom: 138px;
     width: 310px;
     background-color: rgba(16, 13, 10, 0.86);
     border-width: 1.5px;
@@ -849,7 +909,7 @@
 .interact-prompt {
     position: absolute;
     align-self: center;
-    bottom: 66px;
+    bottom: 92px;
     background-color: rgba(14, 12, 10, 0.78);
     border-width: 1px;
     border-color: rgba(255, 218, 120, 0.45);
@@ -874,7 +934,9 @@
 
 .bottom-left-strip {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
+    max-width: 68%;
 }
 
 .level-badge {
@@ -1030,6 +1092,7 @@
 /* Bottom-Right Contextual Carry & Whisper Metadata */
 .bottom-right-strip {
     flex-direction: column;
+    flex-shrink: 0;
     align-items: flex-end;
 }
 

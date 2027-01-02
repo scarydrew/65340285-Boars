@@ -44,10 +44,12 @@
                         <ui:Label name="cmp-nw" text="NW" class="cmp-cardinal" picking-mode="Ignore" />
                         <ui:Label name="cmp-camp-pin" text="★" class="cmp-camp-pin" picking-mode="Ignore" />
                         <ui:Label name="cmp-boar-pin" text="♦" class="cmp-boar-pin hidden" picking-mode="Ignore" />
+                        <ui:Label name="cmp-boss-pin" text="⚔" class="cmp-boar-pin hidden" picking-mode="Ignore" />
                         <ui:Label name="cmp-death-pin" text="☠" class="cmp-death-pin hidden" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:Label name="cmp-camp-meta" text="IN STARTER CAMP" class="cmp-camp-meta" picking-mode="Ignore" />
                     <ui:Label name="cmp-boar-meta" text="" class="cmp-boar-meta hidden" picking-mode="Ignore" />
+                    <ui:Label name="cmp-boss-meta" text="" class="cmp-boar-meta hidden" picking-mode="Ignore" />
                     <ui:Label name="cmp-death-meta" text="" class="cmp-death-meta hidden" picking-mode="Ignore" />
                 </ui:VisualElement>
 
@@ -120,6 +122,20 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- World Boss Defeated Permanent Blessing Reward Modal (Requires Clicking OK!) -->
+        <ui:VisualElement name="boss-reward-modal-backdrop" class="evo-modal-backdrop hidden">
+            <ui:VisualElement class="evo-modal-card boss-reward-modal-card">
+                <ui:Label name="boss-rew-kicker" text="WORLD BOSS VANQUISHED · PERMANENT BLESSING CLAIMED!" class="boss-reward-kicker" />
+                <ui:Label name="boss-rew-bossname" text="THE DREAD WEREWOLF" class="evo-modal-title" />
+                <ui:VisualElement class="evo-modal-badge boss-reward-badge">
+                    <ui:Label name="boss-rew-title" text="ALPHA'S FANG BLESSING" class="evo-modal-mult" />
+                </ui:VisualElement>
+                <ui:Label name="boss-rew-summary" text="Permanent +40% All Damage · +20% Move Speed · +15% Swing Speed" class="boss-reward-summary" />
+                <ui:Label text="This permanent frontier blessing is now active across all weapons, tools, and abilities." class="evo-modal-desc" />
+                <ui:Button name="btn-boss-rew-ok" text="OK — CLAIM BLESSING" class="evo-modal-ok-btn boss-reward-ok-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Final Boss Camp Siege Warning Modal (fires on last non-boss boar kill!) -->
         <ui:VisualElement name="siege-modal-backdrop" class="evo-modal-backdrop hidden">
             <ui:VisualElement class="evo-modal-card siege-modal-card">
@@ -153,7 +169,7 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="victory-stat-row">
                         <ui:Label text="Gear Forged" class="victory-stat-key" />
-                        <ui:Label name="vic-stat-gear" text="0 / 75" class="victory-stat-val" />
+                        <ui:Label name="vic-stat-gear" text="0 / 80" class="victory-stat-val" />
                     </ui:VisualElement>
                     <ui:VisualElement class="victory-stat-row">
                         <ui:Label text="Trees Chopped · Stones Smashed" class="victory-stat-key" />
@@ -226,6 +242,10 @@
                     <ui:VisualElement name="slot-club" class="gear-chip slot-locked" picking-mode="Ignore">
                         <ui:Label text="4" class="slot-key" picking-mode="Ignore" />
                         <ui:Label name="slot-club-name" text="Weapon" class="slot-name" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="ult-chip" class="gear-chip ult-chip hidden" picking-mode="Ignore">
+                        <ui:Label text="R" class="slot-key" picking-mode="Ignore" />
+                        <ui:Label name="ult-label" text="Ultimate Ready" class="slot-name" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement name="recall-chip" class="gear-chip recall-chip hidden" picking-mode="Ignore">
                         <ui:Label text="H" class="slot-key" picking-mode="Ignore" />

@@ -5,8 +5,8 @@
         <ui:VisualElement class="menu-window">
             <!-- Header -->
             <ui:VisualElement class="menu-header">
-                <ui:VisualElement>
-                    <ui:Label text="STARTER CAMP TENT" class="menu-kicker" />
+                <ui:VisualElement class="menu-header-left">
+                    <ui:Label text="FRONTIER INN &amp; SETTLEMENT" class="menu-kicker" />
                     <ui:Label text="Camp Upgrades &amp; Buildings" class="menu-title" />
                 </ui:VisualElement>
                 <ui:VisualElement class="header-right">
@@ -15,7 +15,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Label text="Build and upgrade camp crafting stations, haul breakthroughs, and hearthstone recall. Press [U] anywhere for Character &amp; Class Ability Upgrades." class="card-desc" style="margin-top: 10px; margin-bottom: 10px;" />
+            <ui:Label text="Build and upgrade camp crafting stations, haul breakthroughs, and hearthstone recall. Press [U] anywhere for Character &amp; Class Ability Upgrades." class="menu-subtitle-bar" />
 
             <!-- Camp Upgrade List -->
             <ui:ScrollView name="upgrade-scroll" class="upgrade-scroll">

@@ -54,6 +54,8 @@ namespace Incremental.Core
         public List<string> craftedGearIds = new List<string>();
         public List<StringStringPair> equippedSlots = new List<StringStringPair>();
         public List<string> defeatedWorldBossIds = new List<string>();
+        public List<int> revealedBossTiers = new List<int>();
+        public bool grieferDefeated;
         public bool hasDeathLoot;
         public float deathLootX;
         public float deathLootY;
@@ -101,6 +103,7 @@ namespace Incremental.Core
         public const string SlotLegs       = "Legs";
         public const string SlotFeet       = "Feet";
         public const string SlotBackpack   = "Backpack";
+        public const string SlotLantern    = "Lantern";
         public const string SlotRing1      = "Ring1";
         public const string SlotRing2      = "Ring2";
         public const string SlotNecklace   = "Necklace";
@@ -108,7 +111,7 @@ namespace Incremental.Core
         public static readonly string[] AllEquipSlotKeys =
         {
             SlotHead, SlotShoulders, SlotNecklace, SlotChest, SlotHands,
-            SlotBackpack, SlotLegs, SlotFeet,
+            SlotBackpack, SlotLantern, SlotLegs, SlotFeet,
             SlotRing1, SlotRing2, SlotWeapon, SlotWoodTool, SlotMiningTool
         };
 
@@ -119,6 +122,7 @@ namespace Incremental.Core
         private readonly HashSet<string> _craftedGear = new HashSet<string>();
         private readonly Dictionary<string, string> _equippedSlots = new Dictionary<string, string>();
         private readonly HashSet<string> _defeatedWorldBosses = new HashSet<string>();
+        private readonly HashSet<int> _revealedBossTiers = new HashSet<int>();
         private readonly List<GearDef> _cachedEquippedGear = new List<GearDef>(13);
         private bool _equippedGearCacheDirty = true;
         private int _cachedSpentAbilityPoints;
@@ -328,6 +332,7 @@ namespace Incremental.Core
             _craftedGear.Clear();
             _equippedSlots.Clear();
             _defeatedWorldBosses.Clear();
+            _revealedBossTiers.Clear();
             DevBonusAbilityPoints = 0;
             _boarRegistry.Clear();
             _treeRegistry.Clear();
@@ -360,6 +365,7 @@ namespace Incremental.Core
             _craftedGear.Clear();
             _equippedSlots.Clear();
             _defeatedWorldBosses.Clear();
+            _revealedBossTiers.Clear();
             DevBonusAbilityPoints = 0;
             _boarRegistry.Clear();
             _treeRegistry.Clear();
@@ -414,6 +420,10 @@ namespace Incremental.Core
                 if (_data.defeatedWorldBossIds != null)
                     foreach (var id in _data.defeatedWorldBossIds)
                         if (!string.IsNullOrEmpty(id)) _defeatedWorldBosses.Add(id);
+
+                if (_data.revealedBossTiers != null)
+                    foreach (var t in _data.revealedBossTiers)
+                        if (t >= 1 && t <= 5) _revealedBossTiers.Add(t);
 
                 if (_data.equippedSlots != null)
                     foreach (var p in _data.equippedSlots)
@@ -611,6 +621,65 @@ namespace Incremental.Core
             !string.IsNullOrEmpty(bossId) && _defeatedWorldBosses.Contains(bossId);
 
         public int DefeatedWorldBossCount => _defeatedWorldBosses.Count;
+
+        public bool IsWorldBossRevealed(int tier) => _revealedBossTiers.Contains(tier);
+
+        public bool RevealWorldBossTier(int tier)
+        {
+            if (tier < 1 || tier > 5) return false;
+            bool added = _revealedBossTiers.Add(tier);
+            if (added)
+            {
+                MarkDirty();
+                GameEvents.RaiseBossIntelRevealed(tier);
+            }
+            return added;
+        }
+
+        /// <summary>
+        /// Returns the lowest World Boss tier (1..currentHerdTier) that has NOT yet been revealed by Derrick Hartman
+        /// AND has NOT already been defeated, or 0 if Derrick Hartman has no new boss intel right now.
+        /// Tier 1 unlocks after killing 100 boars; Tiers 2..5 unlock when reaching each new Boar Evolution Tier!
+        /// </summary>
+        public int GetPendingHartmanBossTier()
+        {
+            int curTier = GetCurrentHerdTierIndex();
+            var all = WorldBossCatalog.AllBosses;
+            for (int i = 0; i < all.Length; i++)
+            {
+                int t = all[i].Tier;
+                if (t > curTier) continue;
+                if (t == 1 && DefeatedBoarCount < 100L && BoarsSlain < 100L) continue;
+                if (_defeatedWorldBosses.Contains(all[i].Id)) continue;
+                if (_revealedBossTiers.Contains(t)) continue;
+                return t;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// Returns the highest-priority revealed & still-alive World Boss for HUD Compass guidance (null if none).
+        /// </summary>
+        public WorldBossDef GetActiveTrackedRevealedBoss()
+        {
+            var all = WorldBossCatalog.AllBosses;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (_revealedBossTiers.Contains(all[i].Tier) && !_defeatedWorldBosses.Contains(all[i].Id))
+                    return all[i];
+            }
+            return null;
+        }
+
+        public bool GrieferDefeated => _data.grieferDefeated;
+
+        public void MarkGrieferDefeated()
+        {
+            if (_data.grieferDefeated) return;
+            _data.grieferDefeated = true;
+            MarkDirty();
+            SaveNow();
+        }
 
         public bool MarkWorldBossDefeated(string bossId)
         {
@@ -1135,6 +1204,7 @@ namespace Incremental.Core
             GearSlot.Legs => SlotLegs,
             GearSlot.Feet => SlotFeet,
             GearSlot.Backpack => SlotBackpack,
+            GearSlot.Lantern => SlotLantern,
             GearSlot.Ring => SlotRing1,
             _ => SlotNecklace
         };
@@ -1351,6 +1421,10 @@ namespace Incremental.Core
             _data.defeatedWorldBossIds.Clear();
             foreach (var id in _defeatedWorldBosses)
                 _data.defeatedWorldBossIds.Add(id);
+
+            _data.revealedBossTiers.Clear();
+            foreach (var t in _revealedBossTiers)
+                _data.revealedBossTiers.Add(t);
 
             _data.equippedSlots.Clear();
             foreach (var kv in _equippedSlots)

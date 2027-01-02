@@ -22,7 +22,7 @@ namespace Incremental.World
 
         private bool _built;
 
-        public string PromptText => "[E] Camp Work Table — Axes, Pickaxes & Backpacks";
+        public string PromptText => "[E] Camp Work Table — Packs, Tools & Lights";
         public Vector3 InteractPosition => transform.position;
         public bool IsInteractAvailable => _built;
 

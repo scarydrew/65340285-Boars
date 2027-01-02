@@ -5,7 +5,7 @@
         <ui:VisualElement class="map-window">
             <!-- Header -->
             <ui:VisualElement class="map-header">
-                <ui:VisualElement>
+                <ui:VisualElement class="map-header-left">
                     <ui:Label text="ALDERWOOD FRONTIER MAP" class="map-title" />
                     <ui:Label name="map-subtitle" text="2.84 km × 2.84 km Grand Frontier · 1,000,000 Physical Boars (Herd Evolution → 65.34M)" class="map-subtitle" />
                 </ui:VisualElement>

@@ -2,6 +2,7 @@ using System.Collections;
 using Incremental.Core;
 using Incremental.Player;
 using Incremental.Progression;
+using Incremental.Tuning;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -41,13 +42,66 @@ namespace Incremental.World
         private Material _auraMat;
         private bool _hitApplied;
         private bool _deathTriggered;
+        private bool _scaledForFight;
 
         private GameObject _slamRingRoot;
         private Transform _slamFillDisk;
         private Vector3 _slamCenter;
         private float _slamElapsed;
         private const float SlamRadius = 4.2f;
-        private const float SlamFuse = 1.25f;
+        private float GetSlamFuseForTier() => _def == null ? 1.5f : _def.Tier switch
+        {
+            1 => 1.60f,
+            2 => 1.50f,
+            3 => 1.45f,
+            4 => 1.40f,
+            _ => 1.35f
+        };
+
+        private float GetTargetHitSecondsForTier() => _def == null ? 29f : _def.Tier switch
+        {
+            1 => 27f, // ~20% lower HP: snappy ~45s real fight!
+            2 => 29f,
+            3 => 30f,
+            4 => 32f,
+            _ => 34f
+        };
+
+        private float GetMeleeHpFractionForTier() => _def == null ? 0.05f : _def.Tier switch
+        {
+            1 => 0.035f, // Very easy introductory boss!
+            2 => 0.050f, // Slightly harder
+            3 => 0.065f,
+            4 => 0.080f,
+            _ => 0.095f  // Harder than T1-T4, still comfortable & not hard
+        };
+
+        private float GetSlamHpFractionForTier() => _def == null ? 0.10f : _def.Tier switch
+        {
+            1 => 0.070f,
+            2 => 0.100f,
+            3 => 0.125f,
+            4 => 0.150f,
+            _ => 0.180f
+        };
+
+        private float GetMeleeCooldownForTier() => _def == null ? 2.0f : _def.Tier switch
+        {
+            1 => 2.40f,
+            2 => 2.20f,
+            3 => 2.05f,
+            4 => 1.90f,
+            _ => 1.80f
+        };
+
+        private float GetSlamCooldownForTier() => _def == null ? 7.5f : _def.Tier switch
+        {
+            1 => 9.0f,
+            2 => 8.2f,
+            3 => 7.6f,
+            4 => 7.0f,
+            _ => 6.5f
+        };
 
         // Auto-detected animator state hashes from each creature's native AnimatorController
         private int _hashIdle;
@@ -60,9 +114,67 @@ namespace Incremental.World
 
         private static Material _ringBorderMat;
         private static Material _ringFillMat;
+        private static WorldBossEntity _engagedBoss;
+
+        /// <summary>
+        /// Returns 1..5 when a live World Boss is actively engaged in combat (Chase/Attack/Slam), else 0.
+        /// Read in O(1) by ProceduralAudio to drive tier-specific boss battle themes!
+        /// </summary>
+        public static int ActiveEngagedBossTier =>
+            (_engagedBoss != null && _engagedBoss.IsAlive && _engagedBoss._def != null &&
+             (_engagedBoss._state == BossState.Chase ||
+              _engagedBoss._state == BossState.MeleeAttack ||
+              _engagedBoss._state == BossState.SlamTelegraph))
+                ? _engagedBoss._def.Tier
+                : 0;
 
         public WorldBossDef Def => _def;
         protected override bool AllowRespawn => false;
+
+        public static void ApplyLiveTuningToAllWorldBosses(BossTuning cfg)
+        {
+            if (cfg == null) return;
+            var bosses = FindObjectsByType<WorldBossEntity>(FindObjectsSortMode.None);
+            for (int i = 0; i < bosses.Length; i++)
+            {
+                var b = bosses[i];
+                if (b == null || b._def == null) continue;
+                float scale = b._def.CreatureKey switch
+                {
+                    "Werewolf" => cfg.werewolfScale,
+                    "Orc" => cfg.orcScale,
+                    "Cyclops" => cfg.cyclopsScale,
+                    "Hydra" => cfg.hydraScale,
+                    "DemonLord" => cfg.demonLordScale,
+                    _ => b._def.VisualScale
+                };
+                scale = Mathf.Clamp(scale, 0.2f, 5.0f);
+                b.transform.localScale = Vector3.one * scale;
+                b.BaseVisualScale = b.visualRoot != null ? b.visualRoot.localScale : b.transform.localScale;
+                b.popupHeight = 2.6f * scale;
+                if (b._animator != null)
+                    b._animator.speed = Mathf.Clamp(cfg.worldBossAnimSpeed, 0.05f, 4.0f);
+            }
+        }
+
+        public override void ApplyHit(double damage, bool isCrit, Vector3 hitDirection, string usedGearId = "")
+        {
+            if (!IsAlive) return;
+            EnsureScaledForCurrentPlayer();
+            damage = StatCalculator.ClampBossSingleHitDamage(damage, maxHp);
+            base.ApplyHit(damage, isCrit, hitDirection, usedGearId);
+        }
+
+        private void EnsureScaledForCurrentPlayer(bool forceWhileFullHp = false)
+        {
+            if (_def == null) return;
+            if (_scaledForFight && (!forceWhileFullHp || CurrentHp < MaxHp - 0.5)) return;
+            _scaledForFight = true;
+            double scaledHp = StatCalculator.ComputeScaledBossMaxHp(
+                GameState.Instance, _def.FixedMaxHp, GetTargetHitSecondsForTier(), _def.Tier);
+            maxHp = scaledHp;
+            CurrentHp = scaledHp;
+        }
 
         public void InitializeWorldBoss(WorldBossDef def)
         {
@@ -188,6 +300,7 @@ namespace Incremental.World
 
         private void OnDestroy()
         {
+            if (_engagedBoss == this) _engagedBoss = null;
             ClearSlamVisual();
             if (_auraMat != null)
             {
@@ -236,6 +349,8 @@ namespace Incremental.World
                                  (WorldSpawner.Instance == null || WorldSpawner.Instance.ActiveFinalBoss == null);
             if (shouldShowHud)
             {
+                if (_state == BossState.GuardIdle)
+                    EnsureScaledForCurrentPlayer(forceWhileFullHp: true);
                 int playerTier = GameState.Instance != null ? GameState.Instance.GetCurrentHerdTierIndex() : 1;
                 if (!_hudBroadcastActive || playerTier != _lastHudPlayerTier || System.Math.Abs(CurrentHp - _lastHudHp) > 0.5)
                 {
@@ -263,11 +378,20 @@ namespace Incremental.World
 
             if (playerDead || distFromHome > 38f || distToPlayer > 42f)
             {
+                if (_engagedBoss == this) _engagedBoss = null;
                 if (_state != BossState.GuardIdle && _state != BossState.LeashReturn)
                 {
                     ClearSlamVisual();
                     _state = BossState.LeashReturn;
                 }
+            }
+            else if (_state == BossState.Chase || _state == BossState.MeleeAttack || _state == BossState.SlamTelegraph)
+            {
+                _engagedBoss = this;
+            }
+            else if (_engagedBoss == this)
+            {
+                _engagedBoss = null;
             }
 
             _attackCooldown = Mathf.Max(0f, _attackCooldown - dt);
@@ -280,6 +404,7 @@ namespace Incremental.World
                     // Aggro if player wanders close into its sacred clearing (<= 13.5m)
                     if (!playerDead && distToPlayer <= 13.5f)
                     {
+                        EnsureScaledForCurrentPlayer();
                         _state = BossState.Chase;
                         GameEvents.RaiseBoarAggroAttack(transform.position, true);
                     }
@@ -293,6 +418,7 @@ namespace Incremental.World
                     CurrentHp = System.Math.Min(MaxHp, CurrentHp + MaxHp * 0.25 * dt);
                     if (toHome.sqrMagnitude < 1.2f)
                     {
+                        _scaledForFight = false;
                         CurrentHp = MaxHp;
                         _state = BossState.GuardIdle;
                         PlayAnim(_hashIdle, 0.15f);
@@ -354,28 +480,31 @@ namespace Incremental.World
                         if (distToPlayer <= strikeReach && PlayerVitals.Instance != null)
                         {
                             Vector3 dir = distToPlayer > 0.01f ? toPlayer / distToPlayer : transform.forward;
-                            PlayerVitals.Instance.TakeDamage(_def.AttackDamage, _def.Tier, dir, _def.DisplayName);
+                            double dmg = StatCalculator.ComputeScaledBossAttackDamage(
+                                GameState.Instance, _def.Tier, _def.AttackDamage, GetMeleeHpFractionForTier());
+                            PlayerVitals.Instance.TakeDamage(dmg, _def.Tier, dir, _def.DisplayName);
                         }
                     }
                     if (_stateTimer <= 0f)
                     {
                         _state = BossState.Chase;
-                        _attackCooldown = 1.55f;
+                        _attackCooldown = GetMeleeCooldownForTier();
                     }
                     break;
                 }
 
                 case BossState.SlamTelegraph:
                 {
+                    float slamFuse = GetSlamFuseForTier();
                     _slamElapsed += dt;
-                    float p = Mathf.Clamp01(_slamElapsed / SlamFuse);
+                    float p = Mathf.Clamp01(_slamElapsed / slamFuse);
                     if (_slamFillDisk != null)
                     {
                         float d = Mathf.Max(0.2f, SlamRadius * 2f * p);
                         _slamFillDisk.localScale = new Vector3(d, 0.025f, d);
                     }
 
-                    if (_slamElapsed >= SlamFuse)
+                    if (_slamElapsed >= slamFuse)
                     {
                         PlayAnim(_hashAttack2 != 0 ? _hashAttack2 : _hashAttack1, 0.05f, force: true);
                         GameEvents.RaiseBossAbilityTriggered("aoe_blast", _slamCenter);
@@ -385,13 +514,15 @@ namespace Incremental.World
                         if (diff.sqrMagnitude <= SlamRadius * SlamRadius && PlayerVitals.Instance != null)
                         {
                             Vector3 knock = diff.sqrMagnitude > 0.01f ? diff.normalized : transform.forward;
-                            PlayerVitals.Instance.TakeDamage(_def.SlamDamage, _def.Tier, knock, $"{_def.DisplayName} (Heavy Slam)");
+                            double slamDmg = StatCalculator.ComputeScaledBossAttackDamage(
+                                GameState.Instance, _def.Tier, _def.SlamDamage, GetSlamHpFractionForTier());
+                            PlayerVitals.Instance.TakeDamage(slamDmg, _def.Tier, knock, $"{_def.DisplayName} (Heavy Slam)");
                         }
 
                         ClearSlamVisual();
                         _state = BossState.Chase;
-                        _slamCooldown = 6.5f;
-                        _attackCooldown = 1.2f;
+                        _slamCooldown = GetSlamCooldownForTier();
+                        _attackCooldown = 1.35f;
                     }
                     break;
                 }
