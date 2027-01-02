@@ -106,7 +106,7 @@ namespace Incremental.Core
         }
         public static float MusicVolume
         {
-            get => PlayerPrefs.GetFloat(KMusicVol, 0.45f);
+            get => PlayerPrefs.GetFloat(KMusicVol, 0.28f);
             set { PlayerPrefs.SetFloat(KMusicVol, Mathf.Clamp01(value)); ApplyAudio(); }
         }
         public static float AmbientVolume

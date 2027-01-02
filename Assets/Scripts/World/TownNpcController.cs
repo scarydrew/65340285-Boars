@@ -31,6 +31,15 @@ namespace Incremental.World
         private Vector3 _markerBaseLocalPos;
         private float _talkAnimTimer;
         private int _currentAnimHash;
+        private VoiceLipSyncAnimator _lipSync;
+
+        private Transform _handRBone;
+        private Transform _upperArmRBone;
+        private Transform _lowerArmRBone;
+        private Transform _headBone;
+        private bool _paperBoundToHand;
+        private bool _holdingPaper;
+        private float _paperPoseWeight;
 
         private static readonly int HashIdle      = Animator.StringToHash("Idle");
         private static readonly int HashWalk      = Animator.StringToHash("Walk");
@@ -92,6 +101,9 @@ namespace Incremental.World
         {
             if (npcAnimator == null)
                 npcAnimator = GetComponentInChildren<Animator>(true);
+
+            _lipSync = GetComponent<VoiceLipSyncAnimator>() ?? gameObject.AddComponent<VoiceLipSyncAnimator>();
+            BindPaperPropToRightHand();
 
             if (questMarkerRoot != null)
                 _markerBaseLocalPos = questMarkerRoot.localPosition;
@@ -237,8 +249,99 @@ namespace Incremental.World
 
         public void SetPaperPropVisible(bool visible)
         {
+            _holdingPaper = visible;
+            if (visible) BindPaperPropToRightHand();
             if (paperPropRoot != null)
                 paperPropRoot.SetActive(visible);
+        }
+
+        public Vector3 GetHeadWorldPosition()
+        {
+            if (_lipSync == null) _lipSync = GetComponent<VoiceLipSyncAnimator>() ?? gameObject.AddComponent<VoiceLipSyncAnimator>();
+            return _lipSync.GetHeadWorldPosition(1.88f);
+        }
+
+        public VoiceLipSyncAnimator GetLipSync()
+        {
+            if (_lipSync == null) _lipSync = GetComponent<VoiceLipSyncAnimator>() ?? gameObject.AddComponent<VoiceLipSyncAnimator>();
+            return _lipSync;
+        }
+
+        private void BindPaperPropToRightHand()
+        {
+            if (_paperBoundToHand) return;
+            Transform searchRoot = visualRoot != null ? visualRoot : transform;
+            foreach (var tr in searchRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (_handRBone == null && string.Equals(tr.name, "hand_r", System.StringComparison.OrdinalIgnoreCase))
+                    _handRBone = tr;
+                else if (_upperArmRBone == null && string.Equals(tr.name, "upperarm_r", System.StringComparison.OrdinalIgnoreCase))
+                    _upperArmRBone = tr;
+                else if (_lowerArmRBone == null && string.Equals(tr.name, "lowerarm_r", System.StringComparison.OrdinalIgnoreCase))
+                    _lowerArmRBone = tr;
+                else if (_headBone == null && string.Equals(tr.name, "head", System.StringComparison.OrdinalIgnoreCase))
+                    _headBone = tr;
+            }
+
+            if (_handRBone != null && paperPropRoot != null)
+            {
+                paperPropRoot.transform.SetParent(_handRBone, false);
+                paperPropRoot.transform.localPosition = new Vector3(0.06f, 0.08f, 0.09f);
+                paperPropRoot.transform.localRotation = Quaternion.identity;
+                _paperBoundToHand = true;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            float target = _holdingPaper ? 1f : 0f;
+            _paperPoseWeight = Mathf.MoveTowards(_paperPoseWeight, target, Time.unscaledDeltaTime * 3.8f);
+            if (_paperPoseWeight <= 0.001f) return;
+
+            float w = _paperPoseWeight * _paperPoseWeight * (3f - 2f * _paperPoseWeight);
+
+            // Lift Derrick Hartman's right arm & forearm smoothly into a natural "holding & reading parchment" pose!
+            if (_upperArmRBone != null)
+            {
+                _upperArmRBone.rotation =
+                    Quaternion.AngleAxis(-42f * w, transform.right) *
+                    Quaternion.AngleAxis(-24f * w, transform.up) *
+                    _upperArmRBone.rotation;
+            }
+            if (_lowerArmRBone != null)
+            {
+                _lowerArmRBone.rotation =
+                    Quaternion.AngleAxis(-46f * w, transform.right) *
+                    Quaternion.AngleAxis(-52f * w, transform.up) *
+                    _lowerArmRBone.rotation;
+            }
+            // Rotate wrist palm-inward/upward (negative roll around forward = supination, thumb on top!)
+            if (_handRBone != null)
+            {
+                _handRBone.rotation =
+                    Quaternion.AngleAxis(-84f * w, transform.forward) *
+                    Quaternion.AngleAxis(16f * w, transform.right) *
+                    _handRBone.rotation;
+            }
+
+            // Grip the RIGHT-HAND edge (viewer's left) of the parchment so the sheet extends cleanly INWARD across his chest
+            // with ZERO wrist/forearm clipping and his 4 curled fingers wrapping around the outer edge!
+            if (_handRBone != null && paperPropRoot != null && paperPropRoot.activeSelf)
+            {
+                Vector3 gripPos = _handRBone.position
+                                + transform.up * 0.11f
+                                - transform.right * 0.185f
+                                + transform.forward * 0.035f;
+                paperPropRoot.transform.position = gripPos;
+                paperPropRoot.transform.rotation = Quaternion.LookRotation(transform.forward, transform.up) *
+                                                   Quaternion.Euler(-16f, -12f, 3f);
+            }
+
+            // Subtle downward glance toward the parchment while reading the number
+            if (_headBone != null)
+            {
+                _headBone.rotation = Quaternion.AngleAxis(14f * w, transform.right) * _headBone.rotation;
+            }
         }
 
         public void SetCinematicControl(bool active)

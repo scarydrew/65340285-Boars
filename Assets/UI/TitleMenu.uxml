@@ -203,8 +203,8 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="setting-row">
                         <ui:Label text="Music Volume" class="setting-label" />
-                        <ui:Slider name="sld-music" low-value="0" high-value="1" value="0.45" class="setting-slider" />
-                        <ui:Label name="val-music" text="45%" class="setting-val" />
+                        <ui:Slider name="sld-music" low-value="0" high-value="1" value="0.28" class="setting-slider" />
+                        <ui:Label name="val-music" text="28%" class="setting-val" />
                     </ui:VisualElement>
                     <ui:VisualElement class="setting-row">
                         <ui:Label text="Ambient Volume" class="setting-label" />

@@ -21,7 +21,7 @@ namespace Incremental.Feel
     [AutoStaticsCleanup]
     public sealed partial class ProceduralAudio : MonoBehaviour
     {
-        public static float MusicGain { get; set; } = 0.45f * 0.30f;
+        public static float MusicGain { get; set; } = 0.28f * 0.30f;
         public static float AmbientGain { get; set; } = 0.45f * 0.30f;
         public static float SfxGain { get; set; } = 0.85f * 0.30f;
         public static float UiGain { get; set; } = 0.80f * 0.30f;
@@ -817,10 +817,11 @@ namespace Incremental.Feel
             float bossWeight = Mathf.Sin(_bossMix * Mathf.PI * 0.5f);
             float nonBossWeight = Mathf.Cos(_bossMix * Mathf.PI * 0.5f);
             float uiDuck = _inCampMenu ? 0.82f : 1.0f;
+            float musicBusTrim = 0.68f; // Keep music cozy underneath voice acting & combat SFX
 
-            SetMusicSourceVolumeAndActive(_campMusicSource,   MusicGain * campMusicTrim * campWeight * nonBossWeight * uiDuck);
-            SetMusicSourceVolumeAndActive(_forestMusicSource, MusicGain * GetCurrentForestTrim() * forestWeight * nonBossWeight * uiDuck);
-            SetMusicSourceVolumeAndActive(_bossMusicSource,   MusicGain * gloryMusicTrim * bossWeight * uiDuck);
+            SetMusicSourceVolumeAndActive(_campMusicSource,   MusicGain * musicBusTrim * campMusicTrim * campWeight * nonBossWeight * uiDuck);
+            SetMusicSourceVolumeAndActive(_forestMusicSource, MusicGain * musicBusTrim * GetCurrentForestTrim() * forestWeight * nonBossWeight * uiDuck);
+            SetMusicSourceVolumeAndActive(_bossMusicSource,   MusicGain * musicBusTrim * gloryMusicTrim * bossWeight * uiDuck);
         }
 
         private void HandleMenuStateChanged(ActiveMenu menu)
@@ -1053,6 +1054,41 @@ namespace Incremental.Feel
         {
             AudioClip clang = _mArmorDeflect != null ? _mArmorDeflect : MasteredForgeAnvil;
             PlayBossClip(clang != null ? clang : _critHit, 1.0f, 0.96f);
+        }
+
+        public void PlayCinematicFootstepPublic(bool heavy = false)
+        {
+            if (SfxGain <= 0.005f) return;
+            AudioClip stepClip = PickRandom(_mFootsteps, _footstepClip);
+            if (_footstepSource == null || stepClip == null) return;
+            _footstepSource.Stop();
+            _footstepSource.clip = stepClip;
+            _footstepSource.pitch = heavy ? Random.Range(0.70f, 0.84f) : Random.Range(0.90f, 1.12f);
+            _footstepSource.volume = Mathf.Clamp01((heavy ? 0.82f : 0.56f) * SfxGain);
+            _footstepSource.Play();
+        }
+
+        public void PlayCinematicVillainGruntPublic()
+        {
+            AudioClip grunt = _mMonsterHurt != null ? _mMonsterHurt : PickRandom(_mMonsterRoars, _boarSnortClip);
+            if (grunt != null)
+                PlayAccentClip(grunt, 0.78f, Random.Range(0.76f, 0.88f));
+        }
+
+        public void PlayCinematicHeroGruntPublic(bool collapse = false)
+        {
+            AudioClip clip = collapse
+                ? (_mPlayerCollapse != null ? _mPlayerCollapse : PickRandom(_mPlayerHurtVoices, MasteredPlayerHurt))
+                : PickRandom(_mPlayerHurtVoices, MasteredPlayerHurt);
+            if (clip != null)
+                PlayAccentClip(clip, collapse ? 0.82f : 0.55f, collapse ? 0.96f : Random.Range(0.94f, 1.04f));
+        }
+
+        public void PlayCinematicSwingWhooshPublic()
+        {
+            AudioClip whoosh = _mBossChargeWhoosh != null ? _mBossChargeWhoosh : MasteredToss;
+            if (whoosh != null)
+                PlayAccentClip(whoosh, 0.84f, 0.80f);
         }
 
         private void HandleBossPhaseChanged(int phase, string phaseTitle)

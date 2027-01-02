@@ -74,6 +74,7 @@ namespace Incremental.World
         private Action _pendingOutroCallback;
         private AudioSource _voSource;
         private GameObject _championAuraRoot;
+        private VoiceLipSyncAnimator _playerLipSync;
 
         private static readonly int HashGrieferIdle    = Animator.StringToHash("Idle");
         private static readonly int HashGrieferWalk    = Animator.StringToHash("Walk");
@@ -130,6 +131,8 @@ namespace Incremental.World
             if (_tpc == null) _tpc = FindAnyObjectByType<ThirdPersonController>();
             if (playerTransform == null && _tpc != null) playerTransform = _tpc.transform;
             if (_playerAnim == null && _tpc != null) _playerAnim = _tpc.GetComponent<PlayerProceduralAnim>();
+            if (_playerLipSync == null && playerTransform != null)
+                _playerLipSync = playerTransform.GetComponent<VoiceLipSyncAnimator>() ?? playerTransform.gameObject.AddComponent<VoiceLipSyncAnimator>();
             if (townNpc == null) townNpc = FindAnyObjectByType<TownNpcController>();
             if (grieferBoss == null && grieferRoot != null) grieferBoss = grieferRoot.GetComponent<GrieferFinalBoss>();
             if (_audio == null) _audio = FindAnyObjectByType<ProceduralAudio>();
@@ -200,6 +203,7 @@ namespace Incremental.World
 
         private IEnumerator AmbientVoRoutine(string speaker, string text, AudioClip voClip, float fallbackSeconds)
         {
+            CacheSceneRefs();
             float dur = fallbackSeconds;
             if (voClip != null && _voSource != null)
             {
@@ -210,10 +214,16 @@ namespace Incremental.World
                 dur = Mathf.Max(2.5f, voClip.length + 0.45f);
             }
 
+            // Live-gameplay facial lip-sync whenever Derrick Hartman (or the Hero) speaks!
+            bool isHeroSpeaker = string.Equals(speaker, "YOU", StringComparison.OrdinalIgnoreCase);
+            var activeLip = isHeroSpeaker ? _playerLipSync : townNpc?.GetLipSync();
+            activeLip?.BeginSpeaking(voClip != null ? _voSource : null);
+
             if (GameSettings.SubtitlesEnabled)
                 ShowCinemaSubtitle(speaker, text, showSkipHint: false);
 
             yield return new WaitForSeconds(dur);
+            activeLip?.StopSpeaking();
             if (!IsPlayingCinematic)
                 HideSubtitle();
             _ambientSubRoutine = null;
@@ -253,6 +263,8 @@ namespace Incremental.World
             }
             if (_voSource != null && _voSource.isPlaying)
                 _voSource.Stop();
+            _playerLipSync?.StopSpeaking();
+            townNpc?.GetLipSync()?.StopSpeaking();
             IsPlayingCinematic = false;
         }
 
@@ -320,11 +332,20 @@ namespace Incremental.World
             // --- BEAT 1: Extended peaceful stroll through Starter Town (~5.6s) ---
             float beat1Dur = 5.6f;
             float t = 0f;
+            float stepTimer = 0.18f;
             while (t < beat1Dur && !_skipRequested)
             {
-                t += Time.deltaTime;
+                float dt = Time.deltaTime;
+                t += dt;
                 float u = Mathf.Clamp01(t / beat1Dur);
                 SetFade(Mathf.Clamp01(1f - t / 0.90f));
+
+                stepTimer -= dt;
+                if (stepTimer <= 0f)
+                {
+                    stepTimer = 0.43f;
+                    _audio?.PlayCinematicFootstepPublic(heavy: false);
+                }
 
                 Vector3 curPos = EvaluatePolyline(strollWaypoints, u, out Vector3 tangent);
                 PlacePlayer(curPos, curPos + tangent);
@@ -351,13 +372,24 @@ namespace Incremental.World
                     FaceTransform(grieferRoot.transform, strollEnd);
                     PlayGrieferAnim(HashGrieferRun, 0.05f);
                 }
+                _audio?.PlayCinematicVillainGruntPublic();
 
                 float beat2Dur = 1.95f;
                 t = 0f;
+                float villainStepTimer = 0.10f;
                 while (t < beat2Dur && !_skipRequested)
                 {
-                    t += Time.deltaTime;
+                    float dt = Time.deltaTime;
+                    t += dt;
                     float u = Ease.OutCubic(Mathf.Clamp01(t / beat2Dur));
+
+                    villainStepTimer -= dt;
+                    if (villainStepTimer <= 0f && u < 0.94f)
+                    {
+                        villainStepTimer = u > 0.72f ? 0.38f : 0.25f;
+                        _audio?.PlayCinematicFootstepPublic(heavy: true);
+                    }
+
                     if (grieferRoot != null)
                     {
                         Vector3 gPos = Vector3.Lerp(grieferStart, grieferStrike, u);
@@ -385,12 +417,14 @@ namespace Incremental.World
                     FaceTransform(grieferRoot.transform, strollEnd);
                     PlayGrieferAnim(HashGrieferAttack1, 0.04f);
                 }
+                _audio?.PlayCinematicSwingWhooshPublic();
 
                 yield return WaitInterruptible(0.32f);
 
                 if (!_skipRequested)
                 {
                     _audio?.PlayBossRoarPublic();
+                    _audio?.PlayCinematicHeroGruntPublic(collapse: true);
                     _audio?.PlayDeathChoirPublic();
                     GameEvents.RaiseTargetHit(new HitEventData
                     {
@@ -402,35 +436,55 @@ namespace Incremental.World
                     });
                     GameEvents.RaiseFloatingText(strollEnd + Vector3.up * 2.1f, "-999,999 CRIT!", new Color(1f, 0.18f, 0.18f), true);
 
-                    float impactDur = 1.45f;
+                    float impactDur = 1.05f;
                     t = 0f;
                     while (t < impactDur && !_skipRequested)
                     {
                         t += Time.deltaTime;
                         float u = Mathf.Clamp01(t / impactDur);
-                        SetRedFlash(Mathf.Clamp01(1f - u * 2.4f) * 0.58f);
+                        SetRedFlash(Mathf.Clamp01(1f - u * 2.2f) * 0.56f);
 
                         if (bodyVisual != null)
                         {
-                            float fallU = Ease.OutCubic(Mathf.Clamp01(u * 2.4f));
+                            float fallU = Ease.OutCubic(Mathf.Clamp01(u * 1.85f));
                             bodyVisual.localRotation = savedBodyLocalRot * Quaternion.Euler(-86f * fallU, 0f, 0f);
                             bodyVisual.localPosition = savedBodyLocalPos + new Vector3(0f, 0.18f * fallU, -0.45f * fallU);
                         }
 
-                        float shake = Mathf.Max(0f, 1f - u * 3.2f) * 0.24f;
+                        float shake = Mathf.Max(0f, 1f - u * 2.8f) * 0.22f;
                         Vector3 jitter = new Vector3(Mathf.Sin(t * 75f), Mathf.Cos(t * 62f), 0f) * shake;
-                        Vector3 camPos = strollEnd + new Vector3(-2.6f, 1.75f + u * 0.5f, -3.4f - u * 0.8f) + jitter;
-                        SetCameraPose(camPos, strollEnd + Vector3.up * 0.9f, 46f);
+                        Vector3 camPos = strollEnd + new Vector3(-2.4f, 1.85f + u * 0.65f, -3.1f - u * 0.4f) + jitter;
+                        SetCameraPose(camPos, strollEnd + Vector3.up * 0.55f, 45f);
                         yield return null;
                     }
                     SetRedFlash(0f);
+
+                    // Dramatic slow top-down crane pan-out above the hero's fallen body + slow fade to black!
+                    Vector3 craneStart = strollEnd + new Vector3(-2.4f, 2.50f, -3.5f);
+                    Vector3 craneEnd   = strollEnd + new Vector3(-0.35f, 7.20f, -1.35f);
+                    float craneDur = 2.75f;
+                    t = 0f;
+                    while (t < craneDur && !_skipRequested)
+                    {
+                        t += Time.deltaTime;
+                        float u = Mathf.Clamp01(t / craneDur);
+                        float easeU = u * u * (3f - 2f * u);
+                        Vector3 camPos = Vector3.Lerp(craneStart, craneEnd, easeU);
+                        SetCameraPose(camPos, strollEnd + Vector3.up * 0.22f, Mathf.Lerp(45f, 52f, easeU));
+
+                        // Begin slow fade to black in the second half of the top-down crane pan-out
+                        float fadeU = Mathf.Clamp01((u - 0.42f) / 0.58f);
+                        SetFade(fadeU * fadeU);
+                        yield return null;
+                    }
                 }
             }
 
-            // --- BEAT 4: Fade to Black -> Articulated Kneeling Stand-Up -> Walk Up to Derrick Hartman ---
+            // --- BEAT 4: Hold Black -> Slow Fade In -> Articulated Kneeling Stand-Up -> Walk Up to Derrick Hartman ---
             if (!_skipRequested)
             {
-                yield return FadeTo(1f, 0.75f);
+                SetFade(1f);
+                yield return WaitInterruptible(1.25f);
                 if (grieferRoot != null) grieferRoot.SetActive(false);
 
                 PlacePlayer(wakePos, npcPos);
@@ -443,21 +497,43 @@ namespace Incremental.World
 
                 Vector3 wakeCamPos = wakePos + new Vector3(-2.45f, 1.55f, -2.85f);
                 SetCameraPose(wakeCamPos, Vector3.Lerp(wakePos, npcPos, 0.35f) + Vector3.up * 0.9f, 44f);
-                yield return WaitInterruptible(0.40f);
+
+                // Slow fade in on the hero crouched on the dirt before pushing himself back up
+                float fadeInDur = 1.25f;
+                t = 0f;
+                while (t < fadeInDur && !_skipRequested)
+                {
+                    t += Time.deltaTime;
+                    float u = Mathf.Clamp01(t / fadeInDur);
+                    SetFade(1f - (u * u * (3f - 2f * u)));
+                    if (bodyVisual != null)
+                    {
+                        bodyVisual.localPosition = savedBodyLocalPos + new Vector3(0f, -0.56f, 0f);
+                        bodyVisual.localRotation = savedBodyLocalRot * Quaternion.Euler(54f, 0f, 0f);
+                    }
+                    SetCameraPose(wakeCamPos, Vector3.Lerp(wakePos, npcPos, 0.35f) + Vector3.up * 0.85f, 44f);
+                    yield return null;
+                }
+                SetFade(0f);
 
                 // Multi-stage articulated stand-up:
                 // 0.00-0.38: Push off hands/ground into crouched kneel (hip rises + forward lean)
                 // 0.38-0.78: Rise from kneel to standing upright (Animator transitions into Idle + spine uncurls)
                 // 0.78-1.00: Settle stance & shake off the dust!
-                float standDur = 1.95f;
+                float standDur = 2.05f;
                 t = 0f;
                 bool switchedToIdle = false;
+                bool playedStandGrunt = false;
                 while (t < standDur && !_skipRequested)
                 {
                     t += Time.deltaTime;
                     float u = Mathf.Clamp01(t / standDur);
-                    SetFade(Mathf.Clamp01(1f - u * 2.0f));
 
+                    if (u >= 0.18f && !playedStandGrunt)
+                    {
+                        playedStandGrunt = true;
+                        _audio?.PlayCinematicHeroGruntPublic(collapse: false);
+                    }
                     if (u >= 0.45f && !switchedToIdle)
                     {
                         switchedToIdle = true;
@@ -504,15 +580,23 @@ namespace Incremental.World
                 // Walk a few steps up to Derrick Hartman
                 float walkDur = 1.10f;
                 t = 0f;
+                float walkStepTimer = 0.12f;
                 SetPlayerAnim(HashPlayerWalk, 0.08f);
                 while (t < walkDur && !_skipRequested)
                 {
-                    t += Time.deltaTime;
+                    float dt = Time.deltaTime;
+                    t += dt;
+                    walkStepTimer -= dt;
+                    if (walkStepTimer <= 0f)
+                    {
+                        walkStepTimer = 0.40f;
+                        _audio?.PlayCinematicFootstepPublic(heavy: false);
+                    }
                     float u = Mathf.Clamp01(t / walkDur);
                     Vector3 cur = Vector3.Lerp(wakePos, talkHeroPos, u);
                     PlacePlayer(cur, npcPos);
                     townNpc?.FacePoint(cur);
-                    SetCameraPose(cur + new Vector3(-2.3f, 1.85f, -2.5f), Vector3.Lerp(cur, npcPos, 0.52f) + Vector3.up * 1.35f, 42f);
+                    SetCameraPose(cur + new Vector3(-2.3f, 1.85f, -2.5f), Vector3.Lerp(cur, npcPos, 0.52f) + Vector3.up * 1.55f, 42f);
                     yield return null;
                 }
                 PlacePlayer(talkHeroPos, npcPos);
@@ -520,7 +604,10 @@ namespace Incremental.World
                 townNpc?.FacePoint(talkHeroPos);
             }
 
-            // --- BEAT 5: Fully Voiced Dialogue with Derrick Hartman & Paper Prop! ---
+            // --- BEAT 5: Fully Voiced Dialogue with Derrick Hartman & Hand-Held Paper Prop! ---
+            Vector3 heroFacePt = _playerLipSync != null ? _playerLipSync.GetHeadWorldPosition(1.65f) : (talkHeroPos + Vector3.up * 1.65f);
+            Vector3 npcFacePt  = townNpc != null ? townNpc.GetHeadWorldPosition() : (npcPos + Vector3.up * 1.90f);
+
             for (int i = 0; i < _introLines.Length && !_skipRequested; i++)
             {
                 var line = _introLines[i];
@@ -532,31 +619,32 @@ namespace Incremental.World
                 else
                     townNpc?.PlayTalk();
 
-                // Right on "Yes." -> Derrick Hartman pulls out his folded sheet of paper!
+                // Right on "Yes." -> Derrick Hartman raises his right arm & holds his folded parchment!
                 if (line.pullPaper)
                     townNpc?.SetPaperPropVisible(true);
 
                 Vector3 camStart, camEnd, lookPt;
-                float fovStart = 40f, fovEnd = 40f;
+                float fovStart = 40f, fovEnd = 39f;
                 if (line.isHero)
                 {
-                    camStart = npcPos + new Vector3(0.45f, 1.72f, -1.55f);
-                    camEnd   = npcPos + new Vector3(0.32f, 1.68f, -1.42f);
-                    lookPt   = talkHeroPos + Vector3.up * 1.48f;
+                    camStart = npcPos + new Vector3(0.45f, 1.82f, -1.55f);
+                    camEnd   = npcPos + new Vector3(0.34f, 1.78f, -1.44f);
+                    lookPt   = heroFacePt;
                 }
                 else if (isFinalNumber)
                 {
-                    camStart = talkHeroPos + new Vector3(-0.35f, 1.62f, -0.78f);
-                    camEnd   = Vector3.Lerp(talkHeroPos, npcPos, 0.44f) + new Vector3(-0.15f, 1.54f, -0.35f);
-                    lookPt   = npcPos + Vector3.up * 1.48f;
-                    fovStart = 38f;
-                    fovEnd   = 30f; // Dramatic comedy push-in as he reads the paper!
+                    // Frame Derrick Hartman's face AND his hand-held parchment cleanly (never zooming into his midsection!)
+                    camStart = talkHeroPos + new Vector3(-0.62f, 1.88f, -0.82f);
+                    camEnd   = Vector3.Lerp(talkHeroPos, npcPos, 0.24f) + new Vector3(-0.42f, 1.84f, -0.68f);
+                    lookPt   = npcFacePt - Vector3.up * 0.14f;
+                    fovStart = 40f;
+                    fovEnd   = 35f;
                 }
                 else
                 {
-                    camStart = talkHeroPos + new Vector3(-1.1f, 1.72f, -1.35f);
-                    camEnd   = talkHeroPos + new Vector3(-0.92f, 1.68f, -1.18f);
-                    lookPt   = npcPos + Vector3.up * 1.50f;
+                    camStart = talkHeroPos + new Vector3(-1.05f, 1.90f, -1.25f);
+                    camEnd   = talkHeroPos + new Vector3(-0.88f, 1.86f, -1.12f);
+                    lookPt   = npcFacePt - Vector3.up * 0.06f;
                 }
 
                 if (isFinalNumber)
@@ -673,9 +761,17 @@ namespace Incremental.World
             {
                 float walkDur = 2.1f;
                 t = 0f;
+                float gStepTimer = 0.14f;
                 while (t < walkDur && !_skipRequested)
                 {
-                    t += Time.deltaTime;
+                    float dt = Time.deltaTime;
+                    t += dt;
+                    gStepTimer -= dt;
+                    if (gStepTimer <= 0f)
+                    {
+                        gStepTimer = 0.42f;
+                        _audio?.PlayCinematicFootstepPublic(heavy: true);
+                    }
                     float u = Ease.OutCubic(Mathf.Clamp01(t / walkDur));
                     if (grieferRoot != null)
                     {
@@ -694,6 +790,7 @@ namespace Incremental.World
                     FaceTransform(grieferRoot.transform, heroPos);
                     PlayGrieferAnim(HashGrieferAttack1, 0.04f);
                 }
+                _audio?.PlayCinematicSwingWhooshPublic();
 
                 yield return WaitInterruptible(0.34f);
 
@@ -854,6 +951,9 @@ namespace Incremental.World
             SetCameraPose(estabCam, Vector3.Lerp(heroPos, npcPos, 0.5f) + Vector3.up * 1.35f, 42f);
             yield return FadeTo(0f, 0.70f);
 
+            Vector3 outroHeroFace = _playerLipSync != null ? _playerLipSync.GetHeadWorldPosition(1.65f) : (heroPos + Vector3.up * 1.65f);
+            Vector3 outroNpcFace  = townNpc != null ? townNpc.GetHeadWorldPosition() : (npcPos + Vector3.up * 1.90f);
+
             for (int i = 0; i < _outroLines.Length && !_skipRequested; i++)
             {
                 var line = _outroLines[i];
@@ -866,17 +966,17 @@ namespace Incremental.World
                 float fovStart = 39f, fovEnd = 36f;
                 if (line.isHero)
                 {
-                    camStart = npcPos + new Vector3(0.4f, 1.72f, -1.6f);
-                    camEnd   = npcPos + new Vector3(0.25f, 1.66f, -1.42f);
-                    lookPt   = heroPos + Vector3.up * 1.48f;
+                    camStart = npcPos + new Vector3(0.45f, 1.82f, -1.6f);
+                    camEnd   = npcPos + new Vector3(0.30f, 1.78f, -1.42f);
+                    lookPt   = outroHeroFace;
                 }
                 else
                 {
-                    camStart = heroPos + new Vector3(-0.75f, 1.68f, -1.15f);
-                    camEnd   = heroPos + new Vector3(-0.40f, 1.62f, -0.78f);
-                    lookPt   = npcPos + Vector3.up * 1.52f;
+                    camStart = heroPos + new Vector3(-0.75f, 1.92f, -1.15f);
+                    camEnd   = heroPos + new Vector3(-0.48f, 1.88f, -0.88f);
+                    lookPt   = outroNpcFace - Vector3.up * 0.05f;
                     fovStart = 38f;
-                    fovEnd   = 32f;
+                    fovEnd   = 34f;
                 }
 
                 AudioClip vo = (outroVoiceClips != null && i < outroVoiceClips.Length) ? outroVoiceClips[i] : null;
@@ -931,6 +1031,13 @@ namespace Incremental.World
                 totalDur = Mathf.Max(0.95f, voClip.length + 0.35f);
             }
 
+            // Real-time audio-amplitude jaw lip-sync on whichever character is speaking!
+            bool isHeroSpeaker = string.Equals(speaker, "YOU", StringComparison.OrdinalIgnoreCase);
+            var activeLip = isHeroSpeaker ? _playerLipSync : townNpc?.GetLipSync();
+            var otherLip  = isHeroSpeaker ? townNpc?.GetLipSync() : _playerLipSync;
+            otherLip?.StopSpeaking();
+            activeLip?.BeginSpeaking(voClip != null ? _voSource : null);
+
             if (GameSettings.SubtitlesEnabled)
                 ShowCinemaSubtitle(speaker, fullText, showSkipHint: true);
             else
@@ -952,6 +1059,8 @@ namespace Incremental.World
                 }
                 yield return null;
             }
+
+            activeLip?.StopSpeaking();
         }
 
         private IEnumerator SweepCameraBehindPlayerRoutine(Vector3 heroPos)
@@ -967,25 +1076,29 @@ namespace Incremental.World
             if (!_skipRequested && _mainCam != null && playerTransform != null)
             {
                 Vector3 fromPos = _mainCam.transform.position;
-                Quaternion fromRot = _mainCam.transform.rotation;
+                Vector3 fromLook = fromPos + _mainCam.transform.forward * 2.5f;
                 float fromFov = _mainCam.fieldOfView;
 
-                float radius = _playerOrbital != null ? _playerOrbital.Radius * _playerOrbital.RadialAxis.Value : 6.8f;
+                float radius = _playerOrbital != null ? _playerOrbital.Radius * _playerOrbital.RadialAxis.Value : GameSettings.CameraDistance;
                 Vector3 lookTarget = heroPos + Vector3.up * 1.55f;
                 Quaternion orbitRot = Quaternion.Euler(18f, heroYaw, 0f);
                 Vector3 toPos = lookTarget - (orbitRot * Vector3.forward) * radius;
-                Quaternion toRot = Quaternion.LookRotation((lookTarget - toPos).normalized, Vector3.up);
+                Vector3 sideVec = Quaternion.Euler(0f, heroYaw, 0f) * Vector3.right;
                 float toFov = GameSettings.FieldOfView;
 
-                float sweepDur = 1.15f;
+                float sweepDur = 1.05f;
                 float t = 0f;
                 while (t < sweepDur)
                 {
                     t += Time.deltaTime;
                     float rawU = Mathf.Clamp01(t / sweepDur);
                     float u = rawU * rawU * (3f - 2f * rawU);
-                    _mainCam.transform.position = Vector3.Lerp(fromPos, toPos, u);
-                    _mainCam.transform.rotation = Quaternion.Slerp(fromRot, toRot, u);
+                    // Smooth elevated side-arc pulling cleanly back behind the hero (never clips through hero or dips into NPC!)
+                    float arc = Mathf.Sin(u * Mathf.PI);
+                    Vector3 curPos = Vector3.Lerp(fromPos, toPos, u) + sideVec * (arc * 1.35f) + Vector3.up * (arc * 0.55f);
+                    Vector3 curLook = Vector3.Lerp(fromLook, lookTarget, u);
+                    _mainCam.transform.position = curPos;
+                    _mainCam.transform.rotation = Quaternion.LookRotation((curLook - curPos).normalized, Vector3.up);
                     _mainCam.fieldOfView = Mathf.Lerp(fromFov, toFov, u);
                     SetLetterbox(1f - u);
                     yield return null;
