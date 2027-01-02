@@ -505,14 +505,15 @@ namespace Incremental.World
             eyeRoot.transform.localPosition = localPos;
             eyeRoot.transform.localRotation = Quaternion.identity;
 
+            float invScale = 1f / Mathf.Max(0.1f, eyeRoot.transform.lossyScale.x);
+
             var core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             core.name = "MoltenEyeOrb";
             var col = core.GetComponent<Collider>();
             if (col != null) Destroy(col);
             core.transform.SetParent(eyeRoot.transform, false);
             core.transform.localPosition = Vector3.zero;
-            float invScale = 1f / Mathf.Max(0.1f, eyeRoot.transform.lossyScale.x);
-            core.transform.localScale = Vector3.one * (0.48f * invScale);
+            core.transform.localScale = Vector3.one * (0.42f * invScale);
             var mr = core.GetComponent<MeshRenderer>();
             if (mr != null && _eyeCoreMat != null)
             {
@@ -521,56 +522,22 @@ namespace Incremental.World
                 mr.receiveShadows = false;
             }
 
-            var psGo = new GameObject("EyeFlameStream");
-            psGo.transform.SetParent(eyeRoot.transform, false);
-            psGo.transform.localPosition = Vector3.zero;
-            var ps = psGo.AddComponent<ParticleSystem>();
-            var main = ps.main;
-            main.loop = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.28f, 0.58f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 1.5f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.32f, 0.68f);
-            main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(1.0f, 0.92f, 0.25f, 1.0f),
-                new Color(1.0f, 0.32f, 0.04f, 0.95f));
-            main.gravityModifier = -0.65f;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 90;
-
-            var emission = ps.emission;
-            emission.rateOverTime = 48f;
-
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.14f;
-
-            var colOverLife = ps.colorOverLifetime;
-            colOverLife.enabled = true;
-            var grad = new Gradient();
-            grad.SetKeys(
-                new[]
-                {
-                    new GradientColorKey(new Color(1.0f, 0.95f, 0.45f), 0.0f),
-                    new GradientColorKey(new Color(1.0f, 0.42f, 0.06f), 0.45f),
-                    new GradientColorKey(new Color(0.65f, 0.06f, 0.02f), 1.0f)
-                },
-                new[]
-                {
-                    new GradientAlphaKey(0.95f, 0.0f),
-                    new GradientAlphaKey(0.80f, 0.5f),
-                    new GradientAlphaKey(0.0f, 1.0f)
-                });
-            colOverLife.color = new ParticleSystem.MinMaxGradient(grad);
-
-            var sizeOverLife = ps.sizeOverLifetime;
-            sizeOverLife.enabled = true;
-            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1.0f, 1f, 0.18f));
-
-            var psr = psGo.GetComponent<ParticleSystemRenderer>();
-            if (psr != null)
+            // Use the real stylized Glimvale fire asset-pack prefab (PS_FireParticle) for the blazing eyes!
+            GameObject firePrefab = WorldSpawner.Instance != null ? WorldSpawner.Instance.bossFireBurstPrefab : null;
+            if (firePrefab != null)
             {
-                psr.sharedMaterial = _fireParticleMat;
-                psr.renderMode = ParticleSystemRenderMode.Billboard;
+                var fx = Instantiate(firePrefab, eyeRoot.transform);
+                fx.name = "EyeAssetFireFX";
+                fx.transform.localPosition = Vector3.zero;
+                fx.transform.localRotation = Quaternion.identity;
+                fx.transform.localScale = Vector3.one * (0.46f * invScale);
+                foreach (var ps in fx.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    var m = ps.main;
+                    m.loop = true;
+                    m.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                    ps.Play(true);
+                }
             }
 
             return eyeRoot;
@@ -580,64 +547,44 @@ namespace Incremental.World
         {
             EnsureSharedVfxAssets();
 
-            var auraGo = new GameObject("BossInfernalEmbers");
-            auraGo.transform.SetParent(transform, false);
-            auraGo.transform.localPosition = new Vector3(0f, 0.35f, 0f);
-            _emberAuraPs = auraGo.AddComponent<ParticleSystem>();
-            var main = _emberAuraPs.main;
-            main.loop = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.5f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.0f, 3.0f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.20f, 0.58f);
-            main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(1.0f, 0.55f, 0.10f, 0.90f),
-                new Color(1.0f, 0.20f, 0.04f, 0.80f));
-            main.gravityModifier = -0.35f;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 140;
+            float invScale = 1f / Mathf.Max(0.1f, transform.lossyScale.x);
 
-            var em = _emberAuraPs.emission;
-            em.rateOverTime = 18f; // ramps up in Phase 2 & 3!
+            // Real Glimvale stylized fire prefab along the Dread Sovereign's back/shoulders!
+            GameObject firePrefab = WorldSpawner.Instance != null ? WorldSpawner.Instance.bossFireBurstPrefab : null;
+            if (firePrefab != null)
+            {
+                var fireGo = Instantiate(firePrefab, transform);
+                fireGo.name = "BossAssetFireAura";
+                fireGo.transform.localPosition = new Vector3(0f, 0.55f, 0.05f);
+                fireGo.transform.localRotation = Quaternion.identity;
+                fireGo.transform.localScale = Vector3.one * (1.25f * invScale);
+                foreach (var ps in fireGo.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    var m = ps.main;
+                    m.loop = true;
+                    m.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                    ps.Play(true);
+                    if (_emberAuraPs == null) _emberAuraPs = ps;
+                }
+            }
 
-            var shape = _emberAuraPs.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(5.0f, 2.2f, 7.6f);
-
-            var psr = auraGo.GetComponent<ParticleSystemRenderer>();
-            if (psr != null) psr.sharedMaterial = _fireParticleMat;
-
-            var smokeGo = new GameObject("BossSiegeSmoke");
-            smokeGo.transform.SetParent(transform, false);
-            smokeGo.transform.localPosition = new Vector3(0f, 0.75f, 0f);
-            var sps = smokeGo.AddComponent<ParticleSystem>();
-            var smain = sps.main;
-            smain.loop = true;
-            smain.startLifetime = new ParticleSystem.MinMaxCurve(3.5f, 5.5f);
-            smain.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 4.5f);
-            smain.startSize = new ParticleSystem.MinMaxCurve(2.2f, 5.0f);
-            smain.startColor = new Color(0.14f, 0.09f, 0.09f, 0.48f);
-            smain.gravityModifier = -0.15f;
-            smain.simulationSpace = ParticleSystemSimulationSpace.World;
-            smain.maxParticles = 55;
-
-            var sem = sps.emission;
-            sem.rateOverTime = 9f;
-
-            var sshape = sps.shape;
-            sshape.shapeType = ParticleSystemShapeType.Cone;
-            sshape.angle = 22f;
-            sshape.radius = 2.2f;
-
-            var scol = sps.colorOverLifetime;
-            scol.enabled = true;
-            var sgrad = new Gradient();
-            sgrad.SetKeys(
-                new[] { new GradientColorKey(new Color(0.20f, 0.10f, 0.08f), 0f), new GradientColorKey(new Color(0.08f, 0.07f, 0.07f), 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.42f, 0.25f), new GradientAlphaKey(0f, 1f) });
-            scol.color = new ParticleSystem.MinMaxGradient(sgrad);
-
-            var spsr = smokeGo.GetComponent<ParticleSystemRenderer>();
-            if (spsr != null) spsr.sharedMaterial = _smokeParticleMat;
+            // Real Glimvale stylized smoke prefab — gentle drifting wisps that never obstruct vision!
+            GameObject smokePrefab = WorldSpawner.Instance != null ? WorldSpawner.Instance.bossSmokeBurstPrefab : null;
+            if (smokePrefab != null)
+            {
+                var smokeGo = Instantiate(smokePrefab, transform);
+                smokeGo.name = "BossAssetSmokeAura";
+                smokeGo.transform.localPosition = new Vector3(0f, 0.90f, 0f);
+                smokeGo.transform.localRotation = Quaternion.identity;
+                smokeGo.transform.localScale = Vector3.one * (0.85f * invScale);
+                foreach (var ps in smokeGo.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    var m = ps.main;
+                    m.loop = true;
+                    m.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                    ps.Play(true);
+                }
+            }
         }
 
         private static void EnsureSharedVfxAssets()
@@ -684,7 +631,7 @@ namespace Incremental.World
             if (_eyeCoreMat == null)
             {
                 Color hdrFire = new Color(3.6f, 1.55f, 0.22f, 1f);
-                _eyeCoreMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), hdrFire);
+                _eyeCoreMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), hdrFire, transparent: false);
             }
 
             if (_telegraphBorderMat == null)
@@ -853,7 +800,7 @@ namespace Incremental.World
             if (_emberAuraPs != null)
             {
                 var em = _emberAuraPs.emission;
-                em.rateOverTime = 36f;
+                em.rateOverTimeMultiplier *= 1.55f;
             }
 
             if (_animator != null) _animator.CrossFade("Attack_Charge_Gore", 0.08f);
@@ -881,7 +828,7 @@ namespace Incremental.World
             if (_emberAuraPs != null)
             {
                 var em = _emberAuraPs.emission;
-                em.rateOverTime = 60f;
+                em.rateOverTimeMultiplier *= 1.55f;
             }
 
             if (_animator != null) _animator.CrossFade("Attack_Charge_Gore", 0.08f);
@@ -1369,11 +1316,25 @@ namespace Incremental.World
         {
             EnsureSharedVfxAssets();
             GameObject firePrefab = WorldSpawner.Instance != null ? WorldSpawner.Instance.bossFireBurstPrefab : null;
+            GameObject smokePrefab = WorldSpawner.Instance != null ? WorldSpawner.Instance.bossSmokeBurstPrefab : null;
             if (firePrefab != null)
             {
                 var fx = Instantiate(firePrefab, pos, Quaternion.identity);
-                fx.transform.localScale = Vector3.one * scale;
-                Destroy(fx, 1.9f);
+                fx.transform.localScale = Vector3.one * (scale * 1.15f);
+                foreach (var fps in fx.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    var m = fps.main;
+                    m.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                    fps.Play(true);
+                }
+                Destroy(fx, 1.85f);
+
+                if (smokePrefab != null)
+                {
+                    var sm = Instantiate(smokePrefab, pos + Vector3.up * 0.4f, Quaternion.identity);
+                    sm.transform.localScale = Vector3.one * (scale * 0.75f);
+                    Destroy(sm, 1.9f);
+                }
                 return;
             }
 
