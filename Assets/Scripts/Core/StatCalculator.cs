@@ -518,10 +518,11 @@ namespace Incremental.Core
             return 21.0f + spit * 1.5f;
         }
 
-        // ===== DYNAMIC ~1-MINUTE BOSS STAT SCALING =====
+        // ===== DYNAMIC 1–2 MINUTE BOSS STAT SCALING =====
         /// <summary>
-        /// Computes the player's realistic sustained manual combat DPS (stripping DevDamage/DevSwingSpeed overrides > 1.05x
-        /// and capping assumed manual click cadence at ~3.5 swings/sec so boss HP scales cleanly to real gameplay!).
+        /// Computes the player's TRUE sustained combat DPS — including fast swing cadence, Crit, Double-Strike,
+        /// Frost Nova / Pyroblast Overdrive procs on every strike, AND active [R] Class Ultimate uptime/scaling!
+        /// This guarantees maxed Tier 4/5/Endgame builds never burst down bosses in a few clicks.
         /// </summary>
         public static double GetEffectivePlayerCombatDps(GameState state)
         {
@@ -531,11 +532,39 @@ namespace Incremental.Core
             if (DevDamageMultiplier > 1.05f) dmg /= DevDamageMultiplier;
             float cd = _cSwingCooldown;
             if (DevSwingSpeedMultiplier > 1.05f) cd *= DevSwingSpeedMultiplier;
-            cd = Mathf.Max(0.28f, cd);
+            cd = Mathf.Max(0.20f, cd);
 
             double critAvg = 1.0 + Mathf.Clamp01(_cCritChance) * Math.Max(0.0, _cCritMult - 1.0);
-            double dblAvg  = 1.0 + Mathf.Clamp01(_cDoubleStrike);
-            return Math.Max(10.0, (dmg * critAvg * dblAvg) / cd);
+            double swingMult = 1.0 + Mathf.Clamp01(_cDoubleStrike);
+
+            // Include Frost Nova / Pyroblast Overdrive proc damage (at R3 Pyroblast this adds +5x..+7x per swing!)
+            if (HasArcaneNova(state, out int everyN, out _, out double novaMult))
+                swingMult += novaMult / Math.Max(1, everyN);
+
+            double manualDps = (dmg * critAvg * swingMult) / cd;
+
+            // Include sustained [R] Class Ultimate passive DPS (Whirlwind, Fan of Knives, Inferno Nova, Consecration)
+            int rWar = state.GetAbilityRank(AbilityCatalog.UltWarriorWhirlwind);
+            int rThi = state.GetAbilityRank(AbilityCatalog.UltThiefFanOfKnives);
+            int rMag = state.GetAbilityRank(AbilityCatalog.UltMageInfernoNova);
+            int rPri = state.GetAbilityRank(AbilityCatalog.UltPriestConsecration);
+            int highestUlt = Math.Max(Math.Max(rWar, rThi), Math.Max(rMag, rPri));
+            double ultDps = 0.0;
+            if (highestUlt > 0)
+            {
+                int secRanks = Math.Max(0, (rWar + rThi + rMag + rPri) - highestUlt);
+                (float baseDur, float ultCd) = AbilityCatalog.GetUltimateDurationAndCooldown(highestUlt);
+                float dur = baseDur + secRanks * 0.5f;
+                float uptime = dur / Math.Max(1f, dur + ultCd);
+
+                double warMult = rWar > 0 ? (1.0 + 0.10 * rWar) : 1.0;
+                float ultCrit = Mathf.Clamp01(_cCritChance + (rThi > 0 ? 0.06f * rThi : 0f));
+                double ultCritAvg = 1.0 + ultCrit * Math.Max(0.0, _cCritMult - 1.0);
+                float tickInt = rThi > 0 ? Mathf.Max(0.20f, 0.34f - 0.028f * rThi) : 0.34f;
+                ultDps = ((dmg * warMult * ultCritAvg) / tickInt) * uptime;
+            }
+
+            return Math.Max(10.0, manualDps + ultDps);
         }
 
         /// <summary>
@@ -583,12 +612,12 @@ namespace Incremental.Core
         }
 
         /// <summary>
-        /// Prevents lucky mega-crits or burst spikes from ever one-shotting a boss during real gameplay.
+        /// Prevents lucky Pyroblast mega-crits or burst spikes from chunking bosses in a handful of hits.
         /// </summary>
         public static double ClampBossSingleHitDamage(double incomingDamage, double bossMaxHp)
         {
             if (DevDamageMultiplier > 1.10f || bossMaxHp <= 0.0) return incomingDamage;
-            double cap = Math.Max(1.0, bossMaxHp * 0.055);
+            double cap = Math.Max(1.0, bossMaxHp * 0.022);
             return Math.Min(incomingDamage, cap);
         }
 

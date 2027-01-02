@@ -163,7 +163,7 @@ namespace Incremental.World
         public void InitializeBoss(Vector3 spawnPos)
         {
             kind = TargetKind.Boar;
-            maxHp = StatCalculator.ComputeScaledBossMaxHp(GameState.Instance, 1000.0, 37f);
+            maxHp = StatCalculator.ComputeScaledBossMaxHp(GameState.Instance, 1000.0, 82f);
             CurrentHp = maxHp;
             IsAlive = true;
             IsGolden = false;

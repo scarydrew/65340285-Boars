@@ -58,13 +58,13 @@ namespace Incremental.World
             _ => 1.35f
         };
 
-        private float GetTargetHitSecondsForTier() => _def == null ? 29f : _def.Tier switch
+        private float GetTargetHitSecondsForTier() => _def == null ? 46f : _def.Tier switch
         {
-            1 => 27f, // ~20% lower HP: snappy ~45s real fight!
-            2 => 29f,
-            3 => 30f,
-            4 => 32f,
-            _ => 34f
+            1 => 32f, // ~45-55s real fight (very easy intro boss)
+            2 => 38f, // ~55-65s real fight
+            3 => 46f, // ~65-75s real fight
+            4 => 62f, // ~1m 25s - 1m 40s real fight even when heavily upgraded!
+            _ => 74f  // ~1m 45s - 2m real fight even when maxed at Tier 5!
         };
 
         private float GetMeleeHpFractionForTier() => _def == null ? 0.05f : _def.Tier switch

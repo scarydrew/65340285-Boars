@@ -111,7 +111,7 @@ namespace Incremental.World
         {
             ActiveInstance = this;
             kind = TargetKind.Boar;
-            maxHp = StatCalculator.ComputeScaledBossMaxHp(GameState.Instance, 1000.0, 40f);
+            maxHp = StatCalculator.ComputeScaledBossMaxHp(GameState.Instance, 1000.0, 92f);
             CurrentHp = maxHp;
             IsAlive = true;
             IsGolden = false;
