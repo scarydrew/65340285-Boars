@@ -9,7 +9,7 @@ namespace Incremental.Player
 {
     /// <summary>
     /// Hunter's Boar-Sense Horn ([G]):
-    /// - Unlocked & upgradable via Camp Tent (UpgradeCatalog.CampBoarTracker, Ranks 1–9: 180s down to 20s CD).
+    /// - Unlocked & upgradable via Camp Tent (UpgradeCatalog.CampBoarTracker, Ranks 1–9: 120s down to 3s CD).
     /// - Pressing [G] locates the exact closest remaining wild boar anywhere across all 5,041 chunks
     ///   of the 2.84 km Grand Frontier and launches a glowing golden spirit wisp (NS_FX_Projectile_Fire)
     ///   gliding 15 meters over 3 seconds in that exact direction!

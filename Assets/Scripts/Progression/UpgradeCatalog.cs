@@ -352,7 +352,7 @@ namespace Incremental.Progression
                 Id = CampBoarTracker,
                 DisplayName = "Hunter's Boar-Sense Horn",
                 Description = "Never hunt blindly for stray boars! Press [G] anywhere in the Frontier to fire a golden spirit wisp gliding 15m toward the nearest remaining boar.",
-                BenefitText = "Lv 1: Unlocks [G] Guiding Wisp (180s CD) · Each extra rank: -20s Cooldown (down to 20s at Lv 9!)",
+                BenefitText = "Lv 1: Unlocks [G] Guiding Wisp (120s CD) · Rapidly scales down to 3s CD at Lv 9!",
                 MaxRank = 9,
                 BaseCost = new ResourceCost(meat: 55, wood: 48, stone: 52),
                 CostScale = 4.20,

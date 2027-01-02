@@ -751,9 +751,20 @@ namespace Incremental.Core
         public static float GetBoarTrackerCooldown(GameState state)
         {
             if (DevZeroRecallCooldown) return 1.0f;
-            if (state == null) return 180f;
+            if (state == null) return 120f;
             int rank = state.GetCampUpgradeRank(UpgradeCatalog.CampBoarTracker);
-            return Mathf.Max(20f, 180f - Mathf.Max(0, rank - 1) * 20f);
+            return rank switch
+            {
+                <= 1 => 120f,
+                2    => 90f,
+                3    => 65f,
+                4    => 45f,
+                5    => 30f,
+                6    => 20f,
+                7    => 12f,
+                8    => 7f,
+                _    => 3f
+            };
         }
 
         public static float GetCampRecallCooldown(GameState state)
