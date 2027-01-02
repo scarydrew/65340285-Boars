@@ -124,6 +124,20 @@ namespace Incremental.UI
 
         private VisualElement _interactPrompt;
         private Label _interactText;
+        private VisualElement _onboardingHintToast;
+        private Label _onboardingHintKicker;
+        private Label _onboardingHintBody;
+        private Label _controlsWhisper;
+        private string _activeOnboardingHintKey;
+        private Coroutine _onboardingHintRoutine;
+
+        private VisualElement _achToast;
+        private Label _achToastGlyph;
+        private Label _achToastTitle;
+        private Label _achToastDesc;
+        private readonly Queue<(string id, string title, string desc)> _pendingAchievements =
+            new Queue<(string, string, string)>();
+        private Coroutine _achToastRoutine;
 
         private VisualElement _healthFill;
         private Label _healthValue;
@@ -258,6 +272,11 @@ namespace Incremental.UI
             GameEvents.OnUltimateStateChanged += HandleUltimateStateChanged;
             GameEvents.OnGrieferBossDefeated += HandleGrieferBossDefeated;
             GameEvents.OnVictoryAchieved += HandleVictoryAchieved;
+            GameEvents.OnOnboardingHintRequested += HandleOnboardingHintRequested;
+            GameEvents.OnOnboardingHintDismissed += HandleOnboardingHintDismissed;
+            GameEvents.OnBoarLoadedInProcessor += HandleBoarLoadedDismissHint;
+            GameEvents.OnResourceDeposited += HandleResourceDepositedDismissHint;
+            GameEvents.OnAchievementUnlocked += HandleAchievementUnlocked;
         }
 
         private void OnDisable()
@@ -298,6 +317,11 @@ namespace Incremental.UI
             GameEvents.OnUltimateStateChanged -= HandleUltimateStateChanged;
             GameEvents.OnGrieferBossDefeated -= HandleGrieferBossDefeated;
             GameEvents.OnVictoryAchieved -= HandleVictoryAchieved;
+            GameEvents.OnOnboardingHintRequested -= HandleOnboardingHintRequested;
+            GameEvents.OnOnboardingHintDismissed -= HandleOnboardingHintDismissed;
+            GameEvents.OnBoarLoadedInProcessor -= HandleBoarLoadedDismissHint;
+            GameEvents.OnResourceDeposited -= HandleResourceDepositedDismissHint;
+            GameEvents.OnAchievementUnlocked -= HandleAchievementUnlocked;
         }
 
         private void OnUIReload(PanelRenderer renderer, VisualElement rootElement, int version)
@@ -333,6 +357,20 @@ namespace Incremental.UI
             _btnBossRewOk    = Root.Q<Button>("btn-boss-rew-ok");
             _btnBossRewOk?.RegisterCallback<ClickEvent>(_ => DismissBossRewardModal());
             _crosshair = Root.Q<VisualElement>("crosshair");
+            _onboardingHintToast = Root.Q<VisualElement>("onboarding-hint-toast");
+            _onboardingHintKicker = Root.Q<Label>("onboarding-hint-kicker");
+            _onboardingHintBody = Root.Q<Label>("onboarding-hint-body");
+            _achToast = Root.Q<VisualElement>("ach-toast");
+            _achToastGlyph = Root.Q<Label>("ach-toast-glyph");
+            _achToastTitle = Root.Q<Label>("ach-toast-title");
+            _achToastDesc = Root.Q<Label>("ach-toast-desc");
+            _controlsWhisper = Root.Q<Label>("controls-whisper");
+            if (_controlsWhisper != null)
+            {
+                _controlsWhisper.text = DevToolsController.IsDevToolsAllowed
+                    ? "[U] Skills · [I] Inventory · [M] Map · ESC · F1"
+                    : "[U] Skills · [I] Inventory · [M] Map · ESC";
+            }
 
             _bossSiegeBanner = Root.Q<VisualElement>("boss-siege-banner");
             _bossSiegeText   = Root.Q<Label>("boss-siege-text");
@@ -1686,6 +1724,116 @@ namespace Incremental.UI
             }
 
             _levelUpRoutine = null;
+        }
+
+        private void HandleOnboardingHintRequested(string hintKey, string kicker, string body)
+        {
+            if (_onboardingHintToast == null) return;
+            _activeOnboardingHintKey = hintKey;
+            if (_onboardingHintKicker != null) _onboardingHintKicker.text = kicker;
+            if (_onboardingHintBody != null) _onboardingHintBody.text = body;
+            if (_onboardingHintRoutine != null) StopCoroutine(_onboardingHintRoutine);
+            _onboardingHintRoutine = StartCoroutine(OnboardingHintRoutine());
+        }
+
+        private void HandleOnboardingHintDismissed(string hintKey)
+        {
+            if (_onboardingHintToast == null || string.IsNullOrEmpty(_activeOnboardingHintKey)) return;
+            if (!string.IsNullOrEmpty(hintKey) && _activeOnboardingHintKey != hintKey) return;
+            HideOnboardingHintImmediate();
+        }
+
+        private void HandleBoarLoadedDismissHint(bool _)
+        {
+            if (_activeOnboardingHintKey == "boar")
+                HideOnboardingHintImmediate();
+        }
+
+        private void HandleResourceDepositedDismissHint(ResourceType type, double _)
+        {
+            string expected = type switch
+            {
+                ResourceType.Meat => "meat",
+                ResourceType.Wood => "wood",
+                _ => "stone"
+            };
+            if (_activeOnboardingHintKey == expected)
+                HideOnboardingHintImmediate();
+        }
+
+        private void HideOnboardingHintImmediate()
+        {
+            if (_onboardingHintRoutine != null)
+            {
+                StopCoroutine(_onboardingHintRoutine);
+                _onboardingHintRoutine = null;
+            }
+            _activeOnboardingHintKey = null;
+            if (_onboardingHintToast != null)
+            {
+                _onboardingHintToast.style.opacity = 1f;
+                _onboardingHintToast.AddToClassList("hidden");
+            }
+        }
+
+        private IEnumerator OnboardingHintRoutine()
+        {
+            _onboardingHintToast.RemoveFromClassList("hidden");
+            _onboardingHintToast.style.opacity = 0f;
+            yield return Ease.Tween(0.22f, t =>
+            {
+                if (_onboardingHintToast != null) _onboardingHintToast.style.opacity = t;
+            }, Ease.OutCubic, unscaled: true);
+
+            yield return new WaitForSecondsRealtime(7.5f);
+
+            yield return Ease.Tween(0.35f, t =>
+            {
+                if (_onboardingHintToast != null) _onboardingHintToast.style.opacity = 1f - t;
+            }, Ease.OutCubic, unscaled: true);
+
+            HideOnboardingHintImmediate();
+        }
+
+        private void HandleAchievementUnlocked(string id, string title, string desc)
+        {
+            _pendingAchievements.Enqueue((id, title, desc));
+            if (_achToastRoutine == null)
+                _achToastRoutine = StartCoroutine(AchievementToastQueueRoutine());
+        }
+
+        private IEnumerator AchievementToastQueueRoutine()
+        {
+            while (_pendingAchievements.Count > 0)
+            {
+                var (id, title, desc) = _pendingAchievements.Dequeue();
+                if (_achToast != null)
+                {
+                    var def = AchievementCatalog.Get(id);
+                    if (_achToastGlyph != null) _achToastGlyph.text = def != null ? def.BadgeGlyph : "★";
+                    if (_achToastTitle != null) _achToastTitle.text = title;
+                    if (_achToastDesc != null) _achToastDesc.text = desc;
+
+                    _achToast.RemoveFromClassList("hidden");
+                    _achToast.style.opacity = 0f;
+                    yield return Ease.Tween(0.22f, t =>
+                    {
+                        if (_achToast != null) _achToast.style.opacity = t;
+                    }, Ease.OutCubic, unscaled: true);
+
+                    yield return new WaitForSecondsRealtime(4.0f);
+
+                    yield return Ease.Tween(0.30f, t =>
+                    {
+                        if (_achToast != null) _achToast.style.opacity = 1f - t;
+                    }, Ease.OutCubic, unscaled: true);
+
+                    _achToast.AddToClassList("hidden");
+                    _achToast.style.opacity = 1f;
+                }
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+            _achToastRoutine = null;
         }
     }
 }

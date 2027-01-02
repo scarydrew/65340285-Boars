@@ -79,6 +79,12 @@ namespace Incremental.Player
         {
             _items.Add(entry);
             AdjustKindCounter(entry.Kind, 1);
+
+            if (GameState.Instance != null &&
+                GameState.Instance.TryConsumeOnboardingHint(entry.Kind, out string hintKey, out string kicker, out string body))
+            {
+                GameEvents.RaiseOnboardingHint(hintKey, kicker, body);
+            }
         }
 
         private CarriedEntry RemoveCarriedAt(int index)

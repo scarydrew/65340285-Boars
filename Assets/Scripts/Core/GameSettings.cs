@@ -48,6 +48,7 @@ namespace Incremental.Core
         private const string KAniso        = "boars_set_aniso";
         private const string KBloom        = "boars_set_bloom";
         private const string KVignette     = "boars_set_vignette";
+        private const string KLowVfx       = "boars_set_lowvfx";
 
         private const string KMouseSens    = "boars_set_sens";
         private const string KInvertY      = "boars_set_inverty";
@@ -78,6 +79,7 @@ namespace Incremental.Core
         private static bool _cSubtitlesEnabled;
         private static int _cDrawDistanceLevel;
         private static int _cQualityPreset;
+        private static bool _cLowVfxEnabled;
 
         private static void EnsureHotCache()
         {
@@ -93,12 +95,13 @@ namespace Incremental.Core
             _cSubtitlesEnabled    = PlayerPrefs.GetInt(KSubtitles, 1) == 1;
             _cDrawDistanceLevel   = PlayerPrefs.GetInt(KDrawDist, 1);
             _cQualityPreset       = PlayerPrefs.GetInt(KQualityPre, 2);
+            _cLowVfxEnabled       = PlayerPrefs.GetInt(KLowVfx, 0) == 1;
         }
 
         // ===== AUDIO =====
         public static float MasterVolume
         {
-            get => PlayerPrefs.GetFloat(KMasterVol, 1.0f);
+            get => PlayerPrefs.GetFloat(KMasterVol, 0.30f);
             set { PlayerPrefs.SetFloat(KMasterVol, Mathf.Clamp01(value)); ApplyAudio(); }
         }
         public static float MusicVolume
@@ -429,6 +432,11 @@ namespace Incremental.Core
             get => PlayerPrefs.GetInt(KVignette, 1) == 1;
             set { MarkCustomGraphicsIfManual(); PlayerPrefs.SetInt(KVignette, value ? 1 : 0); ApplyGraphics(); }
         }
+        public static bool LowVfxEnabled
+        {
+            get { EnsureHotCache(); return _cLowVfxEnabled; }
+            set { _cLowVfxEnabled = value; PlayerPrefs.SetInt(KLowVfx, value ? 1 : 0); GameEvents.RaiseSettingsChanged(); }
+        }
 
         // ===== CONTROLS & CAMERA =====
         public static float MouseSensitivity
@@ -531,7 +539,7 @@ namespace Incremental.Core
             {
                 KMasterVol, KMusicVol, KAmbVol, KSfxVol, KUiVol, KMuteUnfocus,
                 KFullMode, KResW, KResH, KVSync, KFpsCap, KBrightness, KShowFps,
-                KQualityPre, KRenderScale, KTexQuality, KMsaa, KShadow, KDrawDist, KAniso, KBloom, KVignette,
+                KQualityPre, KRenderScale, KTexQuality, KMsaa, KShadow, KDrawDist, KAniso, KBloom, KVignette, KLowVfx,
                 KMouseSens, KInvertY, KInvertX, KFov, KCamDist, KShake, KHitStop,
                 KUiScale, KSmallBoost, KHudBgAlpha, KFloatScale, KFloatNums, KShowCompass, KSubtitles
             };

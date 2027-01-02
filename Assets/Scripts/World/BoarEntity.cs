@@ -93,9 +93,18 @@ namespace Incremental.World
             new System.Collections.Generic.Dictionary<int, Material>();
         private static readonly int BaseColorId   = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId       = Shader.PropertyToID("_Color");
+        private static readonly int BaseMapId     = Shader.PropertyToID("_BaseMap");
         private static readonly int EmissionId    = Shader.PropertyToID("_EmissionColor");
+        private static readonly int EmissionMapId = Shader.PropertyToID("_EmissionMap");
         private static readonly int SpecColorId   = Shader.PropertyToID("_SpecColor");
         private static readonly int SmoothnessId  = Shader.PropertyToID("_Smoothness");
+        private static float _auraEmitTimer;
+
+        private Transform _boneHead;
+        private Transform _boneChest;
+        private Vector3 _boneHeadBaseScale = Vector3.one;
+        private Vector3 _boneChestBaseScale = Vector3.one;
+        private bool _bonesCaptured;
 
         protected override bool AllowRespawn => false;
 
@@ -124,6 +133,33 @@ namespace Incremental.World
                     continue;
                 }
                 b.TickActive(dt, pPos, hasPlayer);
+            }
+
+            // 1b. Subtle distance-culled ember/gold spark wisps on nearby T4/T5 boars (single shared emitter, auto-off in Low-VFX!)
+            if (hasPlayer && !GameSettings.LowVfxEnabled && ActiveBoars.Count > 0)
+            {
+                _auraEmitTimer += dt;
+                if (_auraEmitTimer >= 0.18f)
+                {
+                    _auraEmitTimer = 0f;
+                    var vfx = Incremental.Feel.SpellVfxManager.Instance;
+                    if (vfx != null)
+                    {
+                        int emitted = 0;
+                        for (int i = 0; i < ActiveBoars.Count && emitted < 12; i++)
+                        {
+                            var b = ActiveBoars[i];
+                            if (b == null || !b.IsAlive || b._currentTier.TierIndex < 4) continue;
+                            Vector3 d = b.transform.position - pPos;
+                            if (d.x * d.x + d.z * d.z > 20f * 20f) continue;
+                            if (Random.value < 0.48f)
+                            {
+                                vfx.EmitBoarTierWisp(b.transform.position, b._currentTier.TierIndex);
+                                emitted++;
+                            }
+                        }
+                    }
+                }
             }
 
             // 2. Sliced distance promotion check across dormant distant boars
@@ -227,24 +263,52 @@ namespace Incremental.World
             Color specCol = isGolden ? new Color(1.00f, 0.92f, 0.55f) : tier.SpecularColor;
             float smooth  = isGolden ? 0.72f : tier.Smoothness;
 
+            // Load UV-accurate per-tier hide albedo & targeted emission masks (T2..T5) so tusks stay sharp
+            // and only glowing eyes, frost ridges, molten cracks, and gilded runes emit light!
+            Texture2D customAlbedo = (!isGolden && tier.TierIndex >= 2)
+                ? Resources.Load<Texture2D>($"BoarTiers/Boar_T{tier.TierIndex}_Albedo")
+                : null;
+            Texture2D customEmission = (!isGolden && tier.TierIndex >= 2)
+                ? Resources.Load<Texture2D>($"BoarTiers/Boar_T{tier.TierIndex}_Emission")
+                : null;
+
+            if (customAlbedo != null)
+            {
+                mat.mainTexture = customAlbedo;
+                if (mat.HasProperty(BaseMapId)) mat.SetTexture(BaseMapId, customAlbedo);
+                // Keep base color pure white so the UV-painted fur/tusks/eyes render at full fidelity!
+                baseCol = Color.white;
+            }
+
             if (mat.HasProperty(BaseColorId)) mat.SetColor(BaseColorId, baseCol);
             if (mat.HasProperty(ColorId))     mat.SetColor(ColorId, baseCol);
             if (mat.HasProperty(SpecColorId)) mat.SetColor(SpecColorId, specCol);
             if (mat.HasProperty(SmoothnessId)) mat.SetFloat(SmoothnessId, smooth);
 
-            Texture baseTex = mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : mat.mainTexture;
-            bool hasEmission = emCol.maxColorComponent > 0.005f;
-            if (hasEmission)
+            if (customEmission != null)
             {
+                float emBoost = tier.TierIndex switch { 2 => 0.70f, 3 => 1.15f, 4 => 1.75f, _ => 1.95f };
                 mat.EnableKeyword("_EMISSION");
                 mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
-                if (baseTex != null && mat.HasProperty("_EmissionMap")) mat.SetTexture("_EmissionMap", baseTex);
-                if (mat.HasProperty(EmissionId)) mat.SetColor(EmissionId, emCol);
+                if (mat.HasProperty(EmissionMapId)) mat.SetTexture(EmissionMapId, customEmission);
+                if (mat.HasProperty(EmissionId))    mat.SetColor(EmissionId, new Color(emBoost, emBoost, emBoost, 1f));
             }
             else
             {
-                mat.DisableKeyword("_EMISSION");
-                if (mat.HasProperty(EmissionId)) mat.SetColor(EmissionId, Color.black);
+                Texture baseTex = mat.HasProperty(BaseMapId) ? mat.GetTexture(BaseMapId) : mat.mainTexture;
+                bool hasEmission = emCol.maxColorComponent > 0.005f;
+                if (hasEmission)
+                {
+                    mat.EnableKeyword("_EMISSION");
+                    mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
+                    if (baseTex != null && mat.HasProperty(EmissionMapId)) mat.SetTexture(EmissionMapId, baseTex);
+                    if (mat.HasProperty(EmissionId)) mat.SetColor(EmissionId, emCol);
+                }
+                else
+                {
+                    mat.DisableKeyword("_EMISSION");
+                    if (mat.HasProperty(EmissionId)) mat.SetColor(EmissionId, Color.black);
+                }
             }
 
             TierMaterials[key] = mat;
@@ -333,6 +397,7 @@ namespace Incremental.World
             CurrentHp = maxHp;
 
             ApplyTierShading();
+            ApplyOrganicTierBones(tier.TierIndex);
             var armor = GetComponent<BoarTierArmorVisuals>();
             if (armor == null && tier.TierIndex >= 2)
                 armor = gameObject.AddComponent<BoarTierArmorVisuals>();
@@ -430,6 +495,37 @@ namespace Incremental.World
                 }
             }
             ApplyTintOverride(null);
+        }
+
+        /// <summary>
+        /// Subtle organic muscular bone-scale progression across T1..T5 (broader shoulders & fierce head silhouette,
+        /// zero blocky primitive armor!).
+        /// </summary>
+        private void ApplyOrganicTierBones(int tierIndex)
+        {
+            if (!_bonesCaptured)
+            {
+                _bonesCaptured = true;
+                foreach (var tr in GetComponentsInChildren<Transform>(true))
+                {
+                    if (_boneHead == null && tr.name.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        _boneHead = tr;
+                        _boneHeadBaseScale = tr.localScale;
+                    }
+                    else if (_boneChest == null && (tr.name.IndexOf("Chest", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                    tr.name.IndexOf("Spine1", System.StringComparison.OrdinalIgnoreCase) >= 0))
+                    {
+                        _boneChest = tr;
+                        _boneChestBaseScale = tr.localScale;
+                    }
+                }
+            }
+
+            float chestBulk = tierIndex switch { 2 => 1.05f, 3 => 1.10f, 4 => 1.15f, 5 => 1.20f, _ => 1.00f };
+            float headBulk  = tierIndex switch { 2 => 1.04f, 3 => 1.08f, 4 => 1.12f, 5 => 1.16f, _ => 1.00f };
+            if (_boneChest != null) _boneChest.localScale = _boneChestBaseScale * chestBulk;
+            if (_boneHead != null)  _boneHead.localScale  = _boneHeadBaseScale * headBulk;
         }
 
         protected override void RestoreRestingVisuals()

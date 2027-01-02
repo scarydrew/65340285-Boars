@@ -1149,6 +1149,93 @@
     background-color: #FFD43B;
 }
 
+/* Minimal One-Time First-Grab Onboarding Hint Toast */
+.onboarding-hint-toast {
+    position: absolute;
+    align-self: center;
+    bottom: 138px;
+    max-width: 560px;
+    padding: 10px 20px;
+    border-radius: 10px;
+    background-color: rgba(20, 15, 11, 0.90);
+    border-width: 2px;
+    border-color: rgba(255, 212, 59, 0.85);
+    align-items: center;
+}
+
+.onboarding-hint-kicker {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: #FFD43B;
+    -unity-font-style: bold;
+    margin-bottom: 3px;
+}
+
+.onboarding-hint-body {
+    font-size: 15px;
+    color: #FFF8E8;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* Steam-Style Achievement Unlocked Toast */
+.ach-toast {
+    position: absolute;
+    right: 22px;
+    top: 96px;
+    width: 340px;
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background-color: rgba(20, 15, 10, 0.94);
+    border-width: 2px;
+    border-color: #FFD43B;
+}
+
+.ach-toast-glyph {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    margin-right: 12px;
+    border-radius: 8px;
+    background-color: rgba(255, 212, 59, 0.18);
+    border-width: 1px;
+    border-color: rgba(255, 212, 59, 0.72);
+    color: #FFD43B;
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.ach-toast-text-col {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.ach-toast-kicker {
+    font-size: 11px;
+    letter-spacing: 1.8px;
+    color: #FFD43B;
+    -unity-font-style: bold;
+}
+
+.ach-toast-title {
+    font-size: 16px;
+    color: #FFFFFF;
+    -unity-font-style: bold;
+    margin-top: 1px;
+}
+
+.ach-toast-desc {
+    font-size: 13px;
+    color: rgba(255, 244, 220, 0.86);
+    margin-top: 2px;
+    white-space: normal;
+}
+
 .hidden {
     display: none;
 }

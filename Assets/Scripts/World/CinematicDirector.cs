@@ -86,7 +86,7 @@ namespace Incremental.World
 
         private readonly (bool isHero, string speaker, string line, bool pullPaper)[] _introLines =
         {
-            (true,  "YOU",             "That guy is way too powerful, I can't even play the game! He's just going to keep killing me.", false),
+            (true,  "YOU",             "That guy's way too powerful! I can't even play the game. He's just gonna keep killing me.", false),
             (false, "DERRICK HARTMAN", "There might be one way. If you just stay in the forest killing boars, you can get strong enough to defeat him.", false),
             (true,  "YOU",             "Boars?! But they hardly give any experience! Do you know how many boars I would have to kill to get that strong?!", false),
             (false, "DERRICK HARTMAN", "Yes.", true),
@@ -95,7 +95,7 @@ namespace Incremental.World
 
         private readonly (bool isHero, string speaker, string line)[] _outroLines =
         {
-            (true,  "YOU",             "I've finally defeated him and cleared all the boars. What do I do now?"),
+            (true,  "YOU",             "I've finally done it. I've taken out the Lifeless One, defeated him, and all the boars are gone. What do I do now?"),
             (false, "DERRICK HARTMAN", "What do you mean? Now you can finally play the game.")
         };
 
@@ -652,7 +652,7 @@ namespace Incremental.World
                 AudioClip voAscend = (ascendVoiceClips != null && ascendVoiceClips.Length > 0) ? ascendVoiceClips[0] : null;
                 yield return RunVoicedLine(
                     "YOU",
-                    "I'm finally powerful enough!",
+                    "Yes! I'm finally powerful enough!",
                     voAscend, 2.4f,
                     heroPos + new Vector3(-1.9f, 1.78f, -2.5f),
                     heroPos + new Vector3(-1.6f, 1.82f, -2.1f),
@@ -712,7 +712,7 @@ namespace Incremental.World
                     AudioClip voLaugh = (ascendVoiceClips != null && ascendVoiceClips.Length > 1) ? ascendVoiceClips[1] : null;
                     yield return RunVoicedLine(
                         "YOU",
-                        "Ha ha ha ha! Is that really all you've got?!",
+                        "Ha ha ha! Is that really all you've got?!",
                         voLaugh, 2.6f,
                         grieferDuel + new Vector3(0.3f, 1.75f, -1.6f),
                         grieferDuel + new Vector3(0.15f, 1.72f, -1.35f),

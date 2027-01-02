@@ -67,8 +67,35 @@ namespace Incremental.Tuning
             Instance = this;
         }
 
+        public static bool IsLiveBridgeAllowed
+        {
+            get
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                return true;
+#else
+                try
+                {
+                    var args = Environment.GetCommandLineArgs();
+                    for (int i = 0; i < args.Length; i++)
+                    {
+                        if (string.Equals(args[i], "-tuning-studio", StringComparison.OrdinalIgnoreCase))
+                            return true;
+                    }
+                }
+                catch { }
+                return false;
+#endif
+            }
+        }
+
         private void Start()
         {
+            if (!IsLiveBridgeAllowed)
+            {
+                enabled = false;
+                return;
+            }
             StartCoroutine(PollLoop());
         }
 

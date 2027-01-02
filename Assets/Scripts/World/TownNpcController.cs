@@ -297,11 +297,11 @@ namespace Incremental.World
 
         private static string GetBossIntelLine(int tier) => tier switch
         {
-            1 => "Hey! I caught wind of a dangerous foe out in the woods—an Alpha Werewolf carrying a powerful item that'll aid you on your journey. I marked it on your map and compass.",
+            1 => "I caught wind of a dangerous foe out in the woods—an Alpha Werewolf carrying a powerful item that'll aid you in your journey. I marked it on your map and compass.",
             2 => "Listen up! I heard about a brutal Orc Warlord prowling the frontier with a powerful item that'll help you out. I marked his location on your map and compass.",
             3 => "I caught wind of a massive Cyclops out there hoarding a powerful relic that'll give you a huge edge. Check your map and compass—I pinned him for you.",
             4 => "Big news! Scouts spotted a deadly Hydra guarding a powerful item deeper in the frontier. I marked the exact spot on your map and compass.",
-            _ => "This is the big one. A Demon Lord is holding an insanely powerful item out in the deep wilds. I put him on your map and compass—go claim it!"
+            _ => "This is the big one. A Demon Lord is holding an insanely powerful item out in the deep wilds. I put him on your map and compass. Go claim it. Don't let me down."
         };
 
         private static string BuildProgressDialogue(out string subHint)

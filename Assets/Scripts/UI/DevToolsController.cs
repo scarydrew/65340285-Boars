@@ -24,6 +24,35 @@ namespace Incremental.UI
         public VisualElement Root { get; private set; }
         public bool IsOpen { get; private set; }
 
+        private static bool? _devToolsAllowedCache;
+        public static bool IsDevToolsAllowed
+        {
+            get
+            {
+                if (_devToolsAllowedCache.HasValue) return _devToolsAllowedCache.Value;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                _devToolsAllowedCache = true;
+#else
+                bool allowed = false;
+                try
+                {
+                    var args = System.Environment.GetCommandLineArgs();
+                    for (int i = 0; i < args.Length; i++)
+                    {
+                        if (string.Equals(args[i], "-devtools", System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            allowed = true;
+                            break;
+                        }
+                    }
+                }
+                catch { }
+                _devToolsAllowedCache = allowed;
+#endif
+                return _devToolsAllowedCache.Value;
+            }
+        }
+
         private VisualElement _drawerRoot;
         private Label _lblTelemetry, _lblBoars, _lblChar;
 
@@ -101,6 +130,8 @@ namespace Incremental.UI
 
         private void Update()
         {
+            if (!IsDevToolsAllowed) return;
+
             var kb = Keyboard.current;
             if (kb != null && (kb.f1Key.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame))
                 SetOpen(!IsOpen);
@@ -116,6 +147,7 @@ namespace Incremental.UI
 
         public void SetOpen(bool open)
         {
+            if (open && !IsDevToolsAllowed) return;
             if (IsOpen == open) return;
             IsOpen = open;
             SyncVisibility();

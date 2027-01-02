@@ -13,11 +13,13 @@
                 <ui:VisualElement class="title-btn-col">
                     <ui:Button name="btn-new-game" text="START NEW GAME" class="menu-btn menu-btn-primary" />
                     <ui:Button name="btn-load-game" text="LOAD GAME" class="menu-btn" />
+                    <ui:Button name="btn-title-achievements" text="ACHIEVEMENTS" class="menu-btn" />
                     <ui:Button name="btn-title-settings" text="SETTINGS" class="menu-btn" />
+                    <ui:Button name="btn-title-credits" text="CREDITS" class="menu-btn" />
                     <ui:Button name="btn-title-exit" text="EXIT GAME" class="menu-btn menu-btn-danger" />
                 </ui:VisualElement>
 
-                <ui:Label name="lbl-version" text="v0.7.4  ·  [R] Ultimate · [U] Skills · [I] Inventory · [M] Map · [F1] Dev Tools" class="title-footer" />
+                <ui:Label name="lbl-version" text="v0.7.5  ·  [R] Ultimate · [U] Skills · [I] Inventory · [M] Map" class="title-footer" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -142,6 +144,11 @@
                         <ui:Toggle name="tgl-vignette" value="true" class="setting-toggle" />
                         <ui:Label text="" class="setting-val" />
                     </ui:VisualElement>
+                    <ui:VisualElement class="setting-row">
+                        <ui:Label text="Low-VFX Mode (Reduced Particles)" class="setting-label" />
+                        <ui:Toggle name="tgl-lowvfx" value="false" class="setting-toggle" />
+                        <ui:Label text="" class="setting-val" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
 
                 <!-- TAB 3: INTERFACE & ACCESSIBILITY -->
@@ -191,8 +198,8 @@
                     <ui:Label text="VOLUME MIXER" class="settings-section" />
                     <ui:VisualElement class="setting-row">
                         <ui:Label text="Master Volume" class="setting-label" />
-                        <ui:Slider name="sld-master" low-value="0" high-value="1" value="1" class="setting-slider" />
-                        <ui:Label name="val-master" text="100%" class="setting-val" />
+                        <ui:Slider name="sld-master" low-value="0" high-value="1" value="0.3" class="setting-slider" />
+                        <ui:Label name="val-master" text="30%" class="setting-val" />
                     </ui:VisualElement>
                     <ui:VisualElement class="setting-row">
                         <ui:Label text="Music Volume" class="setting-label" />
@@ -265,7 +272,7 @@
                         <ui:Label text="WASD — Move   ·   Shift — Sprint   ·   Space — Jump   ·   LMB — Punch / Swing" class="keybind-line" />
                         <ui:Label text="E — Interact / Pickup   ·   Q — Toss Carried Item   ·   1–4 — Equip Tools &amp; Weapons" class="keybind-line" />
                         <ui:Label text="U — Skills &amp; Upgrades   ·   I — 14-Slot Inventory   ·   M — Frontier World Map" class="keybind-line" />
-                        <ui:Label text="R — Class Ultimate   ·   H — Recall to Camp   ·   G — Track Nearest Boar   ·   ESC — Pause   ·   F1 — Dev Tools" class="keybind-line" />
+                        <ui:Label name="lbl-keybind-ult" text="R — Class Ultimate   ·   H — Recall to Camp   ·   G — Track Nearest Boar   ·   ESC — Pause" class="keybind-line" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:ScrollView>
@@ -273,6 +280,58 @@
             <ui:VisualElement class="modal-footer modal-footer-split">
                 <ui:Button name="btn-settings-defaults" text="RESET DEFAULTS" class="menu-btn menu-btn-small" />
                 <ui:Button name="btn-settings-back" text="DONE" class="menu-btn menu-btn-primary menu-btn-small" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Achievements Modal View (18 Milestones — Pre-Wired for Steam Achievements) -->
+        <ui:VisualElement name="view-achievements" class="modal-card hidden">
+            <ui:VisualElement class="modal-header">
+                <ui:Label text="ACHIEVEMENTS" class="modal-title" />
+                <ui:Label name="ach-modal-summary" text="0 / 18 UNLOCKED" class="modal-subtitle" />
+            </ui:VisualElement>
+
+            <ui:ScrollView name="ach-scroll" class="settings-scroll">
+                <ui:VisualElement name="ach-list" class="ach-list" />
+            </ui:ScrollView>
+
+            <ui:VisualElement class="modal-footer">
+                <ui:Button name="btn-ach-back" text="BACK" class="menu-btn menu-btn-primary menu-btn-small" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Credits Modal View -->
+        <ui:VisualElement name="view-credits" class="modal-card hidden">
+            <ui:VisualElement class="modal-header">
+                <ui:Label text="CREDITS" class="modal-title" />
+                <ui:Label text="65,340,285 Boars  ·  Scarydrew Studio" class="modal-subtitle" />
+            </ui:VisualElement>
+
+            <ui:ScrollView name="credits-scroll" class="settings-scroll">
+                <ui:Label text="CREATED &amp; VOICED BY" class="settings-section" />
+                <ui:Label text="Scarydrew (Scarydrew Studio) — Design, Direction &amp; All Voice Acting (Hero &amp; Derrick Hartman)" class="credits-line" />
+
+                <ui:Label text="GAME ENGINE" class="settings-section" />
+                <ui:Label text="Built with Unity 6 (Universal Render Pipeline &amp; UI Toolkit)" class="credits-line" />
+
+                <ui:Label text="3D ENVIRONMENTS, CHARACTERS &amp; VFX PACKS" class="settings-section" />
+                <ui:Label text="HIVEMIND Studio (Glimvale, Hearthvale, WildWood, Sherwood, House Forge, Medieval Furniture Props)" class="credits-line" />
+                <ui:Label text="Stylized Warrior Packs · Heroic Creatures · Wild Boar · EmbersStorm Magic Weapons &amp; Shields" class="credits-line" />
+                <ui:Label text="Nora Squad Demo Particles · Fantasy Chests PBR · Zeatrex Stylized Chest · MurUp Creative Cozy Camp" class="credits-line" />
+                <ui:Label text="Oode Studios Lowpoly Nature · Handpainted Forest Pack · POLY Medieval Camp · Stylized Rocks Pack" class="credits-line" />
+                <ui:Label text="RPG Food &amp; Drinks Pack · Tiny Bird Duo · LowPoly Weapons Pack" class="credits-line" />
+
+                <ui:Label text="MUSIC &amp; SOUND EFFECTS" class="settings-section" />
+                <ui:Label text="Universal Sound FX · HERO Epic Fantasy Orchestral Music Pack · 2016 ON Music Pack" class="credits-line" />
+                <ui:Label text="Pablo Wunderlich (Forest Day Theme) · Leohpaz RPG Essentials · Nature Essentials" class="credits-line" />
+                <ui:Label text="IdiaSoftware Blades &amp; Bludgeonings · Shapeforms Audio · Free UI Click SFX · Whooshes SFX Pack" class="credits-line" />
+                <ui:Label text="Regular Impacts SFX · FPS Horror Sound Pack · Kitchen Audio Pack · 8-Bit SFX &amp; UI Sounds" class="credits-line" />
+
+                <ui:Label text="SPECIAL THANKS" class="settings-section" />
+                <ui:Label text="Thank you for grinding your way to 65,340,285 Boars — now you can finally play the game!" class="credits-line" />
+            </ui:ScrollView>
+
+            <ui:VisualElement class="modal-footer">
+                <ui:Button name="btn-credits-back" text="BACK" class="menu-btn menu-btn-primary menu-btn-small" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -286,6 +345,7 @@
             <ui:VisualElement class="title-btn-col">
                 <ui:Button name="btn-pause-resume" text="RESUME GAME" class="menu-btn menu-btn-primary" />
                 <ui:Button name="btn-pause-save" text="SAVE GAME NOW" class="menu-btn" />
+                <ui:Button name="btn-pause-achievements" text="ACHIEVEMENTS" class="menu-btn" />
                 <ui:Button name="btn-pause-settings" text="SETTINGS" class="menu-btn" />
                 <ui:Button name="btn-pause-title" text="SAVE &amp; RETURN TO TITLE" class="menu-btn" />
                 <ui:Button name="btn-pause-exit" text="SAVE &amp; EXIT GAME" class="menu-btn menu-btn-danger" />

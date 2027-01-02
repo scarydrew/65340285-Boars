@@ -195,6 +195,22 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Minimal First-Grab Onboarding Hint Toast (auto-dismisses or clears on deposit) -->
+        <ui:VisualElement name="onboarding-hint-toast" class="onboarding-hint-toast hidden" picking-mode="Ignore">
+            <ui:Label name="onboarding-hint-kicker" text="TIP · MEAT GRINDER" class="onboarding-hint-kicker" picking-mode="Ignore" />
+            <ui:Label name="onboarding-hint-body" text="Bring this boar back to camp and press [E] at the Meat Grinder to grind it into Meat." class="onboarding-hint-body" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Steam-Style Achievement Unlocked Toast (Top-Right Below Boar Counter) -->
+        <ui:VisualElement name="ach-toast" class="ach-toast hidden" picking-mode="Ignore">
+            <ui:Label name="ach-toast-glyph" text="★" class="ach-toast-glyph" picking-mode="Ignore" />
+            <ui:VisualElement class="ach-toast-text-col" picking-mode="Ignore">
+                <ui:Label text="ACHIEVEMENT UNLOCKED" class="ach-toast-kicker" picking-mode="Ignore" />
+                <ui:Label name="ach-toast-title" text="First Blood" class="ach-toast-title" picking-mode="Ignore" />
+                <ui:Label name="ach-toast-desc" text="Slay your first wild boar on the Frontier." class="ach-toast-desc" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Contextual [E] Interact Prompt -->
         <ui:VisualElement name="interact-prompt" class="interact-prompt hidden" picking-mode="Ignore">
             <ui:Label name="interact-text" text="[E] Camp Tent" class="interact-text" picking-mode="Ignore" />
@@ -261,7 +277,7 @@
                     <ui:Label name="carry-hint" text="[Q] Toss" class="carry-hint" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:Label name="xp-value" text="0 / 60 XP" class="xp-whisper" picking-mode="Ignore" />
-                <ui:Label text="[U] Skills · [I] Inventory · [M] Map · ESC · F1" class="controls-whisper" picking-mode="Ignore" />
+                <ui:Label name="controls-whisper" text="[U] Skills · [I] Inventory · [M] Map · ESC" class="controls-whisper" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 

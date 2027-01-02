@@ -236,11 +236,21 @@ namespace Incremental.Player
 
                 if (doubleStrike)
                 {
+                    Incremental.Feel.SpellVfxManager.EnsureInstance().PlayDoubleStrikeGlint(primary.transform.position);
                     GameEvents.RaiseFloatingText(transform.position + Vector3.up * 2.35f,
                         "SHADOW DOUBLE-STRIKE!", Palette.DamageCrit, false);
                 }
 
-                // Arcanist Arcane Nova / Pyroblast AoE proc
+                // Warrior Sweeping Cleave / Titan Sweep crescent slash arc
+                int cleaveRank = state != null ? state.GetAbilityRank(AbilityCatalog.VanBroadCleave) : 0;
+                int titanRank  = state != null ? state.GetAbilityRank(AbilityCatalog.VanWhirlwind) : 0;
+                if (cleaveRank > 0 || titanRank > 0 || hitCount >= 2)
+                {
+                    Incremental.Feel.SpellVfxManager.EnsureInstance().PlayCleaveSlash(
+                        transform.position, transform.forward, reachRadius, titanRank > 0, false);
+                }
+
+                // Arcanist Frost Nova / Pyroblast Overdrive AoE proc
                 if (StatCalculator.HasArcaneNova(state, out int everyN, out float novaRadius, out double novaMult) &&
                     (_swingCounter % Mathf.Max(1, everyN) == 0))
                 {
@@ -318,8 +328,14 @@ namespace Incremental.Player
 
             if (blasted > 0)
             {
+                bool isPyro = state != null && state.GetAbilityRank(AbilityCatalog.ArcPyroblast) > 0;
+                var vfx = Incremental.Feel.SpellVfxManager.EnsureInstance();
+                if (isPyro) vfx.PlayPyroblastOverdrive(center, radius);
+                else vfx.PlayFrostNova(center, radius);
+
                 GameEvents.RaiseFloatingText(center + Vector3.up * 2.2f,
-                    $"ARCANE NOVA! (x{blasted})", Palette.CampfireFlame, true);
+                    isPyro ? $"PYROBLAST! (x{blasted})" : $"FROST NOVA! (x{blasted})",
+                    isPyro ? Palette.CampfireFlame : new Color(0.48f, 0.90f, 1.00f), true);
             }
         }
 

@@ -40,8 +40,16 @@ namespace Incremental.Player
         private Transform _auraRingTransform;
         private MeshRenderer _auraRingRenderer;
         private Material _auraRingMat;
+        private Texture2D _shockRingTex;
+        private Texture2D _holySigilTex;
+        private Texture2D _slashArcTex;
+        private Transform _whirlwindBladesRoot;
+        private Material _whirlwindBladeMat;
         private ParticleSystem _swirlPs;
-        private GameObject _mageFireVfx;
+        private ParticleSystem _knifeBurstPs;
+        private float _knifeBurstTimer;
+        private GameObject _mageFireRingRoot;
+        private readonly List<GameObject> _mageFireEmitters = new List<GameObject>(3);
 
         private readonly Collider[] _hitBuffer = new Collider[1024];
         private readonly HashSet<HitTargetBase> _seen = new HashSet<HitTargetBase>(256);
@@ -67,6 +75,7 @@ namespace Incremental.Player
             GameEvents.OnMenuStateChanged += HandleMenuState;
             GameEvents.OnDevToolsToggled += HandleDevTools;
             GameEvents.OnAbilityChanged += HandleAbilityChanged;
+            GameEvents.OnSettingsChanged += HandleSettingsChanged;
         }
 
         private void OnDisable()
@@ -74,19 +83,18 @@ namespace Incremental.Player
             GameEvents.OnMenuStateChanged -= HandleMenuState;
             GameEvents.OnDevToolsToggled -= HandleDevTools;
             GameEvents.OnAbilityChanged -= HandleAbilityChanged;
+            GameEvents.OnSettingsChanged -= HandleSettingsChanged;
         }
 
         private void OnDestroy()
         {
-            if (_auraRingMat != null)
-            {
-                Destroy(_auraRingMat);
-                _auraRingMat = null;
-            }
+            if (_auraRingMat != null) { Destroy(_auraRingMat); _auraRingMat = null; }
+            if (_whirlwindBladeMat != null) { Destroy(_whirlwindBladeMat); _whirlwindBladeMat = null; }
         }
 
         private void Start()
         {
+            Incremental.Feel.SpellVfxManager.EnsureInstance();
             BroadcastUltimateHud(force: true);
         }
 
@@ -302,25 +310,65 @@ namespace Incremental.Player
         {
             _vfxRoot = new GameObject("ClassUltimateVFX");
             _vfxRoot.transform.SetParent(transform, false);
-            _vfxRoot.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+            _vfxRoot.transform.localPosition = new Vector3(0f, 0.10f, 0f);
 
-            // 1. Subtle translucent ring closely hugging the hero (~2.2m visual footprint, never clutters the screen!)
-            var ringGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _shockRingTex = Resources.Load<Texture2D>("VFX/T_Vfx_ShockRing");
+            _holySigilTex = Resources.Load<Texture2D>("VFX/T_Vfx_HolySigil");
+            _slashArcTex  = Resources.Load<Texture2D>("VFX/T_Vfx_SlashArc");
+
+            // 1. Crisp textured ground ring / Priest sacred sigil (~2.8-3.4m visual footprint, zero flat cylinder look!)
+            var ringGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(ringGo.GetComponent<Collider>());
-            ringGo.name = "UltimateGroundHalo";
+            ringGo.name = "UltimateGroundSigil";
             ringGo.transform.SetParent(_vfxRoot.transform, false);
-            ringGo.transform.localPosition = Vector3.zero;
-            ringGo.transform.localScale = new Vector3(2.4f, 0.012f, 2.4f);
+            ringGo.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+            ringGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            ringGo.transform.localScale = new Vector3(3.0f, 3.0f, 1f);
             _auraRingTransform = ringGo.transform;
             _auraRingRenderer = ringGo.GetComponent<MeshRenderer>();
             if (_auraRingRenderer != null)
             {
-                _auraRingMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), new Color(0.8f, 0.9f, 1.0f, 0.22f), 3040);
+                _auraRingMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), new Color(0.8f, 0.9f, 1.0f, 0.55f), 3040);
+                if (_auraRingMat != null && _shockRingTex != null)
+                {
+                    _auraRingMat.mainTexture = _shockRingTex;
+                    if (_auraRingMat.HasProperty("_BaseMap")) _auraRingMat.SetTexture("_BaseMap", _shockRingTex);
+                }
                 if (_auraRingMat != null) _auraRingRenderer.sharedMaterial = _auraRingMat;
                 _auraRingRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _auraRingRenderer.receiveShadows = false;
             }
 
-            // 2. Subtle orbiting spell particles using Nora Squad additive glow/star materials!
+            // 1b. Warrior Whirlwind: 2 opposing spinning translucent horizontal crescent blades tightly around the hero!
+            _whirlwindBladesRoot = new GameObject("WarriorWhirlwindBlades").transform;
+            _whirlwindBladesRoot.SetParent(_vfxRoot.transform, false);
+            _whirlwindBladesRoot.localPosition = new Vector3(0f, 0.85f, 0f);
+            _whirlwindBladeMat = RuntimeShaderUtil.CreateSafeMaterial(RuntimeShaderUtil.FindUnlit(), new Color(0.84f, 0.93f, 1.0f, 0.68f), 3052);
+            if (_whirlwindBladeMat != null && _slashArcTex != null)
+            {
+                _whirlwindBladeMat.mainTexture = _slashArcTex;
+                if (_whirlwindBladeMat.HasProperty("_BaseMap")) _whirlwindBladeMat.SetTexture("_BaseMap", _slashArcTex);
+            }
+            for (int b = 0; b < 2; b++)
+            {
+                var blade = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Destroy(blade.GetComponent<Collider>());
+                blade.name = $"WhirlwindArc_{b}";
+                blade.transform.SetParent(_whirlwindBladesRoot, false);
+                blade.transform.localPosition = new Vector3(0f, b * 0.14f - 0.07f, 0f);
+                blade.transform.localRotation = Quaternion.Euler(90f, b * 180f, b == 0 ? 6f : -6f);
+                blade.transform.localScale = new Vector3(3.1f, 3.1f, 1f);
+                var bmr = blade.GetComponent<MeshRenderer>();
+                if (bmr != null)
+                {
+                    if (_whirlwindBladeMat != null) bmr.sharedMaterial = _whirlwindBladeMat;
+                    bmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    bmr.receiveShadows = false;
+                }
+            }
+            _whirlwindBladesRoot.gameObject.SetActive(false);
+
+            // 2. Orbiting / rising class aura particles using Nora Squad additive glow/star materials!
             var psGo = new GameObject("UltimateSwirlParticles");
             psGo.transform.SetParent(_vfxRoot.transform, false);
             psGo.transform.localPosition = new Vector3(0f, 0.55f, 0f);
@@ -330,14 +378,14 @@ namespace Incremental.Player
             main.playOnAwake = true;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.85f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.1f, 2.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.28f);
-            main.maxParticles = 28;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.9f, 1.9f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.30f);
+            main.maxParticles = 32;
             var em = _swirlPs.emission;
-            em.rateOverTime = 22f;
+            em.rateOverTime = 24f;
             var shape = _swirlPs.shape;
             shape.shapeType = ParticleSystemShapeType.Donut;
-            shape.radius = 1.15f;
+            shape.radius = 1.25f;
             shape.donutRadius = 0.22f;
             var vel = _swirlPs.velocityOverLifetime;
             vel.enabled = true;
@@ -347,28 +395,65 @@ namespace Incremental.Player
             var grad = new Gradient();
             grad.SetKeys(
                 new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.55f, 0.25f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.65f, 0.25f), new GradientAlphaKey(0f, 1f) });
             colOver.color = grad;
 
             var psr = psGo.GetComponent<ParticleSystemRenderer>();
             if (glowAdditiveMat != null) psr.sharedMaterial = glowAdditiveMat;
 
-            // 3. Optional subtle fire ring accent for Mage Inferno Nova using Glimvale PS_FireParticle
+            // 2b. Thief Fan of Knives: crisp radial throwing-dagger star burst emitter (tight 3m ring!)
+            var knifeGo = new GameObject("ThiefFanOfKnivesPS");
+            knifeGo.transform.SetParent(_vfxRoot.transform, false);
+            knifeGo.transform.localPosition = new Vector3(0f, 0.92f, 0f);
+            _knifeBurstPs = knifeGo.AddComponent<ParticleSystem>();
+            _knifeBurstPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var kMain = _knifeBurstPs.main;
+            kMain.loop = false;
+            kMain.playOnAwake = false;
+            kMain.simulationSpace = ParticleSystemSimulationSpace.Local;
+            kMain.startLifetime = 0.28f;
+            kMain.startSpeed = 9.5f;
+            kMain.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.36f);
+            kMain.maxParticles = 40;
+            var kEm = _knifeBurstPs.emission;
+            kEm.enabled = false;
+            var kCol = _knifeBurstPs.colorOverLifetime;
+            kCol.enabled = true;
+            kCol.color = grad;
+            var kPsr = knifeGo.GetComponent<ParticleSystemRenderer>();
+            if (kPsr != null)
+            {
+                kPsr.renderMode = ParticleSystemRenderMode.Stretch;
+                kPsr.lengthScale = 3.2f;
+                kPsr.velocityScale = 0.08f;
+                if (starAdditiveMat != null) kPsr.sharedMaterial = starAdditiveMat;
+                else if (glowAdditiveMat != null) kPsr.sharedMaterial = glowAdditiveMat;
+            }
+
+            // 3. Mage Inferno Nova: 3 subtle orbiting Glimvale PS_FireParticle flames hugging hero's feet!
             if (fireParticlePrefab != null)
             {
-                _mageFireVfx = Instantiate(fireParticlePrefab, _vfxRoot.transform);
-                _mageFireVfx.name = "MageInfernoAccent";
-                _mageFireVfx.transform.localPosition = new Vector3(0f, 0.12f, 0f);
-                _mageFireVfx.transform.localScale = Vector3.one * 0.42f;
-                foreach (var ps in _mageFireVfx.GetComponentsInChildren<ParticleSystem>(true))
+                _mageFireRingRoot = new GameObject("MageInfernoFireRing");
+                _mageFireRingRoot.transform.SetParent(_vfxRoot.transform, false);
+                _mageFireRingRoot.transform.localPosition = new Vector3(0f, 0.14f, 0f);
+                for (int i = 0; i < 3; i++)
                 {
-                    var m = ps.main;
-                    m.simulationSpace = ParticleSystemSimulationSpace.Local;
-                    m.maxParticles = 14;
-                    var e = ps.emission;
-                    e.rateOverTimeMultiplier *= 0.45f;
+                    float ang = (i / 3f) * Mathf.PI * 2f;
+                    var flame = Instantiate(fireParticlePrefab, _mageFireRingRoot.transform);
+                    flame.name = $"InfernoOrbitFlame_{i}";
+                    flame.transform.localPosition = new Vector3(Mathf.Cos(ang) * 1.15f, 0f, Mathf.Sin(ang) * 1.15f);
+                    flame.transform.localScale = Vector3.one * 0.36f;
+                    foreach (var ps in flame.GetComponentsInChildren<ParticleSystem>(true))
+                    {
+                        var m = ps.main;
+                        m.simulationSpace = ParticleSystemSimulationSpace.Local;
+                        m.maxParticles = 10;
+                        var e = ps.emission;
+                        e.rateOverTimeMultiplier *= 0.40f;
+                    }
+                    _mageFireEmitters.Add(flame);
                 }
-                _mageFireVfx.SetActive(false);
+                _mageFireRingRoot.SetActive(false);
             }
 
             _vfxRoot.SetActive(false);
@@ -380,24 +465,44 @@ namespace Incremental.Player
             _vfxRoot.SetActive(active);
             if (!active) return;
 
+            bool lowVfx = GameSettings.LowVfxEnabled;
             Color c = GetClassColor(cls);
+
             if (_auraRingMat != null)
-                _auraRingMat.color = new Color(c.r, c.g, c.b, 0.22f);
+            {
+                Texture2D targetTex = cls == AbilityClassId.Lightkeeper && _holySigilTex != null
+                    ? _holySigilTex
+                    : _shockRingTex;
+                if (targetTex != null)
+                {
+                    _auraRingMat.mainTexture = targetTex;
+                    if (_auraRingMat.HasProperty("_BaseMap")) _auraRingMat.SetTexture("_BaseMap", targetTex);
+                }
+                float alpha = cls == AbilityClassId.Lightkeeper ? 0.62f : 0.46f;
+                _auraRingMat.color = new Color(c.r, c.g, c.b, lowVfx ? alpha * 0.65f : alpha);
+            }
+
+            if (_whirlwindBladesRoot != null)
+                _whirlwindBladesRoot.gameObject.SetActive(cls == AbilityClassId.Vanguard && !lowVfx);
 
             if (_swirlPs != null)
             {
                 var main = _swirlPs.main;
                 main.startColor = new ParticleSystem.MinMaxGradient(
-                    new Color(c.r, c.g, c.b, 0.65f),
-                    new Color(1f, 1f, 1f, 0.45f));
+                    new Color(c.r, c.g, c.b, 0.72f),
+                    new Color(1f, 1f, 1f, 0.50f));
+                main.gravityModifier = cls == AbilityClassId.Lightkeeper ? -0.35f : 0f;
+
+                var em = _swirlPs.emission;
+                em.rateOverTime = lowVfx ? 7f : 24f;
 
                 var vel = _swirlPs.velocityOverLifetime;
                 vel.orbitalY = cls switch
                 {
-                    AbilityClassId.Vanguard => new ParticleSystem.MinMaxCurve(6.0f),   // Fast whirlwind spin
-                    AbilityClassId.Shadowhand => new ParticleSystem.MinMaxCurve(4.2f), // Swift dagger swirl
-                    AbilityClassId.Arcanist => new ParticleSystem.MinMaxCurve(2.8f),   // Rolling firestorm
-                    _ => new ParticleSystem.MinMaxCurve(1.4f)                          // Serene radiant rise
+                    AbilityClassId.Vanguard => new ParticleSystem.MinMaxCurve(6.8f),   // Fast whirlwind cyclone
+                    AbilityClassId.Shadowhand => new ParticleSystem.MinMaxCurve(4.6f), // Swift dagger swirl
+                    AbilityClassId.Arcanist => new ParticleSystem.MinMaxCurve(3.0f),   // Rolling firestorm
+                    _ => new ParticleSystem.MinMaxCurve(1.1f)                          // Serene radiant rise
                 };
 
                 var psr = _swirlPs.GetComponent<ParticleSystemRenderer>();
@@ -410,16 +515,58 @@ namespace Incremental.Player
                 }
             }
 
-            if (_mageFireVfx != null)
-                _mageFireVfx.SetActive(cls == AbilityClassId.Arcanist);
+            if (_mageFireRingRoot != null)
+                _mageFireRingRoot.SetActive(cls == AbilityClassId.Arcanist && !lowVfx);
+
+            _knifeBurstTimer = 0.05f;
         }
 
         private void AnimateSubtleVfx(float dt)
         {
-            if (_auraRingTransform == null) return;
-            float pulse = 1.0f + Mathf.Sin(Time.time * 5.2f) * 0.08f;
-            _auraRingTransform.localScale = new Vector3(2.4f * pulse, 0.012f, 2.4f * pulse);
-            _auraRingTransform.Rotate(0f, 140f * dt, 0f, Space.Self);
+            if (_auraRingTransform != null)
+            {
+                float baseScale = _activeClass == AbilityClassId.Lightkeeper ? 3.5f : 2.9f;
+                float pulse = 1.0f + Mathf.Sin(Time.time * 4.8f) * 0.07f;
+                _auraRingTransform.localScale = new Vector3(baseScale * pulse, baseScale * pulse, 1f);
+                float spinSpeed = _activeClass == AbilityClassId.Vanguard ? 240f : (_activeClass == AbilityClassId.Lightkeeper ? 28f : 110f);
+                _auraRingTransform.Rotate(0f, 0f, spinSpeed * dt, Space.Self);
+            }
+
+            if (_whirlwindBladesRoot != null && _whirlwindBladesRoot.gameObject.activeSelf)
+                _whirlwindBladesRoot.Rotate(0f, 620f * dt, 0f, Space.Self);
+
+            if (_mageFireRingRoot != null && _mageFireRingRoot.activeSelf)
+                _mageFireRingRoot.transform.Rotate(0f, 165f * dt, 0f, Space.Self);
+
+            // Thief Fan of Knives periodic radial dagger bursts
+            if (_activeClass == AbilityClassId.Shadowhand && _knifeBurstPs != null)
+            {
+                _knifeBurstTimer -= dt;
+                if (_knifeBurstTimer <= 0f)
+                {
+                    bool lowVfx = GameSettings.LowVfxEnabled;
+                    _knifeBurstTimer = lowVfx ? 0.50f : 0.26f;
+                    int knives = lowVfx ? 5 : 10;
+                    float offset = Random.Range(0f, Mathf.PI * 2f);
+                    for (int i = 0; i < knives; i++)
+                    {
+                        float a = offset + (i / (float)knives) * Mathf.PI * 2f;
+                        var ep = new ParticleSystem.EmitParams
+                        {
+                            position = new Vector3(Mathf.Cos(a) * 0.45f, 0f, Mathf.Sin(a) * 0.45f),
+                            velocity = new Vector3(Mathf.Cos(a) * 9.5f, Random.Range(-0.4f, 0.5f), Mathf.Sin(a) * 9.5f),
+                            startColor = i % 2 == 0 ? new Color(1.00f, 0.32f, 0.46f, 0.92f) : new Color(0.92f, 0.95f, 1.00f, 0.88f)
+                        };
+                        _knifeBurstPs.Emit(ep, 1);
+                    }
+                }
+            }
+        }
+
+        private void HandleSettingsChanged()
+        {
+            if (_isActive)
+                SetVfxActive(true, _activeClass);
         }
 
         private static Color GetClassColor(AbilityClassId cls) => cls switch

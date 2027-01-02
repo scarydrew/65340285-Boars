@@ -78,7 +78,8 @@ namespace Incremental.Feel
                 _lastBurstFrame = Time.frameCount;
                 _burstsThisFrame = 0;
             }
-            if (_burstsThisFrame < 5)
+            int maxBursts = GameSettings.LowVfxEnabled ? 2 : 5;
+            if (_burstsThisFrame < maxBursts)
             {
                 _burstsThisFrame++;
                 Color burstColor = data.IsCrit ? Palette.DamageCrit : data.Kind switch
@@ -88,6 +89,7 @@ namespace Incremental.Feel
                     _ => Palette.StoneGray
                 };
                 int count = data.IsKill ? 12 : (data.IsCrit ? 9 : 5);
+                if (GameSettings.LowVfxEnabled) count = Mathf.Max(2, count / 3);
                 EmitBurst(data.Position, burstColor, count, data.IsKill ? 4.4f : 3.0f);
             }
 

@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.7.5] - 2027-01-02
+
+> **The Steam-Ready Voiceover, Boar Tier Visuals, Class Spell VFX & Achievements Update** — Replaces all 14 voice lines with studio-mastered human voice acting, upgrades Boar Tiers 1–5 with UV-accurate hide textures & targeted glowing emission masks, adds distinct asset-pack spell & Ultimate VFX with a Low-VFX toggle, introduces 18 Steam-ready Achievements, a custom 3D Windows app icon, 4 minimal first-grab camp tips, 30% default Master Volume with boosted boar vocalizations, Credits screen, and full Steam retail hygiene!
+
+### Added
+- **100% Human-Recorded & Mastered Voice Acting (`Assets/Audio/VO/`, `CinematicDirector.cs`, `TownNpcController.cs`):** Replaced all 14 intro, ascension, outro, and Derrick Hartman boss-briefing clips with broadcast-mastered (`-16 LUFS` / `-1.5 dBTP`) human recordings and synced all in-game subtitles word-for-word.
+- **UV-Accurate Boar Tiers 1–5 & Distance-Culled Aura Wisps (`Assets/Resources/BoarTiers/`, `BoarEntity.cs`):** Generated dedicated per-tier Albedo + targeted Emission masks (`T2` russet tribal stripes, `T3` steel-frosted dorsal mane & glowing cyan eyes, `T4` volcanic obsidian with glowing molten lava fissures, `T5` royal crimson-obsidian with gilded filigree veins & golden eyes), organic muscular bone bulk-up, and a shared zero-GC ember/gold spark emitter for nearby T4/T5 boars.
+- **Class Ability & `[R]` Ultimate Spell VFX + Low-VFX Mode (`SpellVfxManager.cs`, `PlayerCombatGatherer.cs`, `PlayerUltimateController.cs`, `GameSettings.cs`, `TitleMenu.uxml`):**
+  - Added Warrior Cleave / Titan Sweep crescent slash arcs, Thief twin crimson-violet Double-Strike X-slash glints, Mage icy-cyan Frost Nova rings & blazing Pyroblast Overdrive fire bursts, plus distinct visual signatures for all 4 `[R]` Ultimates (Whirlwind spinning blades, Fan of Knives radial dagger bursts, Inferno Nova 3-flame orbiting ring, Priest Consecration sacred golden ground sigil).
+  - Added **Low-VFX Mode** toggle in `Settings → Graphics` reducing particle density ~75% and hiding aura wisps & slash trails on demand.
+- **18 Steam-Ready Achievements (`AchievementCatalog.cs`, `AchievementManager.cs`, `SteamBridge.cs`, `HUDController.cs`, `TitleMenuController.cs`):** Account-wide milestone tracker (`boars_achievements.json`) with gold HUD unlock toasts, chime SFX, retroactive sync on save load, full **Achievements** browser in Title & Pause menus, and `Steamworks.NET` adapter ready for instant Steam integration.
+- **Custom 3D Windows App Icon (`AppIconGenerator.cs`, `Assets/Art/Icons/AppIcon_512.png`):** In-engine 3D portrait of the Tier 5 Colossal Warboar framed in a dark ember-gold badge, assigned to Windows Standalone `PlayerSettings`.
+- **4 Minimal First-Grab Onboarding Hints & Credits Screen (`GameState.cs`, `PlayerCarryInventory.cs`, `HUDController.cs`, `TitleMenu.uxml`):** One-time non-blocking camp tips for first grabbed boar, meat, wood, and stone (auto-dismissing on deposit), plus a full **Credits** screen on the Title Menu.
+
+### Changed & Fixed
+- **Steam Retail Hygiene (`DevToolsController.cs`, `TuningLiveBridge.cs`, `ProjectSettings.asset`, `GameState.cs`):** Gated `[F1]` Dev Tools behind Editor/Dev builds or `-devtools` CLI arg, gated `TuningLiveBridge` localhost polling behind Editor/Dev or `-tuning-studio`, updated Company Name to **`Scarydrew Studio`** with automatic non-destructive save migration from `DefaultCompany`.
+- **Audio Mix Polish (`GameSettings.cs`, `ProceduralAudio.cs`, `TitleMenu.uxml`):** Set default Master Volume to a comfortable **30%** (including frame-0 startup gains) and boosted boar grunt, hit, aggro snort, and deep squeal vocalizations so herds sound lively in combat.
+
+---
+
 ## [0.7.0] - 2026-12-31
 
 > **The Combat, World Bosses, Multi-Phase Final Siege & Studio Audio Overhaul** — Adds active Player Health, Campfire Health + Stamina healing, the **Iron Vitality** upgrade, **Armor Defense & Max HP** across all 30 Armor & 5 Amulet items, passive-until-attacked retaliatory boar combat, player collapse + dropped loot pack recovery with Compass & Map markers, **5 pre-tiered Heroic Fantasy Creature World Bosses** granting stackable permanent Blessings, a full **3-Phase Final Boss Boar (*THE DREAD SOVEREIGN*)** with ground-telegraphed Charges, Fire Projectiles, AoE Eruptions, zero-clip camp navigation, and a **363-boar (`K = 3`) Matryoshka Splitting Horde Finale** capped by a **Grand Victory Screen**, plus a studio-grade **Universal Sound FX & Ultimate Game Music** audio overhaul — all calibrated across **5,000 full playthrough simulations** and **10,000 real camp-collider clipping trials**!

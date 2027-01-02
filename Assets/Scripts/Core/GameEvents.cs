@@ -124,6 +124,9 @@ namespace Incremental.Core
         public static event Action<int> OnBossIntelRevealed;
         public static event Action OnGrieferBossDefeated;
         public static event Action OnVictoryAchieved;
+        public static event Action<string, string, string> OnOnboardingHintRequested; // (hintKey, kicker, message)
+        public static event Action<string> OnOnboardingHintDismissed; // (hintKey)
+        public static event Action<string, string, string> OnAchievementUnlocked; // (id, title, description)
 
         public static void RaiseResourceChanged(ResourceType type, double newAmount, double delta) =>
             OnResourceChanged?.Invoke(type, newAmount, delta);
@@ -241,5 +244,11 @@ namespace Incremental.Core
         public static void RaiseBossIntelRevealed(int tier) => OnBossIntelRevealed?.Invoke(tier);
         public static void RaiseGrieferBossDefeated() => OnGrieferBossDefeated?.Invoke();
         public static void RaiseVictoryAchieved() => OnVictoryAchieved?.Invoke();
+        public static void RaiseOnboardingHint(string hintKey, string kicker, string message) =>
+            OnOnboardingHintRequested?.Invoke(hintKey, kicker, message);
+        public static void RaiseOnboardingHintDismiss(string hintKey) =>
+            OnOnboardingHintDismissed?.Invoke(hintKey);
+        public static void RaiseAchievementUnlocked(string id, string title, string description) =>
+            OnAchievementUnlocked?.Invoke(id, title, description);
     }
 }

@@ -21,10 +21,10 @@ namespace Incremental.Feel
     [AutoStaticsCleanup]
     public sealed partial class ProceduralAudio : MonoBehaviour
     {
-        public static float MusicGain { get; set; } = 0.45f;
-        public static float AmbientGain { get; set; } = 0.45f;
-        public static float SfxGain { get; set; } = 0.85f;
-        public static float UiGain { get; set; } = 0.80f;
+        public static float MusicGain { get; set; } = 0.45f * 0.30f;
+        public static float AmbientGain { get; set; } = 0.45f * 0.30f;
+        public static float SfxGain { get; set; } = 0.85f * 0.30f;
+        public static float UiGain { get; set; } = 0.80f * 0.30f;
 
         [Header("Dynamic Fantasy Music Tracks")]
         public AudioClip campTavernMusicClip;
@@ -320,8 +320,8 @@ namespace Incremental.Feel
             MasteredUiClick     = MasterTracked(uiClickClip,        targetRawRmsDb: -19.5f, ceilingDb: -4.0f, maxDurationSec: 0.20f);
 
             // Studio Sound Pack Auto-Mastering (gracefully null if Assets/PaidAssets absent)
-            _mBoarGrunts        = AutoMasterArray(boarGruntClips, -17.0f, -2.0f, maxDurationSec: 0.95f);
-            _mBoarSqueal        = MasterTracked(boarDeepSquealClip, -17.0f, -2.0f, maxDurationSec: 1.10f);
+            _mBoarGrunts        = AutoMasterArray(boarGruntClips, -13.0f, -1.4f, maxDurationSec: 0.95f);
+            _mBoarSqueal        = MasterTracked(boarDeepSquealClip, -13.0f, -1.4f, maxDurationSec: 1.10f);
             _mMonsterRoars      = AutoMasterArray(monsterRoarClips, -14.0f, -1.6f, maxDurationSec: 2.40f);
             _mMonsterHurt       = MasterTracked(monsterHurtClip, -16.0f, -2.0f, maxDurationSec: 0.70f);
             _mPlayerHurtVoices  = AutoMasterArray(playerHurtVoiceClips, -15.5f, -1.8f, maxDurationSec: 0.65f);
@@ -519,6 +519,7 @@ namespace Incremental.Feel
             GameEvents.OnCampRecallTriggered += HandleCampRecall;
             GameEvents.OnCampRecallCastChanged += HandleCampRecallCastChanged;
             GameEvents.OnMenuStateChanged += HandleMenuStateChanged;
+            GameEvents.OnAchievementUnlocked += HandleAchievementUnlocked;
         }
 
         private void OnDisable()
@@ -550,6 +551,7 @@ namespace Incremental.Feel
             GameEvents.OnCampRecallTriggered -= HandleCampRecall;
             GameEvents.OnCampRecallCastChanged -= HandleCampRecallCastChanged;
             GameEvents.OnMenuStateChanged -= HandleMenuStateChanged;
+            GameEvents.OnAchievementUnlocked -= HandleAchievementUnlocked;
         }
 
         private void Start()
@@ -960,11 +962,22 @@ namespace Incremental.Feel
             PlayHitClip(clip != null ? clip : _exhaustedThud, trim * killBoost, basePitch * Random.Range(0.92f, 1.08f));
             if (data.IsCrit)
                 PlayAccentClip(_critHit, 0.50f, Random.Range(0.97f, 1.05f));
-            if (data.Kind == TargetKind.Boar && data.IsKill && _mBoarGrunts != null &&
-                now - _lastBoarKillVoiceTime >= 0.28f && Random.value < 0.45f)
+            if (data.Kind == TargetKind.Boar && _mBoarGrunts != null &&
+                now - _lastBoarKillVoiceTime >= (data.IsKill ? 0.24f : 0.42f))
             {
-                _lastBoarKillVoiceTime = now;
-                PlayAccentClip(PickRandom(_mBoarGrunts, _mBoarSqueal), 0.38f, Random.Range(0.88f, 1.14f));
+                if (data.IsKill && Random.value < 0.68f)
+                {
+                    _lastBoarKillVoiceTime = now;
+                    AudioClip killVoice = (_mBoarSqueal != null && Random.value < 0.30f)
+                        ? _mBoarSqueal
+                        : PickRandom(_mBoarGrunts, _mBoarSqueal);
+                    PlayAccentClip(killVoice, 0.78f, Random.Range(0.88f, 1.14f));
+                }
+                else if (!data.IsKill && Random.value < 0.36f)
+                {
+                    _lastBoarKillVoiceTime = now;
+                    PlayAccentClip(PickRandom(_mBoarGrunts, _boarSnortClip), 0.64f, Random.Range(0.92f, 1.16f));
+                }
             }
             if (data.IsKill && data.IsGolden)
                 PlayAccentClip(_mTreasureCoins != null ? _mTreasureCoins : MasteredCoinSparkle, 0.58f, Random.Range(0.98f, 1.10f));
@@ -1014,7 +1027,7 @@ namespace Incremental.Feel
             AudioClip vocal = isBoss
                 ? PickRandom(_mMonsterRoars, _boarSnortClip)
                 : PickRandom(_mBoarGrunts, _boarSnortClip);
-            PlayAccentClip(vocal, isBoss ? 0.82f : 0.52f, isBoss ? Random.Range(0.86f, 1.02f) : Random.Range(0.92f, 1.14f));
+            PlayAccentClip(vocal, isBoss ? 0.95f : 0.82f, isBoss ? Random.Range(0.86f, 1.02f) : Random.Range(0.92f, 1.14f));
             if (MasteredToss != null)
                 PlayClip(MasteredToss, isBoss ? 0.70f : 0.36f, isBoss ? 0.72f : Random.Range(0.92f, 1.08f));
         }
@@ -1111,6 +1124,13 @@ namespace Incremental.Feel
             _lastLevelUpSfxTime = Time.unscaledTime;
             AudioClip evo = _mWorldBossBlessing != null ? _mWorldBossBlessing : (MasteredLevelUp != null ? MasteredLevelUp : _abilityChime);
             PlayFanfareClip(evo, levelUpTrim);
+        }
+
+        private void HandleAchievementUnlocked(string _, string __, string ___)
+        {
+            AudioClip chime = _mLevelUpHarp != null ? _mLevelUpHarp
+                            : (MasteredCoinSparkle != null ? MasteredCoinSparkle : _abilityChime);
+            PlayAccentClip(chime, 0.72f, 1.08f);
         }
 
         private void HandleBuild(string id)

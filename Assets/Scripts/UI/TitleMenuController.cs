@@ -1,5 +1,6 @@
 using System;
 using Incremental.Core;
+using Incremental.Progression;
 using Incremental.World;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -22,12 +23,26 @@ namespace Incremental.UI
         private VisualElement _viewMain;
         private VisualElement _viewSlots;
         private VisualElement _viewSettings;
+        private VisualElement _viewAchievements;
+        private VisualElement _viewCredits;
         private VisualElement _viewPause;
 
         private Button _btnNewGame;
         private Button _btnLoadGame;
+        private Button _btnTitleAchievements;
         private Button _btnTitleSettings;
+        private Button _btnTitleCredits;
         private Button _btnTitleExit;
+        private Button _btnAchBack;
+        private Button _btnPauseAchievements;
+        private Label _achModalSummary;
+        private ScrollView _achScroll;
+        private VisualElement _achList;
+        private bool _achFromPause;
+        private Button _btnCreditsBack;
+        private ScrollView _creditsScroll;
+        private Label _lblVersion;
+        private Label _lblKeybindUlt;
 
         private Label _slotsTitle;
         private Label _slotsSubtitle;
@@ -37,7 +52,7 @@ namespace Incremental.UI
         private Slider _sldMaster, _sldMusic, _sldAmbient, _sldSfx, _sldUi;
         private Slider _sldBrightness, _sldRScale, _sldShadow, _sldSens, _sldFov, _sldCamDist, _sldShake;
         private Slider _sldUiScale, _sldUiScaleQuick, _sldHudBg, _sldFloatScale;
-        private Toggle _tglMuteUnfocus, _tglVsync, _tglShowFps, _tglBloom, _tglVignette, _tglInvertY, _tglInvertX, _tglHitStop, _tglSmallBoost, _tglFloatNums, _tglCompass, _tglSubtitles;
+        private Toggle _tglMuteUnfocus, _tglVsync, _tglShowFps, _tglBloom, _tglVignette, _tglLowVfx, _tglInvertY, _tglInvertX, _tglHitStop, _tglSmallBoost, _tglFloatNums, _tglCompass, _tglSubtitles;
         private Button _btnWindowMode, _btnResolution, _btnFpsCap, _btnQualityPreset, _btnTexQuality, _btnDrawDist, _btnMsaa, _btnAniso;
         private Label _valMaster, _valMusic, _valAmbient, _valSfx, _valUi;
         private Label _valBrightness, _valRScale, _valShadow, _valSens, _valFov, _valCamDist, _valShake;
@@ -98,15 +113,41 @@ namespace Incremental.UI
             if (Root == null) return;
 
             _overlay      = Root.Q<VisualElement>("title-overlay");
-            _viewMain     = Root.Q<VisualElement>("view-main");
-            _viewSlots    = Root.Q<VisualElement>("view-slots");
-            _viewSettings = Root.Q<VisualElement>("view-settings");
-            _viewPause    = Root.Q<VisualElement>("view-pause");
+            _viewMain         = Root.Q<VisualElement>("view-main");
+            _viewSlots        = Root.Q<VisualElement>("view-slots");
+            _viewSettings     = Root.Q<VisualElement>("view-settings");
+            _viewAchievements = Root.Q<VisualElement>("view-achievements");
+            _viewCredits      = Root.Q<VisualElement>("view-credits");
+            _viewPause        = Root.Q<VisualElement>("view-pause");
 
-            _btnNewGame       = Root.Q<Button>("btn-new-game");
-            _btnLoadGame      = Root.Q<Button>("btn-load-game");
-            _btnTitleSettings = Root.Q<Button>("btn-title-settings");
-            _btnTitleExit     = Root.Q<Button>("btn-title-exit");
+            _btnNewGame           = Root.Q<Button>("btn-new-game");
+            _btnLoadGame          = Root.Q<Button>("btn-load-game");
+            _btnTitleAchievements = Root.Q<Button>("btn-title-achievements");
+            _btnTitleSettings     = Root.Q<Button>("btn-title-settings");
+            _btnTitleCredits      = Root.Q<Button>("btn-title-credits");
+            _btnTitleExit         = Root.Q<Button>("btn-title-exit");
+            _btnAchBack           = Root.Q<Button>("btn-ach-back");
+            _btnPauseAchievements = Root.Q<Button>("btn-pause-achievements");
+            _achModalSummary      = Root.Q<Label>("ach-modal-summary");
+            _achScroll            = Root.Q<ScrollView>("ach-scroll");
+            _achList              = Root.Q<VisualElement>("ach-list");
+            _btnCreditsBack       = Root.Q<Button>("btn-credits-back");
+            _creditsScroll    = Root.Q<ScrollView>("credits-scroll");
+            _lblVersion       = Root.Q<Label>("lbl-version");
+            _lblKeybindUlt    = Root.Q<Label>("lbl-keybind-ult");
+
+            if (_lblVersion != null)
+            {
+                _lblVersion.text = DevToolsController.IsDevToolsAllowed
+                    ? "v0.7.5  ·  [R] Ultimate · [U] Skills · [I] Inventory · [M] Map · [F1] Dev Tools"
+                    : "v0.7.5  ·  [R] Ultimate · [U] Skills · [I] Inventory · [M] Map";
+            }
+            if (_lblKeybindUlt != null)
+            {
+                _lblKeybindUlt.text = DevToolsController.IsDevToolsAllowed
+                    ? "R — Class Ultimate   ·   H — Recall to Camp   ·   G — Track Nearest Boar   ·   ESC — Pause   ·   F1 — Dev Tools"
+                    : "R — Class Ultimate   ·   H — Recall to Camp   ·   G — Track Nearest Boar   ·   ESC — Pause";
+            }
 
             _slotsTitle    = Root.Q<Label>("slots-title");
             _slotsSubtitle = Root.Q<Label>("slots-subtitle");
@@ -135,6 +176,7 @@ namespace Incremental.UI
             _tglShowFps      = Root.Q<Toggle>("tgl-showfps");
             _tglBloom        = Root.Q<Toggle>("tgl-bloom");
             _tglVignette     = Root.Q<Toggle>("tgl-vignette");
+            _tglLowVfx       = Root.Q<Toggle>("tgl-lowvfx");
             _tglInvertY      = Root.Q<Toggle>("tgl-inverty");
             _tglInvertX      = Root.Q<Toggle>("tgl-invertx");
             _tglHitStop      = Root.Q<Toggle>("tgl-hitstop");
@@ -222,12 +264,59 @@ namespace Incremental.UI
                 };
             }
 
+            if (_btnTitleAchievements != null)
+            {
+                _btnTitleAchievements.clicked += () =>
+                {
+                    GameEvents.RaiseUiClick();
+                    OpenAchievementsView(fromPause: false);
+                };
+            }
+
+            if (_btnPauseAchievements != null)
+            {
+                _btnPauseAchievements.clicked += () =>
+                {
+                    GameEvents.RaiseUiClick();
+                    OpenAchievementsView(fromPause: true);
+                };
+            }
+
+            if (_btnAchBack != null)
+            {
+                _btnAchBack.clicked += () =>
+                {
+                    GameEvents.RaiseUiClick();
+                    if (_achFromPause) ShowPauseView();
+                    else ShowMainTitleView();
+                };
+            }
+
             if (_btnTitleSettings != null)
             {
                 _btnTitleSettings.clicked += () =>
                 {
                     GameEvents.RaiseUiClick();
                     OpenSettingsView(fromPause: false);
+                };
+            }
+
+            if (_btnTitleCredits != null)
+            {
+                _btnTitleCredits.clicked += () =>
+                {
+                    GameEvents.RaiseUiClick();
+                    SetOnlyVisible(_viewCredits);
+                    if (_creditsScroll != null) _creditsScroll.scrollOffset = Vector2.zero;
+                };
+            }
+
+            if (_btnCreditsBack != null)
+            {
+                _btnCreditsBack.clicked += () =>
+                {
+                    GameEvents.RaiseUiClick();
+                    ShowMainTitleView();
                 };
             }
 
@@ -459,6 +548,11 @@ namespace Incremental.UI
                 GameSettings.VignetteEnabled = e.newValue;
                 UpdateQualityPresetLabel();
             });
+            _tglLowVfx?.RegisterValueChangedCallback(e =>
+            {
+                if (_updatingSliders) return;
+                GameSettings.LowVfxEnabled = e.newValue;
+            });
 
             _sldSens?.RegisterValueChangedCallback(e =>
             {
@@ -655,6 +749,7 @@ namespace Incremental.UI
             if (_sldShadow != null) _sldShadow.value = GameSettings.ShadowDistance;
             if (_tglBloom != null) _tglBloom.value = GameSettings.BloomEnabled;
             if (_tglVignette != null) _tglVignette.value = GameSettings.VignetteEnabled;
+            if (_tglLowVfx != null) _tglLowVfx.value = GameSettings.LowVfxEnabled;
 
             if (_sldSens != null) _sldSens.value = GameSettings.MouseSensitivity;
             if (_tglInvertY != null) _tglInvertY.value = GameSettings.InvertY;
@@ -812,11 +907,65 @@ namespace Incremental.UI
             }
         }
 
+        private void OpenAchievementsView(bool fromPause)
+        {
+            _achFromPause = fromPause;
+            SetOnlyVisible(_viewAchievements);
+            RebuildAchievementsList();
+            if (_achScroll != null) _achScroll.scrollOffset = Vector2.zero;
+        }
+
+        private void RebuildAchievementsList()
+        {
+            if (_achList == null) return;
+            _achList.Clear();
+
+            var mgr = AchievementManager.EnsureInstance();
+            mgr.SyncFromCurrentGameState(silent: true);
+
+            int unlocked = mgr.UnlockedCount;
+            int total = AchievementCatalog.All.Length;
+            if (_achModalSummary != null)
+                _achModalSummary.text = $"{unlocked} / {total} UNLOCKED  ({Mathf.RoundToInt(unlocked * 100f / Mathf.Max(1, total))}%)";
+
+            for (int i = 0; i < total; i++)
+            {
+                var def = AchievementCatalog.All[i];
+                bool isUnlocked = mgr.IsUnlocked(def.Id);
+
+                var row = new VisualElement();
+                row.AddToClassList("ach-row");
+                if (isUnlocked) row.AddToClassList("ach-row-unlocked");
+
+                var glyph = new Label(def.BadgeGlyph);
+                glyph.AddToClassList("ach-row-glyph");
+                row.Add(glyph);
+
+                var info = new VisualElement();
+                info.AddToClassList("ach-row-info");
+                var titleLbl = new Label(def.Title);
+                titleLbl.AddToClassList("ach-row-title");
+                var descLbl = new Label(def.Description);
+                descLbl.AddToClassList("ach-row-desc");
+                info.Add(titleLbl);
+                info.Add(descLbl);
+                row.Add(info);
+
+                var status = new Label(isUnlocked ? "UNLOCKED" : "LOCKED");
+                status.AddToClassList("ach-row-status");
+                row.Add(status);
+
+                _achList.Add(row);
+            }
+        }
+
         private void SetOnlyVisible(VisualElement target)
         {
             _viewMain?.EnableInClassList("hidden", target != _viewMain);
             _viewSlots?.EnableInClassList("hidden", target != _viewSlots);
             _viewSettings?.EnableInClassList("hidden", target != _viewSettings);
+            _viewAchievements?.EnableInClassList("hidden", target != _viewAchievements);
+            _viewCredits?.EnableInClassList("hidden", target != _viewCredits);
             _viewPause?.EnableInClassList("hidden", target != _viewPause);
         }
 

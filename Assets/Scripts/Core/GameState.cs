@@ -62,6 +62,10 @@ namespace Incremental.Core
         public float deathLootZ;
         public List<int> deathLootKinds = new List<int>();
         public List<double> deathLootValues = new List<double>();
+        public bool shownHintBoarGrinder;
+        public bool shownHintMeatChest;
+        public bool shownHintWoodChest;
+        public bool shownHintStoneChest;
     }
 
     public struct SaveSlotSummary
@@ -212,6 +216,40 @@ namespace Incremental.Core
                 return;
             }
             Instance = this;
+            MigrateLegacyDefaultCompanySaves();
+        }
+
+        /// <summary>
+        /// One-time non-destructive migration from pre-Steam "DefaultCompany" save folder to "Scarydrew Studio"
+        /// so existing players keep all 3 save slots seamlessly.
+        /// </summary>
+        private static void MigrateLegacyDefaultCompanySaves()
+        {
+            try
+            {
+                string currentDir = Application.persistentDataPath;
+                if (string.IsNullOrEmpty(currentDir)) return;
+
+                string productDirName = Path.GetFileName(currentDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                string companyParent = Directory.GetParent(currentDir)?.Parent?.FullName;
+                if (string.IsNullOrEmpty(companyParent) || string.IsNullOrEmpty(productDirName)) return;
+
+                string legacyDir = Path.Combine(companyParent, "DefaultCompany", productDirName);
+                if (!Directory.Exists(legacyDir)) return;
+                if (string.Equals(Path.GetFullPath(legacyDir), Path.GetFullPath(currentDir), StringComparison.OrdinalIgnoreCase)) return;
+
+                Directory.CreateDirectory(currentDir);
+                foreach (string srcFile in Directory.GetFiles(legacyDir, "boars_save_slot_*"))
+                {
+                    string dstFile = Path.Combine(currentDir, Path.GetFileName(srcFile));
+                    if (!File.Exists(dstFile))
+                        File.Copy(srcFile, dstFile, overwrite: false);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[GameState] Legacy save migration skipped: {ex.Message}");
+            }
         }
 
         private void Start()
@@ -243,6 +281,61 @@ namespace Incremental.Core
             Math.Round(60.0 * Math.Pow(1.40, Math.Max(0, level - 1)));
 
         public bool IsChunkClearedAny(int chunkIdx) => _exploredClearedChunks.Contains(chunkIdx);
+
+        /// <summary>
+        /// Minimal one-time first-grab hints so brand-new players immediately know where to drop off
+        /// their first boar carcass, meat, wood, and stone. Persisted per save slot!
+        /// </summary>
+        public bool TryConsumeOnboardingHint(CarryKind kind, out string hintKey, out string kicker, out string body)
+        {
+            hintKey = null;
+            kicker = null;
+            body = null;
+            if (!IsSessionActive) return false;
+
+            switch (kind)
+            {
+                case CarryKind.Boar:
+                case CarryKind.GoldenBoar:
+                    if (_data.shownHintBoarGrinder) return false;
+                    _data.shownHintBoarGrinder = true;
+                    MarkDirty();
+                    hintKey = "boar";
+                    kicker = "TIP · MEAT GRINDER";
+                    body = "Bring this boar back to camp and press [E] at the Meat Grinder to grind it into Meat.";
+                    return true;
+
+                case CarryKind.Meat:
+                    if (_data.shownHintMeatChest) return false;
+                    _data.shownHintMeatChest = true;
+                    MarkDirty();
+                    hintKey = "meat";
+                    kicker = "TIP · STORAGE CHEST";
+                    body = "Put Meat into the Camp Storage Chest ([E]) so you can spend it on upgrades and gear!";
+                    return true;
+
+                case CarryKind.Wood:
+                    if (_data.shownHintWoodChest) return false;
+                    _data.shownHintWoodChest = true;
+                    MarkDirty();
+                    hintKey = "wood";
+                    kicker = "TIP · STORAGE CHEST";
+                    body = "Put Wood into the Camp Storage Chest ([E]) to store it for crafting and camp upgrades.";
+                    return true;
+
+                case CarryKind.Stone:
+                    if (_data.shownHintStoneChest) return false;
+                    _data.shownHintStoneChest = true;
+                    MarkDirty();
+                    hintKey = "stone";
+                    kicker = "TIP · STORAGE CHEST";
+                    body = "Put Stone into the Camp Storage Chest ([E]) to store it for crafting and camp upgrades.";
+                    return true;
+
+                default:
+                    return false;
+            }
+        }
 
         public SaveSlotSummary GetSlotSummary(int slotIndex)
         {
@@ -387,6 +480,12 @@ namespace Incremental.Core
                 _data = loaded;
                 _data.slotIndex = slotIndex;
                 if (_data.level < 1) _data.level = 1;
+
+                // Don't nag existing mid-game saves with first-grab newbie hints
+                if (_data.boarsSlain >= 5 || _data.meat > 0) _data.shownHintBoarGrinder = true;
+                if (_data.meat > 0) _data.shownHintMeatChest = true;
+                if (_data.wood > 0) _data.shownHintWoodChest = true;
+                if (_data.stone > 0) _data.shownHintStoneChest = true;
 
                 if (_data.characterUpgradeRanks != null)
                     foreach (var p in _data.characterUpgradeRanks)
